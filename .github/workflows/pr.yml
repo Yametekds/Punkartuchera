@@ -55,6 +55,9 @@ jobs:
       - name: Aplicar la CSP
         run: dotnet run build/csp.cs -- publish/wwwroot/index.html
 
+      - name: Prerenderizar las páginas públicas
+        run: dotnet run build/prerender.cs -- publish/wwwroot https://yametekds.github.io/Punkartuchera
+
   relay:
     name: Relé
     runs-on: ubuntu-latest

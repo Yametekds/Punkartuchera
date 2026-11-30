@@ -50,9 +50,16 @@ jobs:
           ! grep -q "has the following vulnerable packages" vulnerables.txt
 
       - name: Preparar sitio estático
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          BASE_PATH: /${{ github.event.repository.name }}/
         run: |
           # Política de seguridad de contenido (CSP) en el index.html, antes de copiarlo a 404.html.
           dotnet run build/csp.cs -- publish/wwwroot/index.html
+          # Páginas públicas en HTML para los buscadores, sitemap.xml y robots.txt. Después de la CSP,
+          # porque copia el index.html final y recalcula su huella para el service worker.
+          # SITE_URL (variable del repositorio) es la dirección canónica; sin ella, la de GitHub Pages.
+          dotnet run build/prerender.cs -- publish/wwwroot "${SITE_URL:-https://yametekds.github.io/Punkartuchera}" --base "$BASE_PATH"
           # GitHub Pages no conoce las rutas de la SPA: 404.html carga la app igualmente.
           cp publish/wwwroot/index.html publish/wwwroot/404.html
           touch publish/wwwroot/.nojekyll

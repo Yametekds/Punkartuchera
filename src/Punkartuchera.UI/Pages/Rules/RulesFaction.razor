@@ -4,7 +4,8 @@
 @inject NavigationManager Navigation
 @inject FragmentScroller Scroller
 
-<PageTitle>@(_faction?.Name ?? "Facción") · Punkartuchera</PageTitle>
+<PageTitle>@(_faction is null ? "Facción" : $"{_faction.Name}: {TitleSuffix}") · Punkartuchera</PageTitle>
+<PageDescription Text="@Description" />
 
 @if (_faction is null)
 {
@@ -173,6 +174,25 @@ else
     private string ActiveSlug => AllTabs.Any(t => t.Slug == Tab) ? Tab! : "reglas";
 
     private string ActiveLabel => AllTabs.First(t => t.Slug == ActiveSlug).Label;
+
+    // Cada pestaña es una dirección propia: título y descripción distintos para que el buscador no las tome por copias.
+    private string TitleSuffix => ActiveSlug switch
+    {
+        "miembros" => "miembros y perfiles",
+        "equipo" => "armas y equipo",
+        "subfacciones" => "subfacciones",
+        _ => "reglas de facción",
+    };
+
+    private string Description => _faction is null
+        ? "Las facciones de Punkapocalyptic con sus reglas, tropas y equipo."
+        : ActiveSlug switch
+        {
+            "miembros" => $"Perfiles, costes y equipo de cada tropa de {_faction.Name} en Punkapocalyptic. {_faction.Summary}",
+            "equipo" => $"Armas, armaduras y trastos de {_faction.Name} en Punkapocalyptic, con perfiles y costes.",
+            "subfacciones" => $"Subfacciones oficiales de {_faction.Name} en Punkapocalyptic: {string.Join(", ", _faction.Subfactions.Select(s => s.Name))}.",
+            _ => $"Reglas de {_faction.Name} en Punkapocalyptic. {_faction.Summary}",
+        };
 
     protected override void OnParametersSet()
     {
