@@ -7,7 +7,7 @@
 // línea, por ejemplo uno inyectado, el navegador no lo ejecuta.
 //
 // Si junto al index.html hay un appsettings.json con Relay:BaseUrl (el relé de partidas en
-// línea), se permite conectar con ese origen y con Azure SignalR Service.
+// línea), se permite conectar con ese origen por HTTPS y por WebSocket.
 //
 // Uso: dotnet run build/csp.cs -- <ruta a index.html> [más archivos .html]
 
@@ -42,8 +42,8 @@ foreach (var path in args)
     var connect = new List<string> { "'self'" };
     if (RelayOrigin(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "appsettings.json")) is { } relay)
     {
-        // El relé da la dirección de SignalR al negociar: <nombre>.service.signalr.net, por HTTPS y WebSocket.
-        connect.AddRange([relay, "https://*.service.signalr.net", "wss://*.service.signalr.net"]);
+        // HTTP para crear, entrar y salir; WebSocket (wss:// o ws:// en local) para la partida.
+        connect.AddRange([relay.GetLeftPart(UriPartial.Authority), new UriBuilder(relay) { Scheme = relay.Scheme == "https" ? "wss" : "ws" }.Uri.GetLeftPart(UriPartial.Authority)]);
     }
 
     string[] policy =
@@ -81,8 +81,8 @@ foreach (var path in args)
 
 return 0;
 
-// Origen (esquema, host y puerto) del relé configurado, o null si no hay.
-static string? RelayOrigin(string appSettingsPath)
+// Dirección del relé configurado, o null si no hay.
+static Uri? RelayOrigin(string appSettingsPath)
 {
     if (!File.Exists(appSettingsPath))
     {
@@ -94,6 +94,6 @@ static string? RelayOrigin(string appSettingsPath)
         && relay.TryGetProperty("BaseUrl", out var url)
         && Uri.TryCreate(url.GetString(), UriKind.Absolute, out var uri)
         && uri.Scheme is "https" or "http"
-        ? uri.GetLeftPart(UriPartial.Authority)
+        ? uri
         : null;
 }

@@ -31,19 +31,20 @@ Es una aplicación web progresiva (PWA) hecha con Blazor WebAssembly. Se instala
 dotnet run --project src/Punkartuchera.Web
 ```
 
-Se abre en http://localhost:5080 (con el perfil `https`, también en https://localhost:5081). Son los mismos puertos que admite el relé de partidas en línea en local.
+Se abre en http://localhost:5080 (con el perfil `https`, también en https://localhost:5081).
 
 Tests:
 
 ```bash
 dotnet test
+cd relay && npm ci && npm test   # relé de partidas en línea
 ```
 
 ## Publicación
 
 Cada push a `main` compila, pasa los tests y publica la app en GitHub Pages (`.github/workflows/pages.yml`). En el repositorio, en *Settings → Pages*, la fuente debe ser **GitHub Actions**.
 
-El relé de partidas en línea se despliega aparte en Azure: pasos en [docs/PARTIDAS-EN-LINEA.md](docs/PARTIDAS-EN-LINEA.md).
+El relé de partidas en línea se despliega aparte en Cloudflare Workers: pasos en [docs/PARTIDAS-EN-LINEA.md](docs/PARTIDAS-EN-LINEA.md).
 
 ## Estructura
 
@@ -52,11 +53,9 @@ El relé de partidas en línea se despliega aparte en Azure: pasos en [docs/PART
 | `src/Punkartuchera.Core` | Modelo, reglas, servicios e interfaces de almacenamiento y partidas. Sin dependencias de interfaz. |
 | `src/Punkartuchera.UI` | Páginas, componentes, tema visual y almacenamiento IndexedDB. Reutilizable desde una app MAUI. |
 | `src/Punkartuchera.Web` | Host Blazor WebAssembly (PWA). |
-| `src/Punkartuchera.Relay` | Relé de partidas en línea (Azure Functions + Azure SignalR Service). |
 | `src/Punkartuchera.Relay.Contracts` | Contratos compartidos entre la app y el relé. |
-| `infra` | Recursos de Azure del relé en Bicep. |
+| `relay` | Relé de partidas en línea (Cloudflare Worker + Durable Objects, en TypeScript), con sus tests. |
 | `tests/Punkartuchera.Core.Tests` | Tests de la lógica de negocio. |
-| `tests/Punkartuchera.Relay.Tests` | Tests del relé, incluidos intentos de abuso. |
 | `tests/Punkartuchera.UI.Tests` | Tests de las pantallas con bUnit, con almacenamiento en memoria. |
 
 Más detalle en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).

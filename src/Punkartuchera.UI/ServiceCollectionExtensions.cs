@@ -43,7 +43,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPhotoStore, IndexedDbPhotoStore>();
         services.AddScoped<ISavedMatchStore, IndexedDbSavedMatchStore>();
         services.AddScoped<IMatchRelay>(sp => RelayUrl(sp.GetService<IConfiguration>()) is { } url
-            ? new SignalRMatchRelay(new HttpClient { BaseAddress = url, Timeout = TimeSpan.FromSeconds(20) })
+            ? new WebSocketMatchRelay(new HttpClient { BaseAddress = url, Timeout = TimeSpan.FromSeconds(20) })
             : new DisabledMatchRelay());
         services.AddScoped<IMatchService, MatchService>();
         services.AddScoped<BandService>();

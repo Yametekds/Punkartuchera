@@ -1,0 +1,31 @@
+// Relé de partidas en línea: un Worker de Cloudflare y un Durable Object por partida.
+// Pasos para desplegarlo en docs/PARTIDAS-EN-LINEA.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "punkartuchera-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Webs que pueden usar el relé, separadas por comas.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://yametekds.github.io"
+  },
+
+  "durable_objects": {
+    "bindings": [{ "name": "MATCHES", "class_name": "MatchRoom" }]
+  },
+
+  // El plan gratis solo admite Durable Objects con almacenamiento SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchRoom"] }],
+
+  // Límites por minuto. Cloudflare los cuenta en cada centro de datos, así que son aproximados.
+  "ratelimits": [
+    { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 12, "period": 60 } },
+    { "name": "CONNECT_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
+  ],
+
+  "observability": { "enabled": true }
+}
