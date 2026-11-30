@@ -1,7 +1,7 @@
 name: Comprobar PR
 
 # Compila, pasa los tests y publica la web en cada PR contra main, sin desplegar nada.
-# Repite los pasos de pages.yml para que lo que pasa aquí también pase al publicar.
+# Repite los pasos de pages.yml y relay.yml para que lo que pasa aquí también pase al publicar.
 
 on:
   pull_request:
@@ -54,3 +54,32 @@ jobs:
 
       - name: Aplicar la CSP
         run: dotnet run build/csp.cs -- publish/wwwroot/index.html
+
+  relay:
+    name: Relé
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
+
+      - run: npm ci
+
+      - name: Tipos
+        run: npm run check
+
+      - name: Tests
+        run: npm test
+
+      - name: Dependencias vulnerables
+        run: npm audit --audit-level=high

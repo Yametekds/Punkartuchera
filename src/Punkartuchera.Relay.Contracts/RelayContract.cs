@@ -13,38 +13,40 @@ public sealed record RelayTicket(
     [property: JsonPropertyName("host")] bool IsHost,
     [property: JsonPropertyName("expiresAt")] DateTimeOffset ExpiresAt);
 
-/// <summary>Datos para abrir la conexión en tiempo real con Azure SignalR Service.</summary>
-public sealed record RelayConnectionInfo(
-    [property: JsonPropertyName("url")] string Url,
-    [property: JsonPropertyName("accessToken")] string AccessToken);
-
-/// <summary>Rutas, nombres y límites que comparten el relé y la app.</summary>
+/// <summary>
+/// Rutas, nombres y límites que comparten el relé y la app.
+/// El relé (carpeta <c>relay</c>, en TypeScript) tiene los mismos valores en <c>src/protocol.ts</c>.
+/// </summary>
 public static class RelayProtocol
 {
-    /// <summary>Hub de SignalR. Cada jugador se conecta con su <see cref="RelayTicket.PlayerId"/> como usuario.</summary>
-    public const string Hub = "partida";
-
-    /// <summary>Método del cliente que recibe los mensajes del rival.</summary>
-    public const string ClientMethod = "mensaje";
-
     /// <summary>Tamaño máximo de un mensaje. La banda en formato QR ocupa como mucho 2400 caracteres.</summary>
     public const int MaxMessageBytes = 8 * 1024;
 
-    /// <summary>Tipos que puede mandar un jugador. "bye" solo lo manda el relé al salir el rival.</summary>
-    public static readonly IReadOnlySet<string> ClientMessageTypes = new HashSet<string>(StringComparer.Ordinal)
-    {
-        MessageTypes.Hello,
-        MessageTypes.Status,
-        MessageTypes.Round,
-    };
+    /// <summary>Subprotocolo del WebSocket. La llave del jugador va como segundo subprotocolo.</summary>
+    public const string SubProtocol = "punkartuchera";
+
+    /// <summary>Primer mensaje del relé al aceptar la conexión.</summary>
+    public const string Ready = """{"type":"ready"}""";
+
+    /// <summary>Latido: el relé contesta <see cref="Pong"/> a cada <see cref="Ping"/>.</summary>
+    public const string Ping = "ping";
+
+    public const string Pong = "pong";
+
+    /// <summary>La llave no vale o la partida ya no existe.</summary>
+    public const int CloseRejected = 4401;
+
+    /// <summary>El mismo jugador ha abierto otra conexión.</summary>
+    public const int CloseReplaced = 4409;
+
+    /// <summary>La partida se ha cerrado o ha caducado.</summary>
+    public const int CloseEnded = 4410;
 
     public static string CreatePath => "api/partidas";
 
     public static string JoinPath(string code) => $"api/partidas/{code}/entrar";
 
-    public static string NegotiatePath(string code) => $"api/partidas/{code}/conexion";
-
-    public static string MessagesPath(string code) => $"api/partidas/{code}/mensajes";
+    public static string ConnectPath(string code) => $"api/partidas/{code}/conexion";
 
     public static string LeavePath(string code) => $"api/partidas/{code}/salir";
 }
@@ -58,5 +60,4 @@ public static class MessageTypes
 }
 
 [JsonSerializable(typeof(RelayTicket))]
-[JsonSerializable(typeof(RelayConnectionInfo))]
 public sealed partial class RelayJsonContext : JsonSerializerContext;

@@ -5,9 +5,8 @@
 ```
 Punkartuchera.Web  ──>  Punkartuchera.UI  ──>  Punkartuchera.Core  ──>  Punkartuchera.Relay.Contracts
    (host PWA)            (Razor, tema, IndexedDB)    (modelo y lógica)        (código de partida, rutas, límites)
-                                                                                      ▲
-                                                     Punkartuchera.Relay  ────────────┘
-                                                     (Azure Functions: relé de partidas en línea)
+
+relay/  (Cloudflare Worker en TypeScript: relé de partidas en línea, mismo protocolo que Relay.Contracts)
 ```
 
 - **Core** no conoce Blazor ni el navegador. Todo lo que dependa de la plataforma se expresa como interfaz.
@@ -23,7 +22,7 @@ Punkartuchera.Web  ──>  Punkartuchera.UI  ──>  Punkartuchera.Core  ─�
 | `IRulesCatalog` | `RulebookCatalog` | Facciones, atributos y tipos de miembro, sacados del reglamento (`Rulebook`). |
 | `ITerrainCatalog` | `DefaultTerrainCatalog` | Tipos de escenografía (huella en cm, tamaño 1-3, material por defecto), materiales con su grado de Cobertura y mesas del reglamento (90×90 y 120×120, despliegue de 15 y 30 cm). |
 | `IMatchService` | `MatchService` | Partida activa, en un móvil o en dos unidos por código. |
-| `IMatchRelay` | `SignalRMatchRelay` (UI), `DisabledMatchRelay` (sin relé configurado) | Cliente del relé en línea. |
+| `IMatchRelay` | `WebSocketMatchRelay` (UI), `DisabledMatchRelay` (sin relé configurado) | Cliente del relé en línea. |
 | `ISavedMatchStore` | `IndexedDbSavedMatchStore`, `InMemorySavedMatchStore` | Guarda las partidas a medias (con mapa, fotos de la mesa y notas) y cuál está en pantalla, para seguirlas otro día. |
 
 Los servicios se registran en `ServiceCollectionExtensions.AddPunkartucheraUi()`.
@@ -70,7 +69,7 @@ Para añadir un almacén nuevo: añádelo a `STORES` y sube `DB_VERSION` en `pun
 Puede haber varias partidas guardadas a la vez: empezar otra deja la de pantalla para luego, y la lista de `/partida` deja seguir o borrar cualquiera. Cada una guarda también el mapa en el que se juega (`MatchMap`: el código y la consulta del generador, que con el mismo código dan el mismo mapa), fotos de la mesa (en el almacén de fotos, reducidas a 1600 px como mucho) y notas. Eso último no se manda al rival.
 
 - **En un móvil**: las dos bandas están en el dispositivo y se marcan las dos.
-- **En línea**: uno crea la partida y el otro entra con el código. Cada móvil manda su banda en el formato del QR y solo marca a los suyos; el estado viaja por el relé (`Punkartuchera.Relay`, Azure Functions + Azure SignalR Service). La dirección del relé va en `wwwroot/appsettings.json` (`Relay:BaseUrl`); vacía, la app solo ofrece la partida en un móvil.
+- **En línea**: uno crea la partida y el otro entra con el código. Cada móvil manda su banda en el formato del QR y solo marca a los suyos; el estado viaja por el relé (carpeta `relay`, un Cloudflare Worker con un Durable Object por partida, por WebSocket). La dirección del relé va en `wwwroot/appsettings.json` (`Relay:BaseUrl`); vacía, la app solo ofrece la partida en un móvil.
 
 Protocolo, seguridad, coste y despliegue en [PARTIDAS-EN-LINEA.md](PARTIDAS-EN-LINEA.md).
 
@@ -142,7 +141,7 @@ La página `/mapa` guarda todo en el enlace (`?codigo=K7Q2XM&mesa=120x120&terren
 - Blazor escapa todo el texto que pinta: nombres, notas o habilidades del rival se ven tal cual, nunca se ejecutan. No uses `MarkupString` con datos de bandas.
 - `PhotoUrlProvider` solo devuelve direcciones de retratos genéricos conocidos y de fotos oficiales del catálogo, también para bandas guardadas antes de que existieran estas comprobaciones.
 - `IndexedDbBandRepository` ignora registros dañados en lugar de romper la lista de bandas.
-- Al publicar, `build/csp.cs` añade al `index.html` una política de seguridad de contenido (CSP) en una etiqueta `meta`, porque GitHub Pages no deja poner cabeceras. Autoriza por su hash los scripts en línea del propio `index.html` y limita de dónde se cargan scripts, estilos, fuentes e imágenes. Si junto al `index.html` hay un `appsettings.json` con `Relay:BaseUrl`, permite conectar con ese relé y con Azure SignalR Service. Si añades otro servicio externo, añade su dirección a `connect-src` en ese archivo. Para probarla en local: `dotnet publish` y después `dotnet run build/csp.cs -- <carpeta>/wwwroot/index.html`.
+- Al publicar, `build/csp.cs` añade al `index.html` una política de seguridad de contenido (CSP) en una etiqueta `meta`, porque GitHub Pages no deja poner cabeceras. Autoriza por su hash los scripts en línea del propio `index.html` y limita de dónde se cargan scripts, estilos, fuentes e imágenes. Si junto al `index.html` hay un `appsettings.json` con `Relay:BaseUrl`, permite conectar con ese relé por HTTPS y WebSocket. Si añades otro servicio externo, añade su dirección a `connect-src` en ese archivo. Para probarla en local: `dotnet publish` y después `dotnet run build/csp.cs -- <carpeta>/wwwroot/index.html`.
 - El flujo de publicación da a cada trabajo solo los permisos que usa, fija las acciones por su commit y falla si alguna dependencia tiene vulnerabilidades conocidas.
 - Las copias de seguridad que se restauran pasan por `RivalBandSanitizer.LimitContent` (los mismos topes que una banda rival, pero conservando balas y notas de las bandas propias) y sus partidas se recortan igual: marcador, contadores, nombres y enlace del mapa.
 - `tests/Punkartuchera.Core.Tests/ImportAttackTests.cs` y `BackupAttackTests.cs` reúnen los ataques simulados contra la importación de bandas y contra copias de seguridad y QR de resultado del torneo (archivos rotos, inflados o manipulados). Si cambias el formato de intercambio, añade ahí el ataque correspondiente.

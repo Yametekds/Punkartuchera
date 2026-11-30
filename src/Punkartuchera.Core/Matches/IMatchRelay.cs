@@ -3,7 +3,7 @@ using Punkartuchera.Relay.Contracts;
 namespace Punkartuchera.Core.Matches;
 
 /// <summary>
-/// Cliente del relé en línea. La app lo implementa con HTTP y SignalR; los tests, en memoria.
+/// Cliente del relé en línea. La app lo implementa con HTTP y WebSocket; los tests, en memoria.
 /// </summary>
 public interface IMatchRelay
 {

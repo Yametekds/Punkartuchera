@@ -16,3 +16,11 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /relay
+    schedule:
+      interval: weekly
+    groups:
+      relay:
+        patterns: ["*"]

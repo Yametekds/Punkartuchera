@@ -9,6 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Para levantar un relé de pruebas con Kestrel en WebSocketMatchRelayTests. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Bunit" />
     <Using Include="Xunit" />
   </ItemGroup>

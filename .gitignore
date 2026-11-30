@@ -481,5 +481,7 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-# Ajustes locales de Azure Functions (pueden llevar claves)
-local.settings.json
+# Relé (Cloudflare Workers)
+relay/node_modules/
+relay/.wrangler/
+relay/.dev.vars

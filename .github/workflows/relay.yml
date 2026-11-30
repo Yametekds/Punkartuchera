@@ -1,15 +1,14 @@
-name: Publicar el relé en Azure
+name: Publicar el relé en Cloudflare
 
-# Publica las Azure Functions del relé. Solo corre si el repositorio tiene configuradas
-# las variables AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID y AZURE_FUNCTIONAPP_NAME
-# (ver docs/PARTIDAS-EN-LINEA.md). El inicio de sesión es por OpenID Connect: no hay secretos guardados.
+# Publica el Worker del relé de partidas en línea (carpeta relay). Solo corre si el repositorio
+# tiene la variable CLOUDFLARE_ACCOUNT_ID y el secreto CLOUDFLARE_API_TOKEN en el entorno "relay"
+# (ver docs/PARTIDAS-EN-LINEA.md).
 
 on:
   push:
     branches: [main]
     paths:
-      - src/Punkartuchera.Relay/**
-      - src/Punkartuchera.Relay.Contracts/**
+      - relay/**
       - .github/workflows/relay.yml
   workflow_dispatch:
 
@@ -22,36 +21,42 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ vars.AZURE_FUNCTIONAPP_NAME != '' }}
+    if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
     runs-on: ubuntu-latest
     environment: relay
     permissions:
       contents: read
-      id-token: write
+    defaults:
+      run:
+        working-directory: relay
     steps:
       # Acciones fijadas por commit: una etiqueta se puede mover a otro código, un hash no.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          dotnet-version: 10.0.x
+          node-version: 22
+          cache: npm
+          cache-dependency-path: relay/package-lock.json
 
-      - name: Tests del relé
-        run: dotnet test tests/Punkartuchera.Relay.Tests --configuration Release
+      - run: npm ci
 
-      - name: Compilar
-        run: dotnet publish src/Punkartuchera.Relay --configuration Release --output relay
+      - name: Comprobar y pasar los tests
+        run: |
+          npm run check
+          npm test
 
-      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
-        with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-
-      - uses: Azure/functions-action@c5060b3b8bb1ebbcb531abd00c822ecbaa8ea656 # v1.5.7
-        with:
-          app-name: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
-          package: relay
-          sku: flexconsumption
+      - name: Publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          # Opcional: otras webs además de la de wrangler.jsonc, separadas por comas.
+          ALLOWED_ORIGINS: ${{ vars.RELAY_ALLOWED_ORIGINS }}
+        run: |
+          if [ -n "$ALLOWED_ORIGINS" ]; then
+            npx wrangler deploy --var "ALLOWED_ORIGINS:$ALLOWED_ORIGINS"
+          else
+            npx wrangler deploy
+          fi
