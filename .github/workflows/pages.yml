@@ -1,4 +1,7 @@
-name: Publicar en GitHub Pages
+name: Publicar la web
+
+# Publica la app en GitHub Pages y, si el repositorio tiene la variable CLOUDFLARE_ACCOUNT_ID y el
+# secreto CLOUDFLARE_API_TOKEN, también en Cloudflare Pages (ver docs/PUBLICAR.md).
 
 on:
   push:
@@ -9,7 +12,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: pages
+  group: web
   cancel-in-progress: true
 
 jobs:
@@ -31,15 +34,17 @@ jobs:
       - name: Tests
         run: dotnet test --configuration Release
 
-      - name: Dirección del relé
-        # Variable del repositorio (Settings → Secrets and variables → Actions → Variables).
-        # Sin ella, la app sale sin partidas en línea. Se escribe antes de publicar para que
-        # el service worker calcule bien la huella de appsettings.json.
-        if: ${{ vars.RELAY_URL != '' }}
+      - name: Configuración de la app
+        # Variables del repositorio (Settings → Secrets and variables → Actions → Variables):
+        # RELAY_URL, el relé de partidas en línea (sin ella, la app sale sin partidas en línea), y
+        # SITE_URL, la dirección pública de la web (con ella, la dirección antigua avisa de la mudanza).
+        # Se escribe antes de publicar para que el service worker calcule bien la huella de appsettings.json.
         env:
           RELAY_URL: ${{ vars.RELAY_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
-          jq -n --arg url "$RELAY_URL" '{Relay: {BaseUrl: $url}}' > src/Punkartuchera.Web/wwwroot/appsettings.json
+          jq -n --arg relay "$RELAY_URL" --arg site "$SITE_URL" '{Relay: {BaseUrl: $relay}, Site: {PublicUrl: $site}}' \
+            > src/Punkartuchera.Web/wwwroot/appsettings.json
 
       - name: Publicar
         run: dotnet publish src/Punkartuchera.Web/Punkartuchera.Web.csproj --configuration Release --output publish
@@ -49,7 +54,11 @@ jobs:
           dotnet list package --vulnerable --include-transitive | tee vulnerables.txt
           ! grep -q "has the following vulnerable packages" vulnerables.txt
 
-      - name: Preparar sitio estático
+      - name: Copia para Cloudflare Pages
+        # Antes de tocar nada: cada sitio lleva la CSP a su manera.
+        run: cp -r publish/wwwroot publish/cloudflare
+
+      - name: Preparar sitio para GitHub Pages
         run: |
           # Política de seguridad de contenido (CSP) en el index.html, antes de copiarlo a 404.html.
           dotnet run build/csp.cs -- publish/wwwroot/index.html
@@ -57,11 +66,49 @@ jobs:
           cp publish/wwwroot/index.html publish/wwwroot/404.html
           touch publish/wwwroot/.nojekyll
 
+      - name: Preparar sitio para Cloudflare Pages
+        run: |
+          # La CSP y las demás cabeceras de seguridad van en _headers, como cabeceras HTTP de verdad.
+          dotnet run build/csp.cs -- --headers publish/cloudflare/_headers publish/cloudflare/index.html
+          # Sin 404.html, Cloudflare Pages trata el sitio como una SPA: cualquier ruta (/reglas,
+          # /bandas/...) responde 200 con el index.html. Las versiones comprimidas sobran:
+          # Cloudflare comprime por su cuenta.
+          rm -f publish/cloudflare/404.html
+          find publish/cloudflare -name '*.br' -delete -o -name '*.gz' -delete
+
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: publish/wwwroot
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        with:
+          node-version: 22
+
+      - name: Publicar en Cloudflare Pages
+        # La misma versión de Wrangler que el relé (relay/package.json), instalada aparte: dentro de
+        # relay/ cogería su wrangler.jsonc, que es la configuración del Worker y no la de la web.
+        # La primera vez crea el proyecto.
+        if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+        working-directory: publish/cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'punkartuchera' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta el secreto CLOUDFLARE_API_TOKEN (ver docs/PUBLICAR.md)."
+            exit 1
+          fi
+          version=$(jq -r '.devDependencies.wrangler' "$GITHUB_WORKSPACE/relay/package.json")
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/wrangler" "wrangler@$version"
+          wrangler="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
+          if ! "$wrangler" pages project list | grep -qw -- "$PROJECT"; then
+            "$wrangler" pages project create "$PROJECT" --production-branch main
+          fi
+          "$wrangler" pages deploy . --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA"
 
   deploy:
     needs: build

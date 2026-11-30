@@ -53,7 +53,10 @@ jobs:
           ! grep -q "has the following vulnerable packages" vulnerables.txt
 
       - name: Aplicar la CSP
-        run: dotnet run build/csp.cs -- publish/wwwroot/index.html
+        run: |
+          cp -r publish/wwwroot publish/cloudflare
+          dotnet run build/csp.cs -- publish/wwwroot/index.html
+          dotnet run build/csp.cs -- --headers publish/cloudflare/_headers publish/cloudflare/index.html
 
   relay:
     name: Relé

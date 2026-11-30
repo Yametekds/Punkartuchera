@@ -48,6 +48,17 @@ async function onFetch(event) {
         const request = shouldServeIndexHtml ? new URL('index.html', baseUrl).href : event.request;
         const cache = await caches.open(cacheName);
         cachedResponse = await cache.match(request);
+
+        // Cloudflare Pages redirige index.html a la raíz, así que la copia guardada viene de una
+        // redirección. El navegador no acepta una respuesta redirigida para abrir una página:
+        // se sirve una copia limpia con el mismo contenido.
+        if (cachedResponse?.redirected) {
+            cachedResponse = new Response(cachedResponse.body, {
+                status: cachedResponse.status,
+                statusText: cachedResponse.statusText,
+                headers: cachedResponse.headers,
+            });
+        }
     }
 
     return cachedResponse || fetch(event.request);

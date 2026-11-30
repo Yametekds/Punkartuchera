@@ -73,9 +73,9 @@ npx wrangler deploy
 La primera vez Cloudflare te pide elegir un subdominio de `workers.dev`. Al acabar, `wrangler deploy` muestra la dirección del relé, del estilo `https://punkartuchera-relay.<subdominio>.workers.dev`. Apúntala.
 
 1. En GitHub: *Settings → Secrets and variables → Actions → Variables* → **New repository variable** `RELAY_URL` con esa dirección.
-2. Lanza otra vez *Publicar en GitHub Pages* (pestaña *Actions*). La sección Partida ya ofrece crear y entrar con código.
+2. Lanza otra vez *Publicar la web* (pestaña *Actions*). La sección Partida ya ofrece crear y entrar con código.
 
-Si la web se publica en otra dirección (un dominio propio, por ejemplo), añádela a `ALLOWED_ORIGINS` en `wrangler.jsonc`, separada por comas, y vuelve a publicar el relé.
+Si la web se publica en otra dirección (un dominio propio, por ejemplo), añádela a `ALLOWED_ORIGINS` en `wrangler.jsonc`, separada por comas, y vuelve a publicar el relé. Después ejecuta `npm run types` para actualizar `worker-configuration.d.ts`.
 
 Comprobación rápida (debe responder 201 con un código):
 

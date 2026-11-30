@@ -42,7 +42,7 @@ cd relay && npm ci && npm test   # relé de partidas en línea
 
 ## Publicación
 
-Cada push a `main` compila, pasa los tests y publica la app en GitHub Pages (`.github/workflows/pages.yml`). En el repositorio, en *Settings → Pages*, la fuente debe ser **GitHub Actions**.
+Cada push a `main` compila, pasa los tests y publica la app (`.github/workflows/pages.yml`) en GitHub Pages y, si está configurado, en Cloudflare Pages con dominio propio. Pasos en [docs/PUBLICAR.md](docs/PUBLICAR.md).
 
 El relé de partidas en línea se despliega aparte en Cloudflare Workers: pasos en [docs/PARTIDAS-EN-LINEA.md](docs/PARTIDAS-EN-LINEA.md).
 
