@@ -1,9 +1,32 @@
 @* Descripción de la página para buscadores y para la vista previa al compartir el enlace. *@
 <HeadContent>
-    <meta name="description" content="@Text" />
+    <meta name="description" content="@Short(Text)" />
 </HeadContent>
 
 @code {
-    /// <summary>Una o dos frases, sin pasar de unos 160 caracteres (lo que enseña Google).</summary>
+    /// <summary>Lo que enseña Google antes de cortar con «…».</summary>
+    public const int MaxLength = 155;
+
+    /// <summary>Una o dos frases; si se pasa de <see cref="MaxLength"/> se recorta.</summary>
     [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    // Las descripciones que añaden el resumen de la facción se pasan a menudo: mejor acabar en la
+    // última frase entera que cabe y, si no queda ninguna razonable, en la última palabra.
+    public static string Short(string text)
+    {
+        text = text.Trim();
+        if (text.Length <= MaxLength)
+        {
+            return text;
+        }
+
+        var sentence = text.LastIndexOf(". ", MaxLength - 1, StringComparison.Ordinal);
+        if (sentence >= 80)
+        {
+            return text[..(sentence + 1)];
+        }
+
+        var word = text.LastIndexOf(' ', MaxLength - 2);
+        return text[..(word > 0 ? word : MaxLength - 1)].TrimEnd(',', ';', ':', ' ') + "…";
+    }
 }
