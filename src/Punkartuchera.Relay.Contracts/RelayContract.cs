@@ -19,8 +19,11 @@ public sealed record RelayTicket(
 /// </summary>
 public static class RelayProtocol
 {
-    /// <summary>Tamaño máximo de un mensaje. La banda en formato QR ocupa como mucho 2400 caracteres.</summary>
-    public const int MaxMessageBytes = 8 * 1024;
+    /// <summary>
+    /// Tamaño máximo de un mensaje. Cabe una foto reducida de un miembro (unos 20 KB en base64);
+    /// la banda en formato QR ocupa como mucho 2400 caracteres.
+    /// </summary>
+    public const int MaxMessageBytes = 32 * 1024;
 
     /// <summary>Subprotocolo del WebSocket. La llave del jugador va como segundo subprotocolo.</summary>
     public const string SubProtocol = "punkartuchera";
@@ -56,6 +59,7 @@ public static class MessageTypes
     public const string Hello = "hello";
     public const string Status = "status";
     public const string Round = "round";
+    public const string Photo = "photo";
     public const string Bye = "bye";
 }
 

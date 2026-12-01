@@ -11,14 +11,14 @@ export const OPEN_FOR_MS = 30 * 60 * 1000;
 /** Duración máxima de una partida desde que entra el rival. */
 export const PLAY_FOR_MS = 12 * 60 * 60 * 1000;
 
-/** La banda en formato QR ocupa como mucho 2400 caracteres. */
-export const MAX_MESSAGE_BYTES = 8 * 1024;
+/** Cabe una foto reducida de un miembro (unos 20 KB en base64); la banda en formato QR ocupa como mucho 2400 caracteres. */
+export const MAX_MESSAGE_BYTES = 32 * 1024;
 
 /** Mensajes por minuto que puede mandar un jugador. */
 export const MESSAGES_PER_MINUTE = 90;
 
 /** Tipos que puede mandar un jugador. "bye" solo lo manda el relé al salir el rival. */
-export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round"]);
+export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round", "photo"]);
 
 /** Subprotocolo del WebSocket. La llave del jugador va como segundo subprotocolo. */
 export const SUBPROTOCOL = "punkartuchera";

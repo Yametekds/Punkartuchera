@@ -1,7 +1,7 @@
 import { env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { CLOSE_ENDED, CLOSE_REJECTED, CLOSE_REPLACED, isAllowedMessage, normalizeCode } from "../src/protocol";
+import { CLOSE_ENDED, CLOSE_REJECTED, CLOSE_REPLACED, MAX_MESSAGE_BYTES, isAllowedMessage, normalizeCode } from "../src/protocol";
 import type { Ticket } from "../src/room";
 
 const ORIGIN = "https://app.example";
@@ -91,6 +91,7 @@ describe("códigos", () => {
 describe("mensajes", () => {
   it("solo pasan objetos JSON con un tipo de jugador", () => {
     expect(isAllowedMessage('{"type":"hello","band":"x"}')).toBe(true);
+    expect(isAllowedMessage('{"type":"photo","need":[0,2]}')).toBe(true);
     expect(isAllowedMessage('{"type":"bye"}')).toBe(false);
     expect(isAllowedMessage('{"type":"hello"} basura')).toBe(false);
     expect(isAllowedMessage("[1,2]")).toBe(false);
@@ -176,7 +177,7 @@ describe("conexión y mensajes", () => {
 
     b.ws.send('{"type":"bye"}');
     b.ws.send("no es json");
-    b.ws.send(JSON.stringify({ type: "status", relleno: "x".repeat(9000) }));
+    b.ws.send(JSON.stringify({ type: "status", relleno: "x".repeat(MAX_MESSAGE_BYTES + 100) }));
     b.ws.send(new Uint8Array([1, 2, 3]));
     b.ws.send('{"type":"status"}');
     // Los mensajes se procesan en orden: si el primero que llega es el bueno, los demás se descartaron.

@@ -13,6 +13,9 @@ namespace Punkartuchera.Core.Matches;
 /// <item><c>status</c>: estado de cada miembro propio, en el orden de la banda enviada, más los puntos
 /// del marcador y los contadores propios (dosis, cargas, reglas de un solo uso…).</item>
 /// <item><c>round</c>: cambio de ronda o fin de la partida.</item>
+/// <item><c>photo</c>: con <see cref="Need"/>, pide las fotos de esos miembros (índices de la banda enviada);
+/// con <see cref="Index"/>, trae la foto de un miembro: la dirección de la oficial o la propia reducida, en base64.
+/// En el <c>hello</c>, <see cref="Pictures"/> dice qué miembros tienen foto para que el otro pida las que le falten.</item>
 /// <item><c>bye</c>: lo manda el relé cuando el rival cierra la partida.</item>
 /// </list>
 /// </summary>
@@ -23,6 +26,12 @@ public sealed class MatchMessage
     public const int MaxCounters = 200;
 
     public const int MaxCounterKey = 48;
+
+    /// <summary>Largo máximo de la dirección de una foto oficial.</summary>
+    public const int MaxUrlLength = 500;
+
+    /// <summary>Foto reducida en base64: deja sitio en el mensaje para el resto de campos.</summary>
+    public const int MaxImageChars = RelayProtocol.MaxMessageBytes - 512;
 
     [JsonPropertyName("type")] public string Type { get; set; } = string.Empty;
 
@@ -41,6 +50,24 @@ public sealed class MatchMessage
     [JsonPropertyName("score")] public int? Score { get; set; }
 
     [JsonPropertyName("counters")] public Dictionary<string, int>? Counters { get; set; }
+
+    /// <summary>En el <c>hello</c>: índices de los miembros propios que tienen foto oficial o propia.</summary>
+    [JsonPropertyName("pics")] public List<int>? Pictures { get; set; }
+
+    /// <summary>En un <c>photo</c>: índices de los miembros del otro cuyas fotos faltan.</summary>
+    [JsonPropertyName("need")] public List<int>? Need { get; set; }
+
+    /// <summary>En un <c>photo</c>: miembro al que pertenece la foto.</summary>
+    [JsonPropertyName("i")] public int? Index { get; set; }
+
+    /// <summary>Dirección de la foto oficial.</summary>
+    [JsonPropertyName("url")] public string? Url { get; set; }
+
+    /// <summary>Foto propia reducida, en base64.</summary>
+    [JsonPropertyName("img")] public string? Image { get; set; }
+
+    /// <summary>Tipo de <see cref="Image"/>: image/jpeg, image/png o image/webp.</summary>
+    [JsonPropertyName("mime")] public string? Mime { get; set; }
 
     public static string Serialize(MatchMessage message) =>
         JsonSerializer.Serialize(message, MatchJsonContext.Default.MatchMessage);
@@ -63,7 +90,9 @@ public sealed class MatchMessage
 
             var valid = message.Type switch
             {
-                MessageTypes.Hello => message.Band is { Length: > 0 and <= 4096 } && ValidRound(message) && ValidMembers(message) && ValidCounters(message),
+                MessageTypes.Hello => message.Band is { Length: > 0 and <= 4096 } && ValidRound(message) && ValidMembers(message) && ValidCounters(message)
+                    && ValidIndices(message.Pictures),
+                MessageTypes.Photo => ValidPhoto(message),
                 MessageTypes.Status => message.Members is not null && ValidMembers(message) && ValidCounters(message),
                 MessageTypes.Round => message.Round is not null && message.Stamp is not null && ValidRound(message),
                 MessageTypes.Bye => true,
@@ -82,6 +111,17 @@ public sealed class MatchMessage
 
     private static bool ValidMembers(MatchMessage m) =>
         m.Members is null || m.Members.Count <= MaxMembers;
+
+    private static bool ValidIndices(List<int>? indices) =>
+        indices is null || (indices.Count <= MaxMembers && indices.All(i => i is >= 0 and < MaxMembers));
+
+    /// <summary>O pide fotos, o trae una (oficial o propia), nunca varias cosas a la vez.</summary>
+    private static bool ValidPhoto(MatchMessage m) => m.Need is not null
+        ? ValidIndices(m.Need) && m.Index is null && m.Url is null && m.Image is null
+        : m.Index is >= 0 and < MaxMembers
+            && (m.Url is { Length: > 0 and <= MaxUrlLength }
+                ? m.Image is null
+                : m.Image is { Length: > 0 and <= MaxImageChars } && m.Mime is { Length: > 0 and <= 20 });
 
     private static bool ValidCounters(MatchMessage m) =>
         m.Score is null or (>= 0 and <= ActiveMatch.MaxCount)

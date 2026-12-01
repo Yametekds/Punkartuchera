@@ -93,6 +93,51 @@ public sealed class BandExchangeService(IBandRepository bands, IPhotoStore photo
     public Task<Band> ImportQrAsync(string qrText, CancellationToken cancellationToken = default) =>
         SaveRivalAsync(BandQrCodec.Decode(qrText), new Dictionary<string, PackagedPhoto>(), cancellationToken);
 
+    /// <summary>
+    /// Pone a un miembro de una banda rival la foto que llega en una partida en línea: la oficial
+    /// (si es una de las que conoce la app) o una propia del rival. Devuelve false si no se puede.
+    /// </summary>
+    public async Task<bool> SetRivalPhotoAsync(Guid bandId, Guid memberId, string? officialUrl, byte[]? data, string? contentType, CancellationToken cancellationToken = default)
+    {
+        var band = await bands.GetAsync(bandId, cancellationToken);
+        var member = band is { IsReadOnly: true } ? band.FindMember(memberId) : null;
+        if (band is null || member is null)
+        {
+            return false;
+        }
+
+        PhotoRef photo;
+        if (officialUrl is not null)
+        {
+            if (!rules.IsOfficialPhoto(officialUrl))
+            {
+                return false;
+            }
+
+            photo = PhotoRef.Official(officialUrl);
+        }
+        else if (RivalBandSanitizer.IsImage(data, contentType))
+        {
+            photo = PhotoRef.Stored(await photos.SaveAsync(data!, contentType!.ToLowerInvariant(), cancellationToken));
+        }
+        else
+        {
+            return false;
+        }
+
+        var old = member.Photo;
+        member.Photo = photo;
+        band.UpdatedAt = DateTimeOffset.UtcNow;
+        await bands.SaveAsync(band, cancellationToken);
+
+        if (old is { Source: PhotoSource.Stored } stored && !band.Members.Any(m => m.Photo == stored))
+        {
+            await photos.DeleteAsync(stored.Key, cancellationToken);
+        }
+
+        return true;
+    }
+
     private async Task<Band> GetExportableAsync(Guid bandId, CancellationToken cancellationToken)
     {
         var source = await bands.GetAsync(bandId, cancellationToken)

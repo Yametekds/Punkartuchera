@@ -113,7 +113,7 @@ else if (Matches.Current is not { } match)
             <h2 class="section-title">Cada uno en su móvil</h2>
             <div class="paper match-setup">
                 <span class="stamp match-experimental">Experimental · en proceso</span>
-                <p>Crea la partida y pásale el código al rival, o mete el que te haya dado él. Su banda te llega sola, sin balas ni fotos.</p>
+                <p>Crea la partida y pásale el código al rival, o mete el que te haya dado él. Su banda te llega sola, con sus fotos y todo. Las balas no: lo que lleve cargado lo descubres a tiros.</p>
                 <p class="match-experimental__note">Esto aún está a medio soldar y puede fallar. Si queréis ir a lo seguro, jugad las dos bandas en un móvil.</p>
                 <div class="actions">
                     <button type="button" class="btn btn--blood" disabled="@(_busy || _ownId is null)" @onclick="CreateOnline">
@@ -314,6 +314,7 @@ else
     private IReadOnlyList<Band> _bands = [];
     private IReadOnlyList<ActiveMatch> _saved = [];
     private Dictionary<Guid, Band> _bandsById = [];
+    private int _rivalPhotosSeen;
     private bool _loading = true;
     private bool _busy;
     private bool _copied;
@@ -737,9 +738,11 @@ else
 
     private void OnMatchChanged() => _ = InvokeAsync(async () =>
     {
-        // La banda del rival puede acabar de llegar: se recargan para tener sus fotos.
-        if (Matches.Current?.RivalBandId is { } rivalId && !_bandsById.ContainsKey(rivalId))
+        // La banda del rival o alguna de sus fotos puede acabar de llegar: se recargan para enseñarlas.
+        if ((Matches.Current?.RivalBandId is { } rivalId && !_bandsById.ContainsKey(rivalId))
+            || Matches.RivalPhotosReceived != _rivalPhotosSeen)
         {
+            _rivalPhotosSeen = Matches.RivalPhotosReceived;
             await LoadBandsAsync();
         }
 

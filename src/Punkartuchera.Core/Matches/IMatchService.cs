@@ -15,6 +15,9 @@ public interface IMatchService
     /// <summary>Estado de la conexión con el relé (solo en partidas en línea).</summary>
     RelayStatus Connection { get; }
 
+    /// <summary>Cuenta las fotos del rival que han llegado en línea, para saber cuándo recargar su banda.</summary>
+    int RivalPhotosReceived { get; }
+
     /// <summary>Se lanza cuando cambia la partida o la conexión, también por mensajes del rival.</summary>
     event Action? Changed;
 
