@@ -53,10 +53,15 @@ jobs:
           ! grep -q "has the following vulnerable packages" vulnerables.txt
 
       - name: Aplicar la CSP
-        run: dotnet run build/csp.cs -- publish/wwwroot/index.html
+        run: |
+          cp -r publish/wwwroot publish/cloudflare
+          dotnet run build/csp.cs -- publish/wwwroot/index.html
+          dotnet run build/csp.cs -- --headers publish/cloudflare/_headers publish/cloudflare/index.html
 
       - name: Prerenderizar las páginas públicas
-        run: dotnet run build/prerender.cs -- publish/wwwroot https://yametekds.github.io/Punkartuchera
+        run: |
+          dotnet run build/prerender.cs -- publish/wwwroot https://yametekds.github.io/Punkartuchera
+          dotnet run build/prerender.cs -- publish/cloudflare https://punkartuchera.com --base /
 
   relay:
     name: Relé
@@ -70,7 +75,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm

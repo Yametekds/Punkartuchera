@@ -31,3 +31,20 @@ export function apply(scale, font) {
         delete root.dataset.font;
     }
 }
+
+// Marcas sueltas de este navegador, como un aviso que el jugador ya ha cerrado.
+export function hasFlag(name) {
+    try {
+        return localStorage.getItem('punkartuchera.flag.' + name) === '1';
+    } catch {
+        return false;
+    }
+}
+
+export function setFlag(name) {
+    try {
+        localStorage.setItem('punkartuchera.flag.' + name, '1');
+    } catch {
+        // Sin localStorage el aviso vuelve a salir la próxima vez; no pasa nada más.
+    }
+}

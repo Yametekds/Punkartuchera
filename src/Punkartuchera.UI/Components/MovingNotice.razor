@@ -1,0 +1,74 @@
+@* Aviso de mudanza de dirección: en la antigua, para hacer la copia e irse; en la nueva, para restaurarla. *@
+@using Microsoft.Extensions.Configuration
+@using Punkartuchera.Core.Storage
+@using Microsoft.Extensions.DependencyInjection
+@inject NavigationManager Navigation
+@inject IServiceProvider Services
+@inject IBandRepository Bands
+@inject DeviceFlags Flags
+
+@if (_side == SiteMoveSide.Old)
+{
+    <aside class="notice notice--warning moving-notice" aria-labelledby="moving-title">
+        <div class="stack">
+            <strong id="moving-title">¡Nos mudamos, chorbo!</strong>
+            <p>
+                Punkartuchera vive ahora en <a href="@_publicUrl">@_publicUrl!.Host</a>.
+                Tus bandas, partidas y fotos están guardadas en este navegador y no se mudan solas:
+            </p>
+            <ol>
+                <li>Aquí, en <a href="usuario#backup-title">Usuario</a>, pulsa <strong>Hacer copia</strong> y guarda el archivo.</li>
+                <li>Abre la nueva dirección y, en Usuario, <strong>Restaurar copia</strong> con ese archivo.</li>
+            </ol>
+            <div class="actions">
+                <a class="btn btn--primary" href="usuario#backup-title">Hacer la copia</a>
+                <a class="btn btn--ghost" href="@_publicUrl">Ir a @_publicUrl!.Host</a>
+                <button type="button" class="btn btn--ghost" @onclick="() => _side = SiteMoveSide.None">Luego</button>
+            </div>
+        </div>
+    </aside>
+}
+else if (_side == SiteMoveSide.New)
+{
+    <aside class="notice moving-notice" aria-labelledby="moving-title">
+        <div class="stack">
+            <strong id="moving-title">¿Vienes de la dirección antigua?</strong>
+            <p>
+                Si usabas Punkartuchera en <a href="@SiteMove.PreviousUrl">@SiteMove.PreviousUrl.Host</a>, tus bandas siguen allí.
+                Haz la copia en la antigua (Usuario → Hacer copia) y restáurala aquí.
+            </p>
+            <div class="actions">
+                <a class="btn btn--primary" href="usuario#backup-title">Restaurar copia</a>
+                <a class="btn btn--ghost" href="@(new Uri(SiteMove.PreviousUrl, "usuario"))">Abrir la antigua</a>
+                <button type="button" class="btn btn--ghost" @onclick="Dismiss">Entendido</button>
+            </div>
+        </div>
+    </aside>
+}
+
+@code {
+    private const string DismissedFlag = "mudanza-vista";
+
+    private SiteMoveSide _side;
+    private Uri? _publicUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _publicUrl = SiteMove.PublicUrl(Services.GetService<IConfiguration>()?["Site:PublicUrl"]);
+        var side = SiteMove.Where(new Uri(Navigation.BaseUri), _publicUrl);
+
+        // En la nueva solo a quien llega sin nada guardado y no lo ha cerrado ya.
+        if (side == SiteMoveSide.New && ((await Bands.GetAllAsync()).Count > 0 || await Flags.IsSetAsync(DismissedFlag)))
+        {
+            side = SiteMoveSide.None;
+        }
+
+        _side = side;
+    }
+
+    private async Task Dismiss()
+    {
+        _side = SiteMoveSide.None;
+        await Flags.SetAsync(DismissedFlag);
+    }
+}
