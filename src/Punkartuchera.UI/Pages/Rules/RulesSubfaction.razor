@@ -3,8 +3,8 @@
 @inject NavigationManager Navigation
 @inject FragmentScroller Scroller
 
-<PageTitle>@(_subfaction is null ? "Subfacción" : $"{_subfaction.Name}, subfacción de {_faction!.Name}") · Punkartuchera</PageTitle>
-<PageDescription Text="@(_subfaction is null ? "Subfacciones oficiales de Punkapocalyptic." : $"{_subfaction.Summary} Reglas y tropas de esta subfacción de {_faction!.Name} para Punkapocalyptic.")" />
+<PageTitle>@(_subfaction is null ? "Subfacción · Punkartuchera" : $"{_subfaction.Name}, subfacción de {_faction!.Name} · Punkapocalyptic")</PageTitle>
+<PageDescription Text="@(_subfaction is null ? "Subfacciones oficiales de Punkapocalyptic." : $"Reglas y tropas de {_subfaction.Name}, subfacción de {_faction!.Name} en Punkapocalyptic. {_subfaction.Summary}")" />
 
 @if (_faction is null || _subfaction is null)
 {

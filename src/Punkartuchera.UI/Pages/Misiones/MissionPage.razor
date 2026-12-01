@@ -1,0 +1,117 @@
+@page "/misiones/{Id}"
+@using Punkartuchera.Core.Matches
+@implements IDisposable
+@inject IMatchService Matches
+
+<PageTitle>@(_mission is null ? "Misión · Punkartuchera" : $"{_mission.Name} · Misión de Punkapocalyptic")</PageTitle>
+<PageDescription Text="@(_mission?.Summary ?? "Los escenarios oficiales de Punkapocalyptic resumidos.")" />
+
+@if (_mission is not { } mission)
+{
+    <section class="punk-empty">
+        <h1>Esa misión no existe</h1>
+        <p>O alguien se la ha inventado o el enlace está mal.</p>
+        <a class="btn btn--primary" href="misiones">Volver a las misiones</a>
+    </section>
+}
+else
+{
+    <header class="page-header rules-back">
+        <a class="btn btn--icon" href="misiones" aria-label="Volver a las misiones"><Icon Path="@Icons.Back" /></a>
+        <div class="page-header__title">
+            <span class="page-kicker">Misión @Number de @MissionCatalog.All.Count</span>
+            <h1 class="page-title distress">@mission.Name</h1>
+        </div>
+    </header>
+
+    <p class="mission-lead">
+        Escenario oficial de Punkapocalyptic. Dura 6 Turnos, se despliega como siempre y se lleva la gloria el que más puntos rasque.
+        La letra pequeña, en su página del PDF.
+    </p>
+
+    @if (_error is not null)
+    {
+        <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+    }
+
+    <div class="mission-single">
+        <MissionCard Mission="mission" Standalone="true" Highlighted="@(mission.Id == Matches.Current?.MissionId)">
+            @if (Matches.Current is { } match)
+            {
+                if (match.MissionId == mission.Id)
+                {
+                    <a class="btn btn--ghost" href="partida"><Icon Path="@Icons.Dice" /> Es la misión de la partida</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="Anchor">
+                        <Icon Path="@Icons.Flag" /> Anclar a la partida
+                    </button>
+                }
+            }
+            else
+            {
+                <a class="btn btn--primary" href="@($"partida?mision={mission.Id}")"><Icon Path="@Icons.Dice" /> Jugar esta misión</a>
+            }
+        </MissionCard>
+    </div>
+
+    <h2 class="section-title">Más misiones</h2>
+    <nav class="rules-jump" aria-label="Más misiones">
+        @foreach (var other in MissionCatalog.All.Where(m => m.Id != mission.Id))
+        {
+            <a class="chip" href="@($"misiones/{other.Id}")">@other.Name</a>
+        }
+    </nav>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    private Mission? _mission;
+    private string? _error;
+    private bool _busy;
+
+    private int Number => MissionCatalog.All.ToList().IndexOf(_mission!) + 1;
+
+    protected override void OnParametersSet()
+    {
+        _mission = MissionCatalog.Find(Id);
+        _error = null;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Matches.Changed += OnMatchChanged;
+        try
+        {
+            await Matches.RestoreAsync();
+        }
+        catch (Exception ex) when (ex is MatchException or RelayException)
+        {
+            // Sin partida a mano la misión se lee igual.
+        }
+    }
+
+    private async Task Anchor()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Matches.SetMissionAsync(_mission!.Id);
+        }
+        catch (MatchException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OnMatchChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Matches.Changed -= OnMatchChanged;
+}

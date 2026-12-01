@@ -14,7 +14,7 @@ Cloudflare Pages es la dirección principal. GitHub Pages se mantiene para que q
 1. Pasa los tests, escribe `appsettings.json` con `RELAY_URL` y `SITE_URL` y publica con `dotnet publish`.
 2. Copia `publish/wwwroot` a `publish/cloudflare` antes de tocar nada.
 3. GitHub Pages: CSP en `meta`, `404.html` y `.nojekyll`.
-4. Cloudflare Pages: `build/csp.cs --headers` escribe `_headers` con la CSP (más `frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`). No hay `404.html`, así que Pages sirve el sitio como una SPA. Se borran los `.br` y `.gz`: Cloudflare comprime por su cuenta.
+4. Cloudflare Pages: `build/csp.cs --headers` escribe `_headers` con la CSP (más `frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`). No hay `404.html`, así que Pages sirve el sitio como una SPA. Se borran los `.br` y `.gz`: Cloudflare comprime por su cuenta. `build/prerender.cs` guarda la portada en `inicio.html` y escribe `_redirects` (`/ /inicio 200`) para que Pages la sirva en la raíz sin redirigir; el resto de rutas siguen recibiendo el `index.html`.
 5. Sube cada carpeta a su sitio. La subida a Cloudflare usa Wrangler instalado con `npm ci` desde `relay/package-lock.json` (todas las dependencias con versión fija, porque ese paso tiene la llave de Cloudflare) y crea el proyecto la primera vez.
 
 Cloudflare Pages redirige `/index.html` a `/`. El service worker guarda el `index.html` que recibe tras esa redirección y, al servirlo para abrir una página, lo copia en una respuesta nueva: el navegador rechaza respuestas redirigidas en una navegación.

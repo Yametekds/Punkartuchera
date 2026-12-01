@@ -4,7 +4,7 @@
 @inject NavigationManager Navigation
 @inject FragmentScroller Scroller
 
-<PageTitle>@(_faction is null ? "Facción" : $"{_faction.Name}: {TitleSuffix}") · Punkartuchera</PageTitle>
+<PageTitle>@(_faction is null ? "Facción · Punkartuchera" : $"{_faction.Name}: {TitleSuffix} · Punkapocalyptic")</PageTitle>
 <PageDescription Text="@Description" />
 
 @if (_faction is null)
@@ -35,6 +35,12 @@ else
     </div>
 
     <PageTabs Tabs="TabLabels" Active="@ActiveLabel" ActiveChanged="SelectTab" />
+
+    @if (ActiveSlug != "reglas")
+    {
+        @* La pestaña de reglas ya tiene el nombre en grande; las demás lo llevan solo para lectores de pantalla y buscadores. *@
+        <h1 class="visually-hidden">@_faction.Name: @TitleSuffix</h1>
+    }
 
     @switch (ActiveSlug)
     {
