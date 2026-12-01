@@ -442,6 +442,107 @@ public class MatchServiceTests
         Assert.Equal(3, _guest.Matches.Current!.Round);
     }
 
+    [Fact]
+    public async Task The_rival_gets_official_and_own_photos_but_not_the_ammo()
+    {
+        var official = Rules.Book.Minis.First(m => m.Image.Length > 0).Image;
+        var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro", "Chispas", "Bulto");
+        var jpeg = Jpeg(3000);
+        hostBand.Members[0].Photo = PhotoRef.Official(official);
+        hostBand.Members[2].Photo = PhotoRef.Stored(await _host.Photos.SaveAsync(jpeg, "image/jpeg"));
+        await _host.Bands.SaveAsync(hostBand);
+        var guestBand = await _guest.AddBandAsync("Las Ratas", "Roedora");
+
+        var created = await _host.Matches.CreateOnlineAsync(hostBand.Id);
+        await _guest.Matches.JoinOnlineAsync(created.Code!, guestBand.Id);
+
+        var copy = await _guest.Bands.GetAsync(_guest.Matches.Current!.RivalBandId!.Value);
+        Assert.Equal(PhotoRef.Official(official), copy!.Members[0].Photo);
+        Assert.Null(copy.Members[1].Photo);
+        Assert.Equal(PhotoSource.Stored, copy.Members[2].Photo!.Source);
+        Assert.Equal(jpeg, (await _guest.Photos.GetAsync(copy.Members[2].Photo!.Key))!.Data);
+        Assert.All(copy.Members, m => Assert.Equal(0, m.Ammo));
+        Assert.Equal(2, _guest.Matches.RivalPhotosReceived);
+    }
+
+    [Fact]
+    public async Task Photos_are_not_sent_again_after_reconnecting()
+    {
+        var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro");
+        hostBand.Members[0].Photo = PhotoRef.Stored(await _host.Photos.SaveAsync(Jpeg(100), "image/jpeg"));
+        await _host.Bands.SaveAsync(hostBand);
+        var guestBand = await _guest.AddBandAsync("Las Ratas", "Roedora");
+        var created = await _host.Matches.CreateOnlineAsync(hostBand.Id);
+        await _guest.Matches.JoinOnlineAsync(created.Code!, guestBand.Id);
+        Assert.Equal(1, _guest.Matches.RivalPhotosReceived);
+
+        await _guest.Relay.DropAsync();
+        await _guest.Matches.ReconnectAsync();
+
+        Assert.Equal(RelayStatus.Online, _guest.Matches.Connection);
+        Assert.Equal(1, _guest.Matches.RivalPhotosReceived);
+    }
+
+    [Fact]
+    public async Task A_photo_too_big_for_the_relay_is_left_out()
+    {
+        var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro");
+        hostBand.Members[0].Photo = PhotoRef.Stored(await _host.Photos.SaveAsync(Jpeg(RelayProtocol.MaxMessageBytes), "image/jpeg"));
+        await _host.Bands.SaveAsync(hostBand);
+
+        await StartOnlineAsync(hostBand);
+
+        var copy = await _guest.Bands.GetAsync(_guest.Matches.Current!.RivalBandId!.Value);
+        Assert.Null(copy!.Members[0].Photo);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"photo","i":0,"url":"https://espia.example/pixel.gif"}""")]
+    [InlineData("""{"type":"photo","i":0,"img":"PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+","mime":"image/svg+xml"}""")]
+    [InlineData("""{"type":"photo","i":0,"img":"PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+","mime":"image/jpeg"}""")]
+    [InlineData("""{"type":"photo","i":0,"img":"no es base64","mime":"image/jpeg"}""")]
+    [InlineData("""{"type":"photo","i":7,"url":"x"}""")]
+    [InlineData("""{"type":"photo","i":-1,"url":"x"}""")]
+    public async Task A_rival_cannot_slip_in_a_fake_photo(string message)
+    {
+        await StartOnlineAsync();
+
+        await _host.Relay.DeliverAsync(message);
+
+        var copy = await _host.Bands.GetAsync(_host.Matches.Current!.RivalBandId!.Value);
+        Assert.Null(copy!.Members[0].Photo);
+        Assert.Equal(0, _host.Matches.RivalPhotosReceived);
+    }
+
+    [Fact]
+    public void A_photo_message_brings_one_thing_at_a_time()
+    {
+        Assert.NotNull(MatchMessage.TryParse("""{"type":"photo","need":[0,3]}"""));
+        Assert.NotNull(MatchMessage.TryParse("""{"type":"photo","i":2,"url":"https://x"}"""));
+        Assert.Null(MatchMessage.TryParse("""{"type":"photo","need":[0],"i":0,"url":"https://x"}"""));
+        Assert.Null(MatchMessage.TryParse("""{"type":"photo","i":0,"url":"https://x","img":"AA==","mime":"image/jpeg"}"""));
+        Assert.Null(MatchMessage.TryParse("""{"type":"photo","need":[60]}"""));
+        Assert.Null(MatchMessage.TryParse("""{"type":"photo","i":0,"img":"AA=="}"""));
+    }
+
+    /// <summary>Bytes que pasan por JPEG (empiezan con su firma), del tamaño pedido.</summary>
+    private static byte[] Jpeg(int length)
+    {
+        var data = new byte[length];
+        new Random(length).NextBytes(data);
+        data[0] = 0xFF;
+        data[1] = 0xD8;
+        data[2] = 0xFF;
+        return data;
+    }
+
+    private async Task StartOnlineAsync(Band hostBand)
+    {
+        var guestBand = await _guest.AddBandAsync("Las Ratas", "Roedora");
+        var created = await _host.Matches.CreateOnlineAsync(hostBand.Id);
+        await _guest.Matches.JoinOnlineAsync(created.Code!, guestBand.Id);
+    }
+
     private async Task StartOnlineAsync()
     {
         var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro", "Chispas");
@@ -457,7 +558,7 @@ public class MatchServiceTests
         {
             Exchange = new BandExchangeService(Bands, Photos, Rules);
             Relay = new FakeRelay(server);
-            Matches = new MatchService(Store, Relay, Bands, Exchange, Photos);
+            Matches = new MatchService(Store, Relay, Bands, Exchange, Photos, photoPace: TimeSpan.Zero);
         }
 
         public InMemoryBandRepository Bands { get; } = new();

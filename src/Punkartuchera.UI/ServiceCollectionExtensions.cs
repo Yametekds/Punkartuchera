@@ -45,7 +45,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMatchRelay>(sp => RelayUrl(sp.GetService<IConfiguration>()) is { } url
             ? new WebSocketMatchRelay(new HttpClient { BaseAddress = url, Timeout = TimeSpan.FromSeconds(20) })
             : new DisabledMatchRelay());
-        services.AddScoped<IMatchService, MatchService>();
+        services.AddScoped<IPhotoShrinker, PhotoShrinker>();
+        services.AddScoped<IMatchService>(sp => new MatchService(
+            sp.GetRequiredService<ISavedMatchStore>(),
+            sp.GetRequiredService<IMatchRelay>(),
+            sp.GetRequiredService<IBandRepository>(),
+            sp.GetRequiredService<BandExchangeService>(),
+            sp.GetRequiredService<IPhotoStore>(),
+            sp.GetRequiredService<IPhotoShrinker>()));
         services.AddScoped<BandService>();
         services.AddScoped<BandExchangeService>();
         services.AddScoped<PhotoUrlProvider>();

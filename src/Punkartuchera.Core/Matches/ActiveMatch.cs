@@ -77,6 +77,9 @@ public sealed class ActiveMatch
     /// <summary>Notas libres de la partida. Solo en este dispositivo.</summary>
     public string? Notes { get; set; }
 
+    /// <summary>Índices de <see cref="Own"/> con foto oficial o propia: el rival puede pedirlas (solo en línea).</summary>
+    public List<int>? OwnPictures { get; set; }
+
     /// <summary>
     /// Miembros propios en el orden en que se mandaron al rival. Se congela al empezar,
     /// así los índices de los mensajes siguen valiendo aunque se edite la banda durante la partida.

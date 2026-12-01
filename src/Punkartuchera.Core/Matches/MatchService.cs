@@ -11,13 +11,25 @@ namespace Punkartuchera.Core.Matches;
 /// La partida se guarda en el dispositivo tras cada cambio, así sobrevive a recargar la página.
 /// Puede haber varias guardadas: la de pantalla es <see cref="Current"/> y las demás esperan a que se retomen.
 /// </summary>
+/// <param name="shrinker">Reduce las fotos propias antes de mandarlas al rival; sin él se mandan tal cual si caben.</param>
+/// <param name="photoPace">Pausa entre foto y foto, para no pasar del límite de mensajes por minuto del relé.</param>
 public sealed class MatchService(
     ISavedMatchStore store,
     IMatchRelay relay,
     IBandRepository bands,
     BandExchangeService exchange,
-    IPhotoStore photos) : IMatchService, IAsyncDisposable
+    IPhotoStore photos,
+    IPhotoShrinker? shrinker = null,
+    TimeSpan? photoPace = null) : IMatchService, IAsyncDisposable
 {
+    /// <summary>Lado de la foto que se manda al rival y lado de reserva si a ese tamaño no cabe en un mensaje.</summary>
+    public const int PhotoSide = 256;
+
+    private const int SmallPhotoSide = 192;
+
+    private readonly TimeSpan _photoPace = photoPace ?? TimeSpan.FromMilliseconds(300);
+    private CancellationTokenSource? _photoSending;
+
     // Los mensajes del rival llegan cuando quieren; el semáforo hace que se apliquen de uno en uno
     // y nunca a la vez que un cambio hecho en la pantalla.
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -28,6 +40,8 @@ public sealed class MatchService(
     public ActiveMatch? Current { get; private set; }
 
     public RelayStatus Connection { get; private set; } = RelayStatus.Offline;
+
+    public int RivalPhotosReceived { get; private set; }
 
     public event Action? Changed;
 
@@ -385,6 +399,7 @@ public sealed class MatchService(
 
     public async ValueTask DisposeAsync()
     {
+        _photoSending?.Cancel();
         await relay.DisconnectAsync();
         _gate.Dispose();
     }
@@ -398,6 +413,7 @@ public sealed class MatchService(
             OwnBandId = band.Id,
             OwnBandName = band.Name,
             Own = MembersFrom(band),
+            OwnPictures = PicturesOf(band),
             Ticket = ticket,
             OwnPayload = payload,
         };
@@ -431,7 +447,7 @@ public sealed class MatchService(
 
         try
         {
-            // El mismo formato que el QR: sin fotos, sin balas y sin notas de la banda.
+            // El mismo formato que el QR: sin balas y sin notas de la banda. Las fotos van aparte, de una en una.
             var payload = await exchange.ExportQrAsync(bandId, cancellationToken);
             return (band, payload.Text);
         }
@@ -546,6 +562,13 @@ public sealed class MatchService(
         }
 
         MatchMessage? answer = null;
+        List<int>? missing = null;
+        if (message.Type == MessageTypes.Photo && message.Need is { } need)
+        {
+            StartSendingPhotos(need);
+            return;
+        }
+
         await _gate.WaitAsync();
         try
         {
@@ -567,6 +590,15 @@ public sealed class MatchService(
                     ApplyRivalMembers(match, message.Members);
                     ApplyRivalCounters(match, message);
                     answer = message.Reply ? HelloMessage(match, reply: false) : null;
+                    missing = await MissingRivalPhotosAsync(match, message.Pictures);
+                    break;
+
+                case MessageTypes.Photo:
+                    if (!await ApplyRivalPhotoAsync(match, message))
+                    {
+                        return;
+                    }
+
                     break;
 
                 case MessageTypes.Status:
@@ -605,7 +637,137 @@ public sealed class MatchService(
         {
             await SendAsync(answer, CancellationToken.None);
         }
+
+        if (missing is { Count: > 0 })
+        {
+            await SendAsync(new MatchMessage { Type = MessageTypes.Photo, Need = missing }, CancellationToken.None);
+        }
     }
+
+    /// <summary>Miembros del rival que dicen tener foto y aquí aún no la tienen.</summary>
+    private async Task<List<int>?> MissingRivalPhotosAsync(ActiveMatch match, List<int>? pictures)
+    {
+        if (pictures is not { Count: > 0 } || match.RivalBandId is not { } rivalId
+            || await bands.GetAsync(rivalId) is not { } rival)
+        {
+            return null;
+        }
+
+        return pictures
+            .Distinct()
+            .Where(i => i < match.Rival.Count
+                && match.Rival[i].MemberId is { } id
+                && rival.FindMember(id)?.Photo is not { Source: PhotoSource.Stored or PhotoSource.Official })
+            .ToList();
+    }
+
+    /// <summary>Guarda en la banda rival la foto que manda el rival para uno de sus miembros.</summary>
+    private async Task<bool> ApplyRivalPhotoAsync(ActiveMatch match, MatchMessage message)
+    {
+        if (match.RivalBandId is not { } rivalId || message.Index is not { } index
+            || index >= match.Rival.Count || match.Rival[index].MemberId is not { } memberId)
+        {
+            return false;
+        }
+
+        byte[]? data = null;
+        if (message.Image is { } image)
+        {
+            try
+            {
+                data = Convert.FromBase64String(image);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+
+        if (!await exchange.SetRivalPhotoAsync(rivalId, memberId, message.Url, data, message.Mime))
+        {
+            return false;
+        }
+
+        RivalPhotosReceived++;
+        return true;
+    }
+
+    /// <summary>
+    /// Manda al rival las fotos que pide, de una en una y con pausa. Una petición nueva sustituye a la anterior.
+    /// </summary>
+    private void StartSendingPhotos(List<int> need)
+    {
+        _photoSending?.Cancel();
+        var sending = new CancellationTokenSource();
+        _photoSending = sending;
+        _ = SendPhotosAsync(need, sending.Token);
+    }
+
+    private async Task SendPhotosAsync(List<int> need, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (Current is not { IsOnline: true } match || await bands.GetAsync(match.OwnBandId, cancellationToken) is not { } band)
+            {
+                return;
+            }
+
+            var first = true;
+            foreach (var index in need.Distinct().Where(i => match.OwnPictures?.Contains(i) == true))
+            {
+                if (match != Current || Connection != RelayStatus.Online)
+                {
+                    return;
+                }
+
+                if (index >= match.Own.Count || match.Own[index].MemberId is not { } memberId
+                    || await PhotoMessageAsync(index, band.FindMember(memberId)?.Photo, cancellationToken) is not { } photo)
+                {
+                    continue;
+                }
+
+                if (!first && _photoPace > TimeSpan.Zero)
+                {
+                    await Task.Delay(_photoPace, cancellationToken);
+                }
+
+                first = false;
+                await SendAsync(photo, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Llegó otra petición o se cerró la partida.
+        }
+    }
+
+    /// <summary>La foto oficial va por su dirección; la propia, reducida para que quepa en un mensaje.</summary>
+    private async Task<MatchMessage?> PhotoMessageAsync(int index, PhotoRef? photo, CancellationToken cancellationToken)
+    {
+        if (photo is { Source: PhotoSource.Official, Key.Length: > 0 and <= MatchMessage.MaxUrlLength })
+        {
+            return new MatchMessage { Type = MessageTypes.Photo, Index = index, Url = photo.Key };
+        }
+
+        if (photo is not { Source: PhotoSource.Stored } || await photos.GetAsync(photo.Key, cancellationToken) is not { } stored)
+        {
+            return null;
+        }
+
+        if (shrinker is null)
+        {
+            return ImageMessage(index, stored.Data, stored.ContentType);
+        }
+
+        return ImageMessage(index, await shrinker.ShrinkAsync(stored.Data, stored.ContentType, PhotoSide, 0.72, cancellationToken), "image/jpeg")
+            ?? ImageMessage(index, await shrinker.ShrinkAsync(stored.Data, stored.ContentType, SmallPhotoSide, 0.6, cancellationToken), "image/jpeg");
+    }
+
+    /// <summary>Null si no hay foto o no cabe en un mensaje.</summary>
+    private static MatchMessage? ImageMessage(int index, byte[]? data, string contentType) =>
+        data is { Length: > 0 } && (data.Length + 2) / 3 * 4 <= MatchMessage.MaxImageChars
+            ? new MatchMessage { Type = MessageTypes.Photo, Index = index, Image = Convert.ToBase64String(data), Mime = contentType }
+            : null;
 
     /// <summary>Guarda la banda del rival como banda rival de solo lectura. Devuelve false si no se puede leer.</summary>
     private async Task<bool> ApplyRivalBandAsync(ActiveMatch match, string payload)
@@ -756,6 +918,7 @@ public sealed class MatchService(
         Members = Flags(match.Own),
         Score = match.OwnScore,
         Counters = match.OwnCounters,
+        Pictures = match.OwnPictures is { Count: > 0 } pictures ? pictures : null,
     };
 
     private static MatchMessage StatusMessage(ActiveMatch match) => new()
@@ -776,6 +939,13 @@ public sealed class MatchService(
 
     private static List<MemberFlags> Flags(List<MatchMember> members) =>
         members.Select(m => new MemberFlags { Activated = m.Activated, Down = m.Down }).ToList();
+
+    private static List<int> PicturesOf(Band band) =>
+        band.Members
+            .Select((m, i) => (m, i))
+            .Where(x => x.m.Photo is { Source: PhotoSource.Stored or PhotoSource.Official })
+            .Select(x => x.i)
+            .ToList();
 
     private static List<MatchMember> MembersFrom(Band band) =>
         band.Members.Select(m => new MatchMember { MemberId = m.Id, Name = m.Name, Role = m.Role }).ToList();

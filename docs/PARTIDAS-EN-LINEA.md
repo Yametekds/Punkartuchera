@@ -1,6 +1,6 @@
 # Partidas en línea
 
-Dos jugadores, cada uno con su móvil, llevan la misma partida: uno la crea, le pasa el código de seis caracteres al otro y, al entrar, cada móvil recibe la banda del rival (sin balas ni fotos). A partir de ahí cada uno marca a los suyos (ha actuado, baja) y cualquiera puede pasar de ronda.
+Dos jugadores, cada uno con su móvil, llevan la misma partida: uno la crea, le pasa el código de seis caracteres al otro y, al entrar, cada móvil recibe la banda del rival con sus fotos (sin balas). A partir de ahí cada uno marca a los suyos (ha actuado, baja) y cualquiera puede pasar de ronda.
 
 La app sigue siendo estática. Lo único que vive en la nube es un **relé**: no sabe nada del juego, solo deja que dos móviles con el mismo código se pasen mensajes. Es un Worker de Cloudflare con un Durable Object por partida.
 
@@ -25,7 +25,7 @@ Móvil B <════════════ WebSocket ═══════�
 1. **Crear** (`POST api/partidas`): el Worker genera un código con un generador criptográfico y se lo pasa al Durable Object de ese código, que crea una llave de 256 bits para el anfitrión y guarda la partida con la *huella* SHA-256 de la llave, nunca la llave. La partida espera 30 minutos.
 2. **Entrar** (`POST api/partidas/{código}/entrar`): si la partida existe, no ha caducado y no tiene rival, se crea la llave del rival. Cloudflare garantiza que cada Durable Object atiende las peticiones de una en una: si dos entran a la vez, solo uno lo consigue. A partir de aquí la partida dura 12 horas.
 3. **Conectar** (`GET api/partidas/{código}/conexion`, WebSocket): el navegador no deja poner cabeceras al abrir un WebSocket, así que la llave va como segundo subprotocolo (`punkartuchera, <llave>`). Si vale, el relé contesta `{"type":"ready"}`; si no, acepta y cierra con el código 4401, para que la app distinga "partida cerrada" de "sin red". Cada jugador tiene una sola conexión: una nueva cierra la anterior con 4409.
-4. **Mandar**: por el mismo WebSocket. El relé comprueba que sea JSON de como mucho 8 KB, de un tipo permitido (`hello`, `status`, `round`) y con 8 niveles como mucho, y se lo pasa al rival. Lo que no cumpla se descarta.
+4. **Mandar**: por el mismo WebSocket. El relé comprueba que sea JSON de como mucho 32 KB, de un tipo permitido (`hello`, `status`, `round`, `photo`) y con 8 niveles como mucho, y se lo pasa al rival. Lo que no cumpla se descarta.
 5. **Latido**: la app manda `ping` cada 25 segundos y Cloudflare contesta `pong` sin despertar al Durable Object. Si en 70 segundos no llega nada, la app da la conexión por muerta y reconecta (enseguida, a los 2, 5 y 10 segundos y luego cada 30, hasta rendirse a los 10 minutos).
 6. **Salir** (`POST api/partidas/{código}/salir`, con `Authorization: Bearer <llave>`): avisa al rival con `bye`, cierra las dos conexiones con 4410 y borra la partida.
 
@@ -33,8 +33,9 @@ Al caducar, una alarma del Durable Object borra la partida y cierra las conexion
 
 ### Mensajes entre móviles
 
-- `hello`: la banda en el formato del QR, la ronda y el estado de cada miembro. Se manda al conectar o reconectar, así lo que se perdiera sin cobertura se pone al día solo. Con `reply: true` el otro contesta con el suyo.
+- `hello`: la banda en el formato del QR, la ronda y el estado de cada miembro. Se manda al conectar o reconectar, así lo que se perdiera sin cobertura se pone al día solo. Con `reply: true` el otro contesta con el suyo. `pics` lista los miembros que tienen foto oficial o propia.
 - `status`: el estado de los miembros propios, en el orden en que se mandó la banda.
+- `photo`: con `need`, pide las fotos que faltan (índices de la banda enviada); con `i`, trae la de un miembro: la dirección de la oficial (`url`) o la propia reducida a 256 px en JPEG y base64 (`img`, `mime`). Se mandan de una en una, con 300 ms de pausa, y solo las que el otro pide: al reconectar no se repiten. Quien las recibe comprueba que la oficial sea una de las que conoce la app y que la propia sea de verdad una imagen.
 - `round`: cambio de ronda, con un reloj de Lamport (`stamp`, de 0 a 100.000). Si los dos cambian la ronda a la vez, gana el reloj más alto y, si empatan, la ronda más alta: los dos móviles acaban igual.
 
 La app valida todo lo que llega (`MatchMessage.TryParse`) y no deja que el rival cambie de banda a mitad de partida.
