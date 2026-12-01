@@ -4,7 +4,7 @@ La app es estática: el flujo `.github/workflows/pages.yml` la compila una vez e
 
 | Sitio | Dirección | Rutas | CSP |
 | --- | --- | --- | --- |
-| Cloudflare Pages | `https://punkartuchera.pages.dev` y el dominio propio | Cualquier ruta (`/reglas`, `/bandas/...`) responde 200 con el `index.html` | Cabecera HTTP en `_headers` |
+| Cloudflare Pages | `https://punkartuchera.com` (y `https://punkartuchera.pages.dev`) | Cualquier ruta (`/reglas`, `/bandas/...`) responde 200 con el `index.html` | Cabecera HTTP en `_headers` |
 | GitHub Pages | `https://yametekds.github.io/Punkartuchera/` | Las rutas de la app responden 404 con una copia del `index.html` (`404.html`) | Etiqueta `meta` |
 
 Cloudflare Pages es la dirección principal. GitHub Pages se mantiene para que quien tenga sus bandas allí pueda sacar su copia (ver [Mudanza](#mudanza)).
@@ -29,7 +29,7 @@ En *Settings → Secrets and variables → Actions*:
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | Identificador de la cuenta de Cloudflare. Sin esta variable no se publica en Cloudflare. |
 | Variable | `CLOUDFLARE_PAGES_PROJECT` | Opcional. Nombre del proyecto de Pages; por defecto `punkartuchera`. |
 | Variable | `RELAY_URL` | Dirección del relé de partidas en línea ([PARTIDAS-EN-LINEA.md](PARTIDAS-EN-LINEA.md)). |
-| Variable | `SITE_URL` | Dirección pública definitiva, por ejemplo `https://punkartuchera.es/`. Activa el aviso de mudanza. |
+| Variable | `SITE_URL` | Dirección pública definitiva: `https://punkartuchera.com/`. Activa el aviso de mudanza. |
 
 El secreto y `CLOUDFLARE_ACCOUNT_ID` a nivel de repositorio sirven también al flujo del relé (`relay.yml`).
 
@@ -46,7 +46,7 @@ El identificador de la cuenta aparece en la portada del panel (*Account ID*) y e
 
 Con el secreto y la variable puestos, lanza *Publicar la web* en la pestaña *Actions* (o haz push a `main`). El paso *Publicar en Cloudflare Pages* crea el proyecto y muestra la dirección.
 
-Si el nombre `punkartuchera` ya está cogido en `pages.dev`, Cloudflare añade un sufijo (por ejemplo `punkartuchera-3x1.pages.dev`). En ese caso usa esa dirección en `ALLOWED_ORIGINS` del relé.
+Si el nombre `punkartuchera` ya está cogido en `pages.dev`, Cloudflare añade un sufijo (por ejemplo `punkartuchera-3x1.pages.dev`). En ese caso añade esa dirección a `ALLOWED_ORIGINS` del relé.
 
 Comprobación:
 
@@ -58,12 +58,11 @@ Debe responder `200` y traer la cabecera `content-security-policy`.
 
 ## Dominio propio
 
-1. Registra el dominio. Cloudflare Registrar no vende `.es`: se compra en un registrador español (DonDominio, Arsys, etc.) y se gestiona desde Cloudflare.
-2. En Cloudflare: *Add a domain* → escribe el dominio → plan **Free**. Cloudflare indica dos servidores de nombres.
-3. En el registrador, cambia los servidores DNS del dominio por los de Cloudflare. El cambio tarda de minutos a unas horas; Cloudflare avisa por correo cuando el dominio queda activo.
-4. En *Workers & Pages → punkartuchera → Custom domains* → **Set up a custom domain**: añade `punkartuchera.es` y después `www.punkartuchera.es`. Cloudflare crea los registros DNS y el certificado.
-5. Para que `www` lleve al dominio sin `www`: *Rules → Redirect Rules* → plantilla *Redirect from WWW to root*.
-6. Añade el dominio al relé y pon `SITE_URL` (ver abajo).
+`punkartuchera.com` está registrado en Cloudflare Registrar, en la misma cuenta, así que su DNS ya lo gestiona Cloudflare.
+
+1. En *Workers & Pages → punkartuchera → Custom domains* → **Set up a custom domain**: añade `punkartuchera.com` y después `www.punkartuchera.com`. Cloudflare crea los registros DNS y el certificado; tarda unos minutos.
+2. Para que `www` lleve al dominio sin `www`: en el dominio, *Rules → Redirect Rules* → plantilla *Redirect from WWW to root*.
+3. Pon la variable `SITE_URL` y vuelve a lanzar *Publicar la web*.
 
 ## Relé de partidas
 

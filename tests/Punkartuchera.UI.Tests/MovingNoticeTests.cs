@@ -7,12 +7,12 @@ namespace Punkartuchera.UI.Tests;
 
 public class MovingNoticeTests : UiTestContext
 {
-    private static readonly Uri NewSite = new("https://punkartuchera.es/");
+    private static readonly Uri NewSite = new("https://punkartuchera.com/");
 
     [Theory]
     [InlineData("https://yametekds.github.io/Punkartuchera/", SiteMoveSide.Old)]
-    [InlineData("https://punkartuchera.es/", SiteMoveSide.New)]
-    [InlineData("https://PUNKARTUCHERA.es/reglas", SiteMoveSide.New)]
+    [InlineData("https://punkartuchera.com/", SiteMoveSide.New)]
+    [InlineData("https://PUNKARTUCHERA.com/reglas", SiteMoveSide.New)]
     [InlineData("http://localhost:5000/", SiteMoveSide.None)]
     [InlineData("https://otra-web.github.io/Punkartuchera/", SiteMoveSide.None)]
     public void Knows_which_side_of_the_move_it_is_on(string current, SiteMoveSide expected) =>
@@ -21,8 +21,8 @@ public class MovingNoticeTests : UiTestContext
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("punkartuchera.es")]
-    [InlineData("http://punkartuchera.es/")]
+    [InlineData("punkartuchera.com")]
+    [InlineData("http://punkartuchera.com/")]
     [InlineData("javascript:alert(1)")]
     public void Without_a_valid_https_address_there_is_no_move(string? configured)
     {
