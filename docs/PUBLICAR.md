@@ -64,6 +64,8 @@ Debe responder `200` y traer la cabecera `content-security-policy`.
 2. Para que `www` lleve al dominio sin `www`: en el dominio, *Rules → Redirect Rules* → plantilla *Redirect from WWW to root*.
 3. Pon la variable `SITE_URL` y vuelve a lanzar *Publicar la web*.
 
+El `index.html` lleva a `https://punkartuchera.com` a quien entre por `punkartuchera.pages.dev` (las vistas previas de cada despliegue, `<id>.punkartuchera.pages.dev`, no se redirigen).
+
 ## Relé de partidas
 
 El relé solo atiende a las webs de `ALLOWED_ORIGINS` en `relay/wrangler.jsonc`. Cada dirección nueva (la de `pages.dev`, el dominio propio) va ahí, separada por comas. Después:
