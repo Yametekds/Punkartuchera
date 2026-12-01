@@ -3,6 +3,7 @@
 @inject Rulebook Book
 
 <PageTitle>@(_tutorial?.Title ?? "Tutorial") · Punkartuchera</PageTitle>
+<PageDescription Text="@(_tutorial?.Summary ?? "Tutoriales de Punkapocalyptic para aprender a jugar y montar tu banda.")" />
 
 @if (_tutorial is not { } tutorial)
 {

@@ -59,17 +59,28 @@ jobs:
         run: cp -r publish/wwwroot publish/cloudflare
 
       - name: Preparar sitio para GitHub Pages
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          BASE_PATH: /${{ github.event.repository.name }}/
         run: |
           # Política de seguridad de contenido (CSP) en el index.html, antes de copiarlo a 404.html.
           dotnet run build/csp.cs -- publish/wwwroot/index.html
+          # Páginas públicas en HTML para los buscadores, sitemap.xml y robots.txt. Después de la CSP,
+          # porque copia el index.html final y recalcula su huella para el service worker.
+          # SITE_URL (variable del repositorio) es la dirección canónica; sin ella, la de GitHub Pages.
+          dotnet run build/prerender.cs -- publish/wwwroot "${SITE_URL:-https://yametekds.github.io/Punkartuchera}" --base "$BASE_PATH"
           # GitHub Pages no conoce las rutas de la SPA: 404.html carga la app igualmente.
           cp publish/wwwroot/index.html publish/wwwroot/404.html
           touch publish/wwwroot/.nojekyll
 
       - name: Preparar sitio para Cloudflare Pages
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           # La CSP y las demás cabeceras de seguridad van en _headers, como cabeceras HTTP de verdad.
           dotnet run build/csp.cs -- --headers publish/cloudflare/_headers publish/cloudflare/index.html
+          # Páginas públicas para los buscadores, como en GitHub Pages; aquí la base es la raíz del dominio.
+          dotnet run build/prerender.cs -- publish/cloudflare "${SITE_URL:-https://yametekds.github.io/Punkartuchera}" --base /
           # Sin 404.html, Cloudflare Pages trata el sitio como una SPA: cualquier ruta (/reglas,
           # /bandas/...) responde 200 con el index.html. Las versiones comprimidas sobran:
           # Cloudflare comprime por su cuenta.

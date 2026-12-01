@@ -58,6 +58,11 @@ jobs:
           dotnet run build/csp.cs -- publish/wwwroot/index.html
           dotnet run build/csp.cs -- --headers publish/cloudflare/_headers publish/cloudflare/index.html
 
+      - name: Prerenderizar las páginas públicas
+        run: |
+          dotnet run build/prerender.cs -- publish/wwwroot https://yametekds.github.io/Punkartuchera
+          dotnet run build/prerender.cs -- publish/cloudflare https://punkartuchera.com --base /
+
   relay:
     name: Relé
     runs-on: ubuntu-latest

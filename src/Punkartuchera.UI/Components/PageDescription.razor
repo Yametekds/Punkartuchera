@@ -1,0 +1,9 @@
+@* Descripción de la página para buscadores y para la vista previa al compartir el enlace. *@
+<HeadContent>
+    <meta name="description" content="@Text" />
+</HeadContent>
+
+@code {
+    /// <summary>Una o dos frases, sin pasar de unos 160 caracteres (lo que enseña Google).</summary>
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+}
