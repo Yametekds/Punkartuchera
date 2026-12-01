@@ -9,7 +9,11 @@
 self.importScripts('./service-worker-assets.js');
 self.addEventListener('install', event => event.waitUntil(onInstall()));
 self.addEventListener('activate', event => event.waitUntil(onActivate()));
-self.addEventListener('fetch', event => event.respondWith(onFetch(event.request)));
+self.addEventListener('fetch', event => {
+    // Lo de otras webs (las fotos de la tienda oficial) va directo: el service worker no lo toca.
+    if (new URL(event.request.url).origin !== self.location.origin) return;
+    event.respondWith(onFetch(event.request));
+});
 self.addEventListener('message', event => {
     if (event.data === 'skipWaiting') self.skipWaiting();
 });
@@ -26,14 +30,20 @@ const shellInclude = [
     /^_content\/Punkartuchera\.UI\/img\/(logo|tex)\//,
     /^(favicon|icon-|apple-touch-icon)/,
 ];
+// Página con la que se abre cualquier ruta de la app. Al publicar, carcasa.html es una copia del
+// index.html: Cloudflare Pages redirige /index.html a /, y en / sirve la portada prerenderizada,
+// que no es el index.html y no cuadra con su huella. Sin la copia (en local) se usa el index.html.
+const hasShellCopy = self.assetsManifest.assets.some(asset => asset.url === 'carcasa.html');
+const shellPage = hasShellCopy ? 'carcasa.html' : 'index.html';
 const shellExclude = [
     /^service-worker\.js$/,
     /\/vendor\//,
+    hasShellCopy ? /^index\.html$/ : /^carcasa\.html$/,
 ];
 
 // La base es el ámbito del service worker, así funciona también en un subdirectorio (GitHub Pages).
 const baseUrl = new URL(self.registration.scope);
-const indexUrl = new URL('index.html', baseUrl).href;
+const indexUrl = new URL(shellPage, baseUrl).href;
 
 // Huella (hash de integridad) de cada archivo publicado, por su dirección completa.
 const hashes = new Map(self.assetsManifest.assets.map(asset => [new URL(asset.url, baseUrl).href, asset.hash]));
@@ -109,8 +119,8 @@ function mediaKey(url, hash) {
     return `${url}?v=${encodeURIComponent(hash)}`;
 }
 
-// Cloudflare Pages redirige index.html a la raíz, así que la copia guardada viene de una
-// redirección. El navegador no acepta una respuesta redirigida para abrir una página:
+// Cloudflare Pages quita el .html de la dirección (carcasa.html → carcasa), así que la copia
+// guardada viene de una redirección. El navegador no acepta una respuesta redirigida para abrir una página:
 // se sirve una copia limpia con el mismo contenido.
 function servable(response) {
     if (!response?.redirected) return response;
