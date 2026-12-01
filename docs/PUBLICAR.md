@@ -15,7 +15,7 @@ Cloudflare Pages es la dirección principal. GitHub Pages se mantiene para que q
 2. Copia `publish/wwwroot` a `publish/cloudflare` antes de tocar nada.
 3. GitHub Pages: CSP en `meta`, `404.html` y `.nojekyll`.
 4. Cloudflare Pages: `build/csp.cs --headers` escribe `_headers` con la CSP (más `frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`). No hay `404.html`, así que Pages sirve el sitio como una SPA. Se borran los `.br` y `.gz`: Cloudflare comprime por su cuenta. `build/prerender.cs` guarda la portada en `inicio.html` y escribe `_redirects` (`/ /inicio 200`) para que Pages la sirva en la raíz sin redirigir; el resto de rutas siguen recibiendo el `index.html`.
-5. Sube cada carpeta a su sitio. La subida a Cloudflare usa Wrangler (la versión de `relay/package.json`) y crea el proyecto la primera vez.
+5. Sube cada carpeta a su sitio. La subida a Cloudflare usa Wrangler instalado con `npm ci` desde `relay/package-lock.json` (todas las dependencias con versión fija, porque ese paso tiene la llave de Cloudflare) y crea el proyecto la primera vez.
 
 Cloudflare Pages redirige `/index.html` a `/`. El service worker guarda el `index.html` que recibe tras esa redirección y, al servirlo para abrir una página, lo copia en una respuesta nueva: el navegador rechaza respuestas redirigidas en una navegación.
 
@@ -25,19 +25,29 @@ En *Settings → Secrets and variables → Actions*:
 
 | Tipo | Nombre | Valor |
 | --- | --- | --- |
-| Secreto | `CLOUDFLARE_API_TOKEN` | Token de Cloudflare (ver abajo). |
+| Secreto del entorno `cloudflare` | `CLOUDFLARE_API_TOKEN` | Token de Cloudflare solo para Pages (ver abajo). |
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | Identificador de la cuenta de Cloudflare. Sin esta variable no se publica en Cloudflare. |
 | Variable | `CLOUDFLARE_PAGES_PROJECT` | Opcional. Nombre del proyecto de Pages; por defecto `punkartuchera`. |
 | Variable | `RELAY_URL` | Dirección del relé de partidas en línea ([PARTIDAS-EN-LINEA.md](PARTIDAS-EN-LINEA.md)). |
 | Variable | `SITE_URL` | Dirección pública definitiva: `https://punkartuchera.com/`. Activa el aviso de mudanza. |
 
-El secreto y `CLOUDFLARE_ACCOUNT_ID` a nivel de repositorio sirven también al flujo del relé (`relay.yml`).
+### Entornos
+
+La llave va en un entorno y no en el repositorio, para que solo la rama `main` pueda usarla. En *Settings → Environments*:
+
+- `cloudflare` (lo usa `pages.yml`): en *Deployment branches and tags* elige *Selected branches and tags* y añade `main`. Dentro, el secreto `CLOUDFLARE_API_TOKEN` con el token de Pages.
+- `relay` (lo usa `relay.yml`): la misma regla de rama y su propio `CLOUDFLARE_API_TOKEN` con el token de Workers.
+
+Cuando los dos entornos tengan su secreto, borra el `CLOUDFLARE_API_TOKEN` del repositorio. `CLOUDFLARE_ACCOUNT_ID` puede seguir como variable del repositorio.
 
 ### Token de Cloudflare
 
 En [dash.cloudflare.com](https://dash.cloudflare.com) → *Manage account → Account API tokens* (o *My Profile → API Tokens*) → **Create token** → *Create custom token*:
 
-- Permisos: `Account · Cloudflare Pages · Edit` y, para publicar también el relé desde GitHub, `Account · Workers Scripts · Edit`.
+Uno para cada entorno, cada uno con lo justo:
+
+- Web (entorno `cloudflare`): `Account · Cloudflare Pages · Edit`.
+- Relé (entorno `relay`): `Account · Workers Scripts · Edit`.
 - Recursos de la cuenta: solo tu cuenta.
 
 El identificador de la cuenta aparece en la portada del panel (*Account ID*) y en la salida de `npx wrangler whoami`.
@@ -76,7 +86,7 @@ npm run types      # actualiza worker-configuration.d.ts
 npx wrangler deploy
 ```
 
-Con el secreto y `CLOUDFLARE_ACCOUNT_ID` en el repositorio, el flujo `relay.yml` lo publica solo al hacer push a `main` con cambios en `relay/`.
+Con el secreto en el entorno `relay` y `CLOUDFLARE_ACCOUNT_ID` en el repositorio, el flujo `relay.yml` lo publica solo al hacer push a `main` con cambios en `relay/`.
 
 ## Mudanza
 

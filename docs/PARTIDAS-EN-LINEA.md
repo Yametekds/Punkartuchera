@@ -43,7 +43,7 @@ La app valida todo lo que llega (`MatchMessage.TryParse`) y no deja que el rival
 
 - **Llaves**: 32 bytes aleatorios; el relé solo guarda su SHA-256 y compara en tiempo constante. El código solo sirve para entrar una vez: después hace falta la llave.
 - **Códigos**: 29 caracteres posibles en 6 posiciones (unos 600 millones). Una partida acepta un solo rival y caduca a los 30 minutos si nadie entra.
-- **Límites por minuto**: 6 creaciones, 12 intentos de entrar y 20 conexiones por IP; 20 conexiones por partida; 90 mensajes por conexión. Los de IP los cuenta Cloudflare en cada centro de datos, así que son aproximados.
+- **Límites por minuto**: 6 creaciones, 12 intentos de entrar, 12 de cerrar y 20 conexiones por IP; 120 creaciones sumando todas las IP; 20 conexiones por partida; 90 mensajes por conexión. Cloudflare los cuenta en cada centro de datos, así que son aproximados. El tope común frena a quien reparte la creación entre muchas IP para gastar el cupo diario del plan gratis.
 - **Mensajes**: tamaño máximo, JSON válido, profundidad máxima 8 y solo los tipos permitidos. `bye` solo lo puede mandar el relé.
 - **Origen**: el relé solo atiende a las webs de `ALLOWED_ORIGINS` (`wrangler.jsonc`). Una petición desde otra web responde 403, también al abrir el WebSocket.
 - **Sin claves en el código**: el relé no necesita ningún secreto. El token de Cloudflare para publicar desde GitHub vive solo en el entorno `relay` del repositorio.
