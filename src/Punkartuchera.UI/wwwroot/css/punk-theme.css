@@ -872,6 +872,11 @@ textarea.field__input { resize: vertical; }
 .paper .notice { background: rgba(29, 23, 18, .08); color: var(--punk-ink); }
 
 /* Aviso de mudanza a otra dirección (MovingNotice), arriba de todas las pantallas. */
+/* Aviso de beta (BetaNotice), solo hasta que se cierra. */
+.beta-notice .stack { gap: 10px; }
+.beta-notice p { margin: 0; }
+.beta-notice a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
 .moving-notice .stack { gap: 10px; }
 .moving-notice p, .moving-notice ol { margin: 0; }
 .moving-notice ol { padding-left: 1.4em; }
