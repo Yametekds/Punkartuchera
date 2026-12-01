@@ -90,6 +90,10 @@ async function route(request: Request, env: Env): Promise<Response> {
         return status(405);
       }
 
+      if (!(await env.LEAVE_LIMIT.limit({ key: ip })).success) {
+        return status(429);
+      }
+
       const token = bearer(request);
       return token && (await room.leave(token)) ? status(204) : status(401);
     }
@@ -98,6 +102,12 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 async function create(env: Env, ip: string): Promise<Response> {
   if (!(await env.CREATE_LIMIT.limit({ key: ip })).success) {
+    return status(429);
+  }
+
+  // Tope común a todas las direcciones; después del de la dirección, para que quien abusa
+  // desde una sola IP no gaste el cupo de los demás.
+  if (!(await env.CREATE_TOTAL_LIMIT.limit({ key: "todas" })).success) {
     return status(429);
   }
 

@@ -302,9 +302,32 @@ describe("abusos", () => {
     expect(statuses.slice(12)).toEqual([429, 429]);
   });
 
+  it("limita los intentos de cerrar partida por minuto desde una misma dirección", async () => {
+    const ip = newIp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      statuses.push((await call("/ABCDEF/salir", { ip, headers: { Authorization: "Bearer falsa" } })).status);
+    }
+
+    expect(statuses.filter((s) => s === 401)).toHaveLength(12);
+    expect(statuses.slice(12)).toEqual([429, 429]);
+  });
+
   it("solo admite los métodos de cada ruta", async () => {
     expect((await call("", { method: "GET" })).status).toBe(405);
     expect((await call("/ABCDEF/entrar", { method: "GET" })).status).toBe(405);
     expect((await call("/ABCDEF/otra")).status).toBe(404);
+  });
+
+  // El último: agota el tope común del minuto y dejaría sin crear a los tests de después.
+  it("pone un tope a las partidas nuevas por minuto aunque vengan de muchas direcciones", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 130; i++) {
+      statuses.push((await call("")).status);
+    }
+
+    expect(statuses).toContain(201);
+    expect(statuses.at(-1)).toBe(429);
+    expect(statuses.filter((s) => s === 201).length).toBeLessThanOrEqual(120);
   });
 });

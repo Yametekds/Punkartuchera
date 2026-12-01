@@ -18,6 +18,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Entorno con el secreto CLOUDFLARE_API_TOKEN: en su configuración se limita a la rama main,
+    # así ninguna otra rama ni workflow puede leer la llave.
+    environment: cloudflare
     permissions:
       contents: read
       pages: read
@@ -99,9 +102,10 @@ jobs:
           node-version: 22
 
       - name: Publicar en Cloudflare Pages
-        # La misma versión de Wrangler que el relé (relay/package.json), instalada aparte: dentro de
-        # relay/ cogería su wrangler.jsonc, que es la configuración del Worker y no la de la web.
-        # La primera vez crea el proyecto.
+        # Wrangler y todas sus dependencias con las versiones exactas del package-lock.json del relé:
+        # este paso tiene la llave de Cloudflare a mano y no puede entrar ningún paquete sin fijar.
+        # Se instala aparte porque dentro de relay/ cogería su wrangler.jsonc, que es la
+        # configuración del Worker y no la de la web. La primera vez crea el proyecto.
         if: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
         working-directory: publish/cloudflare
         env:
@@ -113,8 +117,9 @@ jobs:
             echo "::error::Falta el secreto CLOUDFLARE_API_TOKEN (ver docs/PUBLICAR.md)."
             exit 1
           fi
-          version=$(jq -r '.devDependencies.wrangler' "$GITHUB_WORKSPACE/relay/package.json")
-          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/wrangler" "wrangler@$version"
+          mkdir -p "$RUNNER_TEMP/wrangler"
+          cp "$GITHUB_WORKSPACE/relay/package.json" "$GITHUB_WORKSPACE/relay/package-lock.json" "$RUNNER_TEMP/wrangler/"
+          npm ci --ignore-scripts --prefix "$RUNNER_TEMP/wrangler"
           wrangler="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
           if ! "$wrangler" pages project list | grep -qw -- "$PROJECT"; then
             "$wrangler" pages project create "$PROJECT" --production-branch main
