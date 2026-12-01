@@ -9,12 +9,15 @@
     {
         <span class="mission-card__number" aria-hidden="true">@number</span>
     }
-    <h3 class="mission-card__title">@Mission.Name</h3>
+    @if (!Standalone)
+    {
+        <h3 class="mission-card__title"><a href="@($"misiones/{Mission.Id}")">@Mission.Name</a></h3>
+    }
     <p class="mission-card__summary">@Mission.Summary</p>
     <p class="mission-card__scoring"><strong>Puntos:</strong> @Mission.Scoring</p>
     @if (Mission.HasArt)
     {
-        <details class="mission-card__map">
+        <details class="mission-card__map" open="@Standalone">
             <summary>Ver el plano</summary>
             <img src="@MissionImages.Map(Mission)" alt="Plano de @Mission.Name: zonas de despliegue y dónde va cada objetivo" width="420" height="428" loading="lazy" decoding="async" />
         </details>
@@ -35,6 +38,9 @@
     [Parameter] public int? Number { get; set; }
 
     [Parameter] public bool Highlighted { get; set; }
+
+    /// <summary>En la página propia de la misión: el nombre ya va en su título y el plano sale abierto.</summary>
+    [Parameter] public bool Standalone { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

@@ -40,6 +40,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
+using Punkartuchera.Core.Missions;
 using Punkartuchera.Core.Rules;
 using Punkartuchera.Core.Storage;
 using Punkartuchera.Core.Tutorials;
@@ -178,6 +179,11 @@ static IEnumerable<PublicPage> PublicPages(Rulebook book)
     yield return new("reglas/equipo", typeof(RulesGear));
     yield return new("torneo/reglas", typeof(TournamentRules));
     yield return new("misiones", typeof(MissionsPage));
+    foreach (var mission in MissionCatalog.All)
+    {
+        yield return new($"misiones/{mission.Id}", typeof(MissionPage), new() { ["Id"] = mission.Id });
+    }
+
     yield return new("tutoriales", typeof(TutorialHome));
     foreach (var tutorial in TutorialCatalog.All)
     {
@@ -336,18 +342,33 @@ static string Text(string value) => value.Replace("&", "&amp;", StringComparison
 // Ficha de la app para los buscadores (schema.org). No se ejecuta, así que la CSP no la bloquea.
 static string StructuredData(Uri site, string description)
 {
+    // WebSite hace que Google enseñe «Punkartuchera» como nombre del sitio en los resultados.
     return JsonLd(new Dictionary<string, object>
     {
         ["@context"] = "https://schema.org",
-        ["@type"] = "WebApplication",
-        ["name"] = "Punkartuchera",
-        ["url"] = site.AbsoluteUri,
-        ["description"] = description,
-        ["applicationCategory"] = "GameApplication",
-        ["operatingSystem"] = "Cualquiera con navegador",
-        ["inLanguage"] = "es",
-        ["isAccessibleForFree"] = true,
-        ["offers"] = new Dictionary<string, object> { ["@type"] = "Offer", ["price"] = "0", ["priceCurrency"] = "EUR" },
+        ["@graph"] = new object[]
+        {
+            new Dictionary<string, object>
+            {
+                ["@type"] = "WebSite",
+                ["name"] = "Punkartuchera",
+                ["alternateName"] = "Gestor de bandas de Punkapocalyptic",
+                ["url"] = site.AbsoluteUri,
+                ["inLanguage"] = "es",
+            },
+            new Dictionary<string, object>
+            {
+                ["@type"] = "WebApplication",
+                ["name"] = "Punkartuchera",
+                ["url"] = site.AbsoluteUri,
+                ["description"] = description,
+                ["applicationCategory"] = "GameApplication",
+                ["operatingSystem"] = "Cualquiera con navegador",
+                ["inLanguage"] = "es",
+                ["isAccessibleForFree"] = true,
+                ["offers"] = new Dictionary<string, object> { ["@type"] = "Offer", ["price"] = "0", ["priceCurrency"] = "EUR" },
+            },
+        },
     });
 }
 
