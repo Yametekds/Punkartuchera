@@ -17,7 +17,9 @@ Cloudflare Pages es la dirección principal. GitHub Pages se mantiene para que q
 4. Cloudflare Pages: `build/csp.cs --headers` escribe `_headers` con la CSP (más `frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cross-Origin-Opener-Policy`). No hay `404.html`, así que Pages sirve el sitio como una SPA. Se borran los `.br` y `.gz`: Cloudflare comprime por su cuenta. `build/prerender.cs` guarda la portada en `inicio.html` y escribe `_redirects` (`/ /inicio 200`) para que Pages la sirva en la raíz sin redirigir; el resto de rutas siguen recibiendo el `index.html`.
 5. Sube cada carpeta a su sitio. La subida a Cloudflare usa Wrangler instalado con `npm ci` desde `relay/package-lock.json` (todas las dependencias con versión fija, porque ese paso tiene la llave de Cloudflare) y crea el proyecto la primera vez.
 
-Cloudflare Pages redirige `/index.html` a `/`. El service worker guarda el `index.html` que recibe tras esa redirección y, al servirlo para abrir una página, lo copia en una respuesta nueva: el navegador rechaza respuestas redirigidas en una navegación.
+Cloudflare Pages redirige `/index.html` a `/`, y en `/` sirve la portada prerenderizada (`inicio.html`), que no cuadra con la huella del `index.html`. Por eso `build/prerender.cs` deja una copia, `carcasa.html`, y la añade a `service-worker-assets.js`: es la que guarda el service worker para abrir cualquier ruta. Pages también la redirige (`/carcasa.html` → `/carcasa`); al servirla para abrir una página, el service worker la copia en una respuesta nueva, porque el navegador rechaza respuestas redirigidas en una navegación.
+
+El service worker no toca las peticiones a otras webs (las fotos de la tienda oficial): las cabeceras de `_headers` también se aplican al propio service worker, y su `connect-src` las bloquearía.
 
 ## Configuración en GitHub
 

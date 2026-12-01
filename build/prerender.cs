@@ -7,7 +7,8 @@
 // la app arranca encima igual que siempre y sustituye ese contenido por el interactivo.
 //
 // También escribe sitemap.xml y robots.txt, añade Open Graph al index.html y actualiza su
-// huella en service-worker-assets.js (si no coincide, el service worker no se instala).
+// huella en service-worker-assets.js (si no coincide, el service worker no se instala). Deja
+// además una copia del index.html, carcasa.html, que es la que guarda el service worker.
 //
 // La portada se guarda en inicio.html con su dirección canónica; en la raíz del dominio,
 // _redirects hace que Cloudflare Pages la sirva en / (el index.html sigue siendo el de las
@@ -88,6 +89,7 @@ var book = services.GetRequiredService<Rulebook>();
 var pages = PublicPages(book).ToList();
 // Archivo de la portada prerenderizada (la raíz del sitio).
 const string HomeFile = "inicio";
+const string ShellFile = "carcasa.html";
 var sitemap = new List<string>();
 var results = new List<(PublicPage Page, Rendered Rendered)>();
 
@@ -143,6 +145,11 @@ var description = Regex.Match(template, """<meta name="description" content="([^
 File.WriteAllText(indexPath, template.Replace("</head>", Social(site, string.Empty, WebUtility.HtmlDecode(title), WebUtility.HtmlDecode(description), canonical: false) + StructuredData(site, WebUtility.HtmlDecode(description)) + "</head>"));
 UpdateServiceWorkerHash(root, "index.html");
 
+// Copia del index.html para el service worker, que abre con ella cualquier ruta sin conexión.
+// Del index.html no se puede fiar: Cloudflare Pages redirige /index.html a /, donde sirve la portada.
+File.Copy(indexPath, Path.Combine(root, ShellFile), overwrite: true);
+AddServiceWorkerAsset(root, ShellFile);
+
 XNamespace ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
 // Sin fecha de modificación: cada publicación las regeneraría todas y Google deja de hacerle caso.
 var urlset = new XDocument(new XElement(ns + "urlset", sitemap.Select(path =>
@@ -159,6 +166,7 @@ File.WriteAllText(Path.Combine(root, "robots.txt"), $"""
     Disallow: {site.AbsolutePath}partida
     Disallow: {site.AbsolutePath}usuario
     Disallow: {site.AbsolutePath}torneo/
+    Disallow: {site.AbsolutePath}carcasa
     Allow: {site.AbsolutePath}torneo/reglas
 
     Sitemap: {new Uri(site, "sitemap.xml").AbsoluteUri}
@@ -398,6 +406,33 @@ static void UpdateServiceWorkerHash(string root, string file)
     }
 
     File.WriteAllText(manifestPath, Regex.Replace(manifest, pattern, m => m.Groups[1].Value + hash + m.Groups[2].Value));
+}
+
+// Añade un archivo a la lista del service worker, detrás del index.html, con su huella.
+static void AddServiceWorkerAsset(string root, string file)
+{
+    var manifestPath = Path.Combine(root, "service-worker-assets.js");
+    if (!File.Exists(manifestPath))
+    {
+        return;
+    }
+
+    var manifest = File.ReadAllText(manifestPath);
+    if (manifest.Contains($"\"url\": \"{file}\"", StringComparison.Ordinal))
+    {
+        UpdateServiceWorkerHash(root, file);
+        return;
+    }
+
+    var index = Regex.Match(manifest, """\{\s*"hash":\s*"[^"]+"\s*,\s*"url":\s*"index\.html"\s*\}""");
+    if (!index.Success)
+    {
+        throw new InvalidOperationException("No encuentro index.html en service-worker-assets.js.");
+    }
+
+    var hash = "sha256-" + Convert.ToBase64String(SHA256.HashData(File.ReadAllBytes(Path.Combine(root, file))));
+    var entry = $$"""{"hash": "{{hash}}", "url": "{{file}}"}""";
+    File.WriteAllText(manifestPath, manifest.Insert(index.Index + index.Length, ",\n    " + entry));
 }
 
 /// <param name="FollowQuery">La página se abre siempre con datos en la dirección (?codigo=…): se pinta con los que pone.</param>

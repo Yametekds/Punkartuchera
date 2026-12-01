@@ -8,7 +8,24 @@
         var boot = document.querySelector('.boot');
         if (!boot || boot.classList.contains('boot--failed')) return;
         boot.classList.add('boot--failed');
-        boot.querySelector('.boot__retry').addEventListener('click', function () { location.reload(); });
+        boot.querySelector('.boot__retry').addEventListener('click', retry);
+    }
+
+    // Reintentar borra la copia sin conexión (service worker y sus cachés) por si es lo que falla:
+    // las bandas, partidas y ajustes están en localStorage e IndexedDB y no se tocan.
+    function retry() {
+        var cleanup = [];
+        if ('serviceWorker' in navigator) {
+            cleanup.push(navigator.serviceWorker.getRegistrations().then(function (registrations) {
+                return Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
+            }));
+        }
+        if ('caches' in window) {
+            cleanup.push(caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+            }));
+        }
+        Promise.all(cleanup).catch(console.error).then(function () { location.reload(); });
     }
 
     // Blazor no rechaza la promesa de start() si falla una descarga: el error sale suelto.

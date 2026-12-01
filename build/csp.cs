@@ -129,7 +129,8 @@ static string Policy(IReadOnlyList<string> hashes, Uri? relay, bool asHeader)
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self'",
         // data: y blob: para las fotos guardadas y el encuadre; la tienda oficial para las fotos de las miniaturas.
-        "img-src 'self' data: blob: https://www.badrollgames.com",
+        // La tienda redirige www.badrollgames.com a badrollgames.com: hacen falta las dos.
+        "img-src 'self' data: blob: https://www.badrollgames.com https://badrollgames.com",
         "media-src 'self' blob:",
         $"connect-src {string.Join(' ', connect)}",
         "worker-src 'self'",
