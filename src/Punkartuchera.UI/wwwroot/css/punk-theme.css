@@ -947,6 +947,12 @@ textarea.field__input { resize: vertical; }
 }
 .boot__plate .boot__bar { background: rgba(0, 0, 0, .55); }
 .loading-progress-text::after { content: var(--blazor-load-percentage-text, "Cargando"); color: var(--punk-text-muted); font-family: var(--punk-font-scribble); }
+.boot__error { display: none; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.boot__error p { margin: 0; }
+.boot--failed .boot__bar, .boot--failed .loading-progress-text { display: none; }
+.boot--failed .boot__error { display: flex; }
+/* La plancha ya lo explica: sin la barra de error general encima. */
+body:has(.boot--failed) #blazor-error-ui { display: none !important; }
 
 #blazor-error-ui {
     display: none;
@@ -1222,6 +1228,20 @@ a.menu-pop__item { text-decoration: none; }
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: 18px; text-align: center; color: var(--punk-text);
 }
+
+/* ---------- Aviso de versión nueva ---------- */
+
+.update-notice {
+    position: fixed; z-index: 30;
+    left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
+    bottom: calc(var(--punk-tabbar-height) + 16px + env(safe-area-inset-bottom));
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+    max-width: 520px; margin: 0 auto; padding: 12px 14px;
+    background-color: var(--punk-bar);
+    outline: 2px solid var(--punk-accent); outline-offset: -2px;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6));
+}
+.update-notice__actions { display: flex; gap: 10px; }
 
 /* ---------- Sello al guardar ---------- */
 

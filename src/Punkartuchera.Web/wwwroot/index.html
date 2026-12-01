@@ -51,6 +51,10 @@
                 <img class="boot__logo" src="_content/Punkartuchera.UI/img/logo/punkartuchera-logo-principal.svg" alt="Punkartuchera" width="1102" height="530" />
                 <div class="boot__bar"><span></span></div>
                 <div class="loading-progress-text"></div>
+                <div class="boot__error" role="alert">
+                    <p>Se ha calado el motor. Revisa la conexión y dale otra vez.</p>
+                    <button type="button" class="btn btn--primary boot__retry">Reintentar</button>
+                </div>
             </div>
         </div>
         <noscript>
@@ -69,8 +73,8 @@
         <a href="." class="reload">Recargar</a>
         <span class="dismiss">✕</span>
     </div>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-    <script>navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });</script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+    <script src="boot.js"></script>
 </body>
 
 </html>

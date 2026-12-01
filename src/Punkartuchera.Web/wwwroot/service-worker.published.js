@@ -1,65 +1,122 @@
-// Caution! Be sure you understand the caveats before publishing an application with
-// offline support. See https://aka.ms/blazor-offline-considerations
+// Service worker de la app publicada. Ver https://aka.ms/blazor-offline-considerations
+//
+// - Al instalar guarda solo lo que hace falta para arrancar sin conexión (la "carcasa"): el
+//   runtime, el código, los estilos, las fuentes de siempre, el logo y las texturas.
+// - Lo demás (fotos de misiones y tutoriales, fuentes de accesibilidad, el lector de QR...) se
+//   guarda la primera vez que se usa y desde entonces sale de la caché.
+// - Una versión nueva se queda esperando hasta que la app la pide (aviso de «Recargar»).
 
 self.importScripts('./service-worker-assets.js');
-self.addEventListener('install', event => event.waitUntil(onInstall(event)));
-self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
-self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
+self.addEventListener('install', event => event.waitUntil(onInstall()));
+self.addEventListener('activate', event => event.waitUntil(onActivate()));
+self.addEventListener('fetch', event => event.respondWith(onFetch(event.request)));
+self.addEventListener('message', event => {
+    if (event.data === 'skipWaiting') self.skipWaiting();
+});
 
-const cacheNamePrefix = 'offline-cache-';
-const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
-const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff2?$/, /\.png$/, /\.svg$/, /\.webp$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/ ];
-const offlineAssetsExclude = [ /^service-worker\.js$/ ];
+const shellCachePrefix = 'offline-cache-';
+const shellCacheName = `${shellCachePrefix}${self.assetsManifest.version}`;
+const mediaCacheName = 'media-cache';
+
+const shellInclude = [
+    /^_framework\//,
+    /\.(html|css|json|webmanifest)$/,
+    /\.js$/,
+    /^_content\/Punkartuchera\.UI\/fonts\/(sora-latin|black-ops-one|wellfleet|permanent-marker)[^/]*\.woff2$/,
+    /^_content\/Punkartuchera\.UI\/img\/(logo|tex)\//,
+    /^(favicon|icon-|apple-touch-icon)/,
+];
+const shellExclude = [
+    /^service-worker\.js$/,
+    /\/vendor\//,
+];
 
 // La base es el ámbito del service worker, así funciona también en un subdirectorio (GitHub Pages).
 const baseUrl = new URL(self.registration.scope);
-const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
+const indexUrl = new URL('index.html', baseUrl).href;
 
-async function onInstall(event) {
-    console.info('Service worker: Install');
+// Huella (hash de integridad) de cada archivo publicado, por su dirección completa.
+const hashes = new Map(self.assetsManifest.assets.map(asset => [new URL(asset.url, baseUrl).href, asset.hash]));
+const shellUrls = new Set(self.assetsManifest.assets
+    .filter(asset => shellInclude.some(pattern => pattern.test(asset.url)))
+    .filter(asset => !shellExclude.some(pattern => pattern.test(asset.url)))
+    .map(asset => new URL(asset.url, baseUrl).href));
 
-    // Fetch and cache all matching items from the assets manifest
-    const assetsRequests = self.assetsManifest.assets
-        .filter(asset => offlineAssetsInclude.some(pattern => pattern.test(asset.url)))
-        .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
-        .map(asset => new Request(new URL(asset.url, baseUrl).href, { integrity: asset.hash, cache: 'no-cache' }));
-    await caches.open(cacheName).then(cache => cache.addAll(assetsRequests));
+async function onInstall() {
+    // 'no-cache' revalida con el servidor: si el navegador ya tiene el archivo (la app acaba de
+    // arrancar con él), la respuesta es un 304 sin contenido y no se descarga dos veces.
+    const requests = [...shellUrls].map(url => new Request(url, { integrity: hashes.get(url), cache: 'no-cache' }));
+    const cache = await caches.open(shellCacheName);
+    await cache.addAll(requests);
 }
 
-async function onActivate(event) {
-    console.info('Service worker: Activate');
-
-    // Delete unused caches
-    const cacheKeys = await caches.keys();
-    await Promise.all(cacheKeys
-        .filter(key => key.startsWith(cacheNamePrefix) && key !== cacheName)
+async function onActivate() {
+    const keys = await caches.keys();
+    await Promise.all(keys
+        .filter(key => key.startsWith(shellCachePrefix) && key !== shellCacheName)
         .map(key => caches.delete(key)));
+    await pruneMedia();
+    await self.clients.claim();
 }
 
-async function onFetch(event) {
-    let cachedResponse = null;
-    if (event.request.method === 'GET') {
-        // For all navigation requests, try to serve index.html from cache,
-        // unless that request is for an offline resource.
-        // If you need some URLs to be server-rendered, edit the following check to exclude those URLs
-        const shouldServeIndexHtml = event.request.mode === 'navigate'
-            && !manifestUrlList.some(url => url === event.request.url);
+// Quita de la caché bajo demanda lo que ya no existe o ha cambiado en esta versión.
+async function pruneMedia() {
+    const cache = await caches.open(mediaCacheName);
+    const current = new Set([...hashes].map(([url, hash]) => mediaKey(url, hash)));
+    const stale = (await cache.keys()).filter(request => !current.has(request.url));
+    await Promise.all(stale.map(request => cache.delete(request)));
+}
 
-        const request = shouldServeIndexHtml ? new URL('index.html', baseUrl).href : event.request;
-        const cache = await caches.open(cacheName);
-        cachedResponse = await cache.match(request);
+async function onFetch(request) {
+    if (request.method !== 'GET') return fetch(request);
 
-        // Cloudflare Pages redirige index.html a la raíz, así que la copia guardada viene de una
-        // redirección. El navegador no acepta una respuesta redirigida para abrir una página:
-        // se sirve una copia limpia con el mismo contenido.
-        if (cachedResponse?.redirected) {
-            cachedResponse = new Response(cachedResponse.body, {
-                status: cachedResponse.status,
-                statusText: cachedResponse.statusText,
-                headers: cachedResponse.headers,
-            });
-        }
+    // Cualquier ruta de la app (/reglas, /bandas/...) se abre con el index.html guardado.
+    if (request.mode === 'navigate' && !hashes.has(request.url)) {
+        return (await fromShell(indexUrl)) ?? fetch(request);
     }
 
-    return cachedResponse || fetch(event.request);
+    if (shellUrls.has(request.url)) {
+        return (await fromShell(request.url)) ?? fetch(request);
+    }
+
+    const hash = hashes.get(request.url);
+    return hash ? fromMedia(request, hash) : fetch(request);
+}
+
+async function fromShell(url) {
+    const cache = await caches.open(shellCacheName);
+    return servable(await cache.match(url));
+}
+
+async function fromMedia(request, hash) {
+    const cache = await caches.open(mediaCacheName);
+    const key = mediaKey(request.url, hash);
+    const cached = await cache.match(key);
+    if (cached) return cached;
+
+    try {
+        // Con la huella, el navegador rechaza una copia que no sea la de esta versión.
+        const response = await fetch(new Request(request.url, { integrity: hash }));
+        if (response.ok) await cache.put(key, response.clone());
+        return response;
+    } catch {
+        return fetch(request);
+    }
+}
+
+// La huella va en la clave: al cambiar un archivo, la copia vieja deja de coincidir.
+function mediaKey(url, hash) {
+    return `${url}?v=${encodeURIComponent(hash)}`;
+}
+
+// Cloudflare Pages redirige index.html a la raíz, así que la copia guardada viene de una
+// redirección. El navegador no acepta una respuesta redirigida para abrir una página:
+// se sirve una copia limpia con el mismo contenido.
+function servable(response) {
+    if (!response?.redirected) return response;
+    return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+    });
 }

@@ -649,6 +649,7 @@
     }
 
     body:has(.band-print) .stamp-toast,
+    body:has(.band-print) .update-notice,
     body:has(.band-print) #blazor-error-ui { display: none !important; }
 
     .band-print { padding: 0; }
