@@ -16,6 +16,11 @@ updates:
     groups:
       nuget:
         patterns: ["*"]
+    # Los paquetes de ASP.NET Core siguen la versión de .NET (net10.0 en Directory.Build.props).
+    # Un salto de versión mayor exige cambiar antes el TargetFramework.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /relay
