@@ -1,32 +1,33 @@
 @* Descripción de la página para buscadores y para la vista previa al compartir el enlace. *@
+@* Va todo en un único HeadContent: si una página pone dos, solo se ve el último. *@
 <HeadContent>
-    <meta name="description" content="@Short(Text)" />
+    <meta name="description" content="@Shortened" />
+    @if (NoIndex)
+    {
+        <meta name="robots" content="noindex" />
+    }
 </HeadContent>
 
 @code {
-    /// <summary>Lo que enseña Google antes de cortar con «…».</summary>
-    public const int MaxLength = 155;
-
-    /// <summary>Una o dos frases; si se pasa de <see cref="MaxLength"/> se recorta.</summary>
+    /// <summary>Lo que más importa va primero: pasados 160 caracteres (lo que enseña Google) se corta.</summary>
     [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
 
-    // Las descripciones que añaden el resumen de la facción se pasan a menudo: mejor acabar en la
-    // última frase entera que cabe y, si no queda ninguna razonable, en la última palabra.
-    public static string Short(string text)
+    /// <summary>Pide a los buscadores que no la guarden (pantallas repetidas o privadas).</summary>
+    [Parameter] public bool NoIndex { get; set; }
+
+    public const int MaxLength = 160;
+
+    private string Shortened => Shorten(Text);
+
+    /// <summary>Corta por la última palabra entera que cabe y añade «…».</summary>
+    public static string Shorten(string text)
     {
-        text = text.Trim();
         if (text.Length <= MaxLength)
         {
             return text;
         }
 
-        var sentence = text.LastIndexOf(". ", MaxLength - 1, StringComparison.Ordinal);
-        if (sentence >= 80)
-        {
-            return text[..(sentence + 1)];
-        }
-
-        var word = text.LastIndexOf(' ', MaxLength - 2);
-        return text[..(word > 0 ? word : MaxLength - 1)].TrimEnd(',', ';', ':', ' ') + "…";
+        var cut = text.LastIndexOf(' ', MaxLength - 1);
+        return text[..(cut > 0 ? cut : MaxLength - 1)].TrimEnd(',', ';', ':', '.', ' ') + "…";
     }
 }

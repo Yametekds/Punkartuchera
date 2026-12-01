@@ -1,4 +1,4 @@
-// Prerenderiza las páginas públicas (reglas, facciones, misiones, tutoriales) a HTML estático.
+// Prerenderiza las páginas públicas (portada, reglas, facciones, misiones, mapas, tutoriales) a HTML estático.
 //
 // La app se pinta en el navegador con WebAssembly, así que el index.html publicado viene vacío
 // y un buscador que no ejecute la app no ve nada que indexar. Este script pinta cada página
@@ -8,6 +8,10 @@
 //
 // También escribe sitemap.xml y robots.txt, añade Open Graph al index.html y actualiza su
 // huella en service-worker-assets.js (si no coincide, el service worker no se instala).
+//
+// La portada se guarda en inicio.html con su dirección canónica; en la raíz del dominio,
+// _redirects hace que Cloudflare Pages la sirva en / (el index.html sigue siendo el de las
+// demás rutas). Cada página lleva sus migas de pan (schema.org) a partir de los h1.
 //
 // Las páginas se guardan planas (reglas.html, reglas/faccion/chatarreros.html): tanto
 // GitHub Pages como Cloudflare Pages sirven /reglas desde reglas.html sin redirigir.
@@ -38,10 +42,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using Punkartuchera.Core.Missions;
 using Punkartuchera.Core.Rules;
+using Punkartuchera.Core.Storage;
 using Punkartuchera.Core.Tutorials;
 using Punkartuchera.UI;
 using Punkartuchera.UI.Layout;
 using Punkartuchera.UI.Pages;
+using Punkartuchera.UI.Pages.Bands;
+using Punkartuchera.UI.Pages.Mapa;
 using Punkartuchera.UI.Pages.Misiones;
 using Punkartuchera.UI.Pages.Rules;
 using Punkartuchera.UI.Pages.Torneo;
@@ -71,36 +78,60 @@ var services = new ServiceCollection()
     .AddScoped<INavigationInterception, NoNavigationInterception>()
     .AddScoped<IScrollToLocationHash, NoScrollToLocationHash>()
     .AddScoped<IErrorBoundaryLogger, FailingErrorBoundaryLogger>()
+    // La portada lista las bandas guardadas: aquí no hay ninguna, como en la primera visita.
+    .AddScoped<IBandRepository, InMemoryBandRepository>()
+    // [SupplyParameterFromQuery]: lo que viene en la dirección (?codigo=… del generador de mapas).
+    .AddSupplyValueFromQueryProvider()
     .BuildServiceProvider();
 
 var book = services.GetRequiredService<Rulebook>();
 var pages = PublicPages(book).ToList();
-var sitemap = new List<string> { string.Empty };
+// Archivo de la portada prerenderizada (la raíz del sitio).
+const string HomeFile = "inicio";
+var sitemap = new List<string>();
+var results = new List<(PublicPage Page, Rendered Rendered)>();
 
-var rendered = new Dictionary<string, Rendered>();
 foreach (var page in pages)
 {
-    await using var scope = services.CreateAsyncScope();
-    var navigation = (StaticNavigationManager)scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    navigation.Start(site, page.Path);
-
-    rendered[page.Path] = await Render(scope.ServiceProvider, page);
-    if (navigation.Redirected is { } target)
+    var rendered = await RenderAt(services, site, page, page.Path);
+    if (rendered.Redirected is { } target && page.FollowQuery && IsSamePathWithQuery(site, page.Path, target))
     {
-        Console.Error.WriteLine($"{page.Path}: la página redirige a {target}, no se puede prerenderizar.");
+        // El generador de mapas se abre siempre con un mapa en la dirección: se pinta ese.
+        rendered = await RenderAt(services, site, page, site.MakeRelativeUri(new Uri(target)).ToString());
+    }
+
+    if (rendered.Redirected is { } redirected)
+    {
+        Console.Error.WriteLine($"{page.Path}: la página redirige a {redirected}, no se puede prerenderizar.");
         return 1;
     }
+
+    results.Add((page, rendered.Page));
 }
 
-// Las migas de pan necesitan el nombre de las páginas de nivel superior, así que se escriben
-// cuando ya están todas pintadas.
-foreach (var page in pages)
+// Nombre corto de cada página (su h1), para las migas de pan.
+var names = results.ToDictionary(r => r.Page.Path, r => Heading(r.Rendered.Body));
+
+foreach (var (page, rendered) in results)
 {
-    var html = Page(template, site, basePath, page.Path, rendered[page.Path], Breadcrumbs(site, page.Path, rendered));
-    var file = Path.Combine(root, page.Path.Replace('/', Path.DirectorySeparatorChar) + ".html");
+    var html = Page(template, site, basePath, page.Path, rendered, Breadcrumbs(site, page.Path, names));
+    if (page.Path.Length == 0)
+    {
+        html = html.Replace("</head>", StructuredData(site, PageDescriptionOf(rendered)) + "</head>", StringComparison.Ordinal);
+    }
+
+    var file = Path.Combine(root, (page.Path.Length == 0 ? HomeFile : page.Path).Replace('/', Path.DirectorySeparatorChar) + ".html");
     Directory.CreateDirectory(Path.GetDirectoryName(file)!);
     File.WriteAllText(file, html);
     sitemap.Add(page.Path);
+}
+
+// La portada prerenderizada solo se sirve en la raíz: el index.html sigue siendo el de todas las
+// demás rutas. Cloudflare Pages lo hace con _redirects (200 = sirve el archivo sin redirigir);
+// en un subdirectorio (GitHub Pages) no hay forma y la raíz sigue con el index.html.
+if (basePath == "/")
+{
+    File.WriteAllText(Path.Combine(root, "_redirects"), $"/ /{HomeFile} 200\n");
 }
 
 // La portada también es la que sirve las rutas sin prerenderizar (bandas, partida, mapa…), así
@@ -140,6 +171,8 @@ return 0;
 // Páginas con contenido igual para todo el mundo: lo que tiene sentido que encuentre un buscador.
 static IEnumerable<PublicPage> PublicPages(Rulebook book)
 {
+    yield return new(string.Empty, typeof(BandList));
+    yield return new("mapa", typeof(MapPage), FollowQuery: true);
     yield return new("reglas", typeof(RulesHome));
     yield return new("reglas/basicas", typeof(RulesBasics));
     yield return new("reglas/especiales", typeof(RulesSpecial));
@@ -173,6 +206,61 @@ static IEnumerable<PublicPage> PublicPages(Rulebook book)
                 new() { ["Id"] = faction.Id, ["SubId"] = subfaction.Id });
         }
     }
+}
+
+static async Task<(Rendered Page, string? Redirected)> RenderAt(IServiceProvider services, Uri site, PublicPage page, string address)
+{
+    await using var scope = services.CreateAsyncScope();
+    var navigation = (StaticNavigationManager)scope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigation.Start(site, address);
+    var rendered = await Render(scope.ServiceProvider, page);
+    return (rendered, navigation.Redirected);
+}
+
+static bool IsSamePathWithQuery(Uri site, string path, string target)
+{
+    var uri = new Uri(new Uri(site, path), target);
+    return uri.AbsolutePath == new Uri(site, path).AbsolutePath && uri.Query.Length > 1;
+}
+
+// Texto del primer h1 de la página.
+static string Heading(string body)
+{
+    var match = Regex.Match(body, "<h1[^>]*>(.*?)</h1>", RegexOptions.Singleline);
+    return match.Success ? WebUtility.HtmlDecode(Regex.Replace(match.Groups[1].Value, "<[^>]+>", string.Empty)).Trim() : string.Empty;
+}
+
+static string PageDescriptionOf(Rendered rendered) =>
+    WebUtility.HtmlDecode(Regex.Match(rendered.Head, """<meta name="description" content="([^"]*)"\s*/?>""").Groups[1].Value);
+
+// Migas de pan (schema.org) con las páginas que hay por encima de esta: Reglas › Facción › Subfacción.
+static string Breadcrumbs(Uri site, string path, IReadOnlyDictionary<string, string> names)
+{
+    if (path.Length == 0)
+    {
+        return string.Empty;
+    }
+
+    var segments = path.Split('/');
+    var trail = Enumerable.Range(1, segments.Length)
+        .Select(n => string.Join('/', segments.Take(n)))
+        .Where(p => names.TryGetValue(p, out var name) && name.Length > 0)
+        .Select((p, i) => new Dictionary<string, object>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 2,
+            ["name"] = names[p],
+            ["item"] = new Uri(site, p).AbsoluteUri,
+        })
+        .Prepend(new Dictionary<string, object> { ["@type"] = "ListItem", ["position"] = 1, ["name"] = "Punkartuchera", ["item"] = site.AbsoluteUri })
+        .ToList();
+
+    return trail.Count < 2 ? string.Empty : JsonLd(new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BreadcrumbList",
+        ["itemListElement"] = trail,
+    });
 }
 
 // Pinta la página dentro del diseño de la app y recoge lo que deja en el <head> (título y descripción).
@@ -228,7 +316,8 @@ static string Replace(string html, string pattern, string replacement)
 static string Social(Uri site, string path, string title, string description, bool canonical = true)
 {
     var url = new Uri(site, path).AbsoluteUri;
-    var image = new Uri(site, "icon-512.png").AbsoluteUri;
+    // og-image.jpg: 1200 × 630, el tamaño de la vista previa grande en redes y mensajería.
+    var image = new Uri(site, "og-image.jpg").AbsoluteUri;
     var link = canonical ? $"""    <link rel="canonical" href="{Text(url)}" />""" + "\n" : string.Empty;
     return link + $"""
             <meta property="og:type" content="website" />
@@ -238,10 +327,10 @@ static string Social(Uri site, string path, string title, string description, bo
             <meta property="og:description" content="{Text(description)}" />
             <meta property="og:url" content="{Text(url)}" />
             <meta property="og:image" content="{Text(image)}" />
-            <meta property="og:image:width" content="512" />
-            <meta property="og:image:height" content="512" />
-            <meta property="og:image:alt" content="Logo de Punkartuchera" />
-            <meta name="twitter:card" content="summary" />
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            <meta property="og:image:alt" content="Punkartuchera, gestor de bandas de Punkapocalyptic" />
+            <meta name="twitter:card" content="summary_large_image" />
 
         """;
 }
@@ -250,77 +339,41 @@ static string Social(Uri site, string path, string title, string description, bo
 static string Text(string value) => value.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal)
     .Replace(">", "&gt;", StringComparison.Ordinal).Replace("\"", "&quot;", StringComparison.Ordinal);
 
-// Ficha del sitio y de la app para los buscadores (schema.org). WebSite hace que Google enseñe
-// «Punkartuchera» como nombre del sitio en los resultados. No se ejecuta, así que la CSP no la bloquea.
-static string StructuredData(Uri site, string description) => JsonLd(new Dictionary<string, object>
+// Ficha de la app para los buscadores (schema.org). No se ejecuta, así que la CSP no la bloquea.
+static string StructuredData(Uri site, string description)
 {
-    ["@context"] = "https://schema.org",
-    ["@graph"] = new object[]
-    {
-        new Dictionary<string, object>
-        {
-            ["@type"] = "WebSite",
-            ["name"] = "Punkartuchera",
-            ["alternateName"] = "Gestor de bandas de Punkapocalyptic",
-            ["url"] = site.AbsoluteUri,
-            ["inLanguage"] = "es",
-        },
-        new Dictionary<string, object>
-        {
-            ["@type"] = "WebApplication",
-            ["name"] = "Punkartuchera",
-            ["url"] = site.AbsoluteUri,
-            ["description"] = description,
-            ["applicationCategory"] = "GameApplication",
-            ["operatingSystem"] = "Cualquiera con navegador",
-            ["inLanguage"] = "es",
-            ["isAccessibleForFree"] = true,
-            ["offers"] = new Dictionary<string, object> { ["@type"] = "Offer", ["price"] = "0", ["priceCurrency"] = "EUR" },
-        },
-    },
-});
-
-// Migas de pan (Reglas › Chatarreros › Miembros): Google las enseña en el resultado en lugar de la
-// dirección. Cada nivel es una página prerenderizada y se nombra por su título principal; los
-// niveles que no son página (reglas/faccion) se saltan.
-static string Breadcrumbs(Uri site, string path, IReadOnlyDictionary<string, Rendered> rendered)
-{
-    var segments = path.Split('/');
-    var items = new List<object> { Crumb(1, "Punkartuchera", site.AbsoluteUri) };
-    for (var i = 1; i <= segments.Length; i++)
-    {
-        var prefix = string.Join('/', segments.Take(i));
-        if (rendered.TryGetValue(prefix, out var level) && Heading(level) is { } name)
-        {
-            items.Add(Crumb(items.Count + 1, name, new Uri(site, prefix).AbsoluteUri));
-        }
-    }
-
-    return items.Count < 2 ? string.Empty : JsonLd(new Dictionary<string, object>
+    // WebSite hace que Google enseñe «Punkartuchera» como nombre del sitio en los resultados.
+    return JsonLd(new Dictionary<string, object>
     {
         ["@context"] = "https://schema.org",
-        ["@type"] = "BreadcrumbList",
-        ["itemListElement"] = items,
+        ["@graph"] = new object[]
+        {
+            new Dictionary<string, object>
+            {
+                ["@type"] = "WebSite",
+                ["name"] = "Punkartuchera",
+                ["alternateName"] = "Gestor de bandas de Punkapocalyptic",
+                ["url"] = site.AbsoluteUri,
+                ["inLanguage"] = "es",
+            },
+            new Dictionary<string, object>
+            {
+                ["@type"] = "WebApplication",
+                ["name"] = "Punkartuchera",
+                ["url"] = site.AbsoluteUri,
+                ["description"] = description,
+                ["applicationCategory"] = "GameApplication",
+                ["operatingSystem"] = "Cualquiera con navegador",
+                ["inLanguage"] = "es",
+                ["isAccessibleForFree"] = true,
+                ["offers"] = new Dictionary<string, object> { ["@type"] = "Offer", ["price"] = "0", ["priceCurrency"] = "EUR" },
+            },
+        },
     });
-
-    static object Crumb(int position, string name, string url) => new Dictionary<string, object>
-    {
-        ["@type"] = "ListItem",
-        ["position"] = position,
-        ["name"] = name,
-        ["item"] = url,
-    };
 }
 
-// Texto del primer <h1> de la página, sin etiquetas.
-static string? Heading(Rendered rendered)
-{
-    var match = Regex.Match(rendered.Body, "<h1[^>]*>(.*?)</h1>", RegexOptions.Singleline);
-    var text = match.Success ? WebUtility.HtmlDecode(Regex.Replace(match.Groups[1].Value, "<[^>]+>", string.Empty)).Trim() : string.Empty;
-    return text.Length > 0 ? Regex.Replace(text, @"\s+", " ") : null;
-}
-
-static string JsonLd(object data)
+// Datos estructurados en un <script type="application/ld+json">. No se ejecuta, así que la CSP no lo bloquea.
+static string JsonLd(Dictionary<string, object> data)
 {
     var json = System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     return $"""    <script type="application/ld+json">{json.Replace("</", "<\\/", StringComparison.Ordinal)}</script>""" + "\n";
@@ -347,7 +400,8 @@ static void UpdateServiceWorkerHash(string root, string file)
     File.WriteAllText(manifestPath, Regex.Replace(manifest, pattern, m => m.Groups[1].Value + hash + m.Groups[2].Value));
 }
 
-sealed record PublicPage(string Path, Type Component, Dictionary<string, object?>? Parameters = null);
+/// <param name="FollowQuery">La página se abre siempre con datos en la dirección (?codigo=…): se pinta con los que pone.</param>
+sealed record PublicPage(string Path, Type Component, Dictionary<string, object?>? Parameters = null, bool FollowQuery = false);
 
 sealed record Rendered(string Head, string Body);
 

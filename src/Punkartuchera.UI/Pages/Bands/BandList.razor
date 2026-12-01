@@ -2,8 +2,12 @@
 @page "/bandas"
 @inject BandService Bands
 @inject IRulesCatalog Rules
+@inject NavigationManager Navigation
+@implements IDisposable
 
-<PageTitle>Bandas · Punkartuchera</PageTitle>
+<PageTitle>@(IsHome ? "Punkartuchera · Gestor de bandas de Punkapocalyptic" : "Bandas · Punkartuchera")</PageTitle>
+@* /bandas es la misma pantalla que la portada: para los buscadores solo cuenta la portada. *@
+<PageDescription Text="Gestor de bandas gratis para Punkapocalyptic: monta tu banda con los costes al día, consulta reglas y facciones, genera mapas y lleva la partida con tu rival." NoIndex="!IsHome" />
 
 <header class="page-header">
     <div class="page-header__title">
@@ -33,6 +37,8 @@ else if (_bands.Count == 0)
         <p>Ni una banda, tron. Monta la primera y sal a repartir.</p>
         <a class="btn btn--primary" href="bandas/nueva"><Icon Path="@Icons.Plus" /> Montar banda</a>
     </section>
+
+    <HomeIntro />
 }
 else
 {
@@ -77,7 +83,18 @@ else
     private IReadOnlyList<Band>? _bands;
     private bool _importing;
 
-    protected override async Task OnInitializedAsync() => _bands = await Bands.GetAllAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        // Entre la portada y /bandas el componente es el mismo: el título cambia al navegar.
+        Navigation.LocationChanged += OnLocationChanged;
+        _bands = await Bands.GetAllAsync();
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private bool IsHome => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Length == 0;
 
     private string FactionName(Band band) => Rules.FindFaction(band.FactionId)?.Name ?? "Sin facción";
 
