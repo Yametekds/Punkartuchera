@@ -62,6 +62,10 @@ if (headersPath is not null)
           Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
           Cross-Origin-Opener-Policy: same-origin
 
+        # Todo lo de _framework lleva la huella en el nombre: si cambia, cambia la dirección.
+        /_framework/*
+          Cache-Control: public, max-age=31536000, immutable
+
         # El service worker y su lista de archivos se comprueban siempre, así las versiones nuevas llegan enseguida.
         /service-worker.js
           Cache-Control: no-cache
