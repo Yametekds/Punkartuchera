@@ -12,6 +12,11 @@
         // En GitHub Pages la app vive en /<repositorio>/; se ajusta la base para que
         // las rutas y los recursos funcionen igual en local y publicada.
         (function () {
+            // La dirección de Cloudflare Pages lleva siempre al dominio propio.
+            if (location.hostname === 'punkartuchera.pages.dev') {
+                location.replace('https://punkartuchera.com' + location.pathname + location.search + location.hash);
+                return;
+            }
             if (location.hostname.endsWith('github.io')) {
                 var segment = location.pathname.split('/')[1];
                 if (segment) document.querySelector('base').setAttribute('href', '/' + segment + '/');
