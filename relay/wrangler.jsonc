@@ -10,7 +10,7 @@
 
   // Webs que pueden usar el relé, separadas por comas.
   "vars": {
-    "ALLOWED_ORIGINS": "https://yametekds.github.io"
+    "ALLOWED_ORIGINS": "https://yametekds.github.io,https://punkartuchera.pages.dev,https://punkartuchera.com"
   },
 
   "durable_objects": {
