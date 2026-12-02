@@ -12,7 +12,8 @@
 <header class="page-header">
     <div class="page-header__title">
         <span class="page-kicker">Tu chusma, tus normas</span>
-        <h1 class="page-title distress">Tus bandas</h1>
+        @* En la portada el h1 lleva también el nombre de la app, solo para buscadores y lectores de pantalla. *@
+        <h1 class="page-title distress">@if (IsHome) {<span class="visually-hidden">Punkartuchera · Gestor de bandas de Punkapocalyptic. </span>}Tus bandas</h1>
     </div>
     <button type="button" class="btn btn--ghost" title="Escanea el QR del rival o abre su archivo" @onclick="() => _importing = true">
         <Icon Path="@Icons.Inbox" /> Cargar rival
