@@ -42,6 +42,19 @@ public class HomeTests : UiTestContext
         Assert.Equal(noIndex, description.Instance.NoIndex);
     }
 
+    [Theory]
+    [InlineData("", "Punkartuchera · Gestor de bandas de Punkapocalyptic. Tus bandas")]
+    [InlineData("bandas", "Tus bandas")]
+    public void Only_the_home_heading_names_the_app(string path, string heading)
+    {
+        Get<NavigationManager>().NavigateTo(path);
+
+        var page = Render<BandList>();
+
+        Assert.Equal(heading, Assert.Single(page.FindAll("h1")).TextContent.Trim());
+        Assert.Equal("Tus bandas", page.Find("h1").ChildNodes.Last().TextContent.Trim());
+    }
+
     [Fact]
     public void Short_descriptions_stay_as_they_are()
     {
