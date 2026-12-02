@@ -456,21 +456,29 @@
         }
 
         _logoSvg = null;
-        if (LogoUrl is { } logoUrl)
+        _loading = false;
+        // La banda sale ya; el emblema llega después si se puede descargar.
+        StateHasChanged();
+        await LoadLogoAsync();
+    }
+
+    private async Task LoadLogoAsync()
+    {
+        if (LogoUrl is not { } logoUrl)
         {
-            try
-            {
-                using var http = new HttpClient();
-                var svg = await http.GetStringAsync(logoUrl);
-                _logoSvg = svg.TrimStart().StartsWith("<svg", StringComparison.Ordinal) ? svg : null;
-            }
-            catch (HttpRequestException)
-            {
-                // Sin emblema se sigue pudiendo imprimir.
-            }
+            return;
         }
 
-        _loading = false;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var svg = await http.GetStringAsync(logoUrl);
+            _logoSvg = svg.TrimStart().StartsWith("<svg", StringComparison.Ordinal) ? svg : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            // Sin emblema se sigue pudiendo imprimir.
+        }
     }
 
     private string StatName(string key) => Rules.Stats.FirstOrDefault(s => string.Equals(s.Key, key, StringComparison.OrdinalIgnoreCase))?.Name ?? key;
