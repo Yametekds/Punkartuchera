@@ -472,7 +472,7 @@
 .match-bar__confirm .btn { flex: 1 1 0; min-height: 42px; }
 
 /* En pantallas estrechas los botones del tanto van en columna junto a la placa. */
-@media (max-width: 400px) {
+@media (max-width: 559px) {
     .match-bar { gap: 4px; padding-inline: 8px; }
     .match-bar .match-score__count { gap: 3px; }
     .match-bar .match-score__count .stepper__btn { width: 30px; height: 30px; font-size: 1.1rem; }

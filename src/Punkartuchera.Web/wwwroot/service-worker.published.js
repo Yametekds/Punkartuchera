@@ -2,25 +2,38 @@
 //
 // - Al instalar guarda solo lo que hace falta para arrancar sin conexión (la "carcasa"): el
 //   runtime, el código, los estilos, las fuentes de siempre, el logo y las texturas.
-// - Lo demás (fotos de misiones y tutoriales, fuentes de accesibilidad, el lector de QR...) se
-//   guarda la primera vez que se usa y desde entonces sale de la caché.
+// - Lo demás (fotos de misiones y tutoriales, emblemas, fuentes del PDF y de accesibilidad, el
+//   lector de QR...) se descarga después en segundo plano, cuando la app ya está en marcha, y lo
+//   que se use antes se guarda la primera vez. Si se corta, sigue en el siguiente arranque.
+// - Las fotos oficiales de las miniaturas (de la tienda) se guardan la primera vez que se ven.
 // - Una versión nueva se queda esperando hasta que la app la pide (aviso de «Recargar»).
 
 self.importScripts('./service-worker-assets.js');
 self.addEventListener('install', event => event.waitUntil(onInstall()));
 self.addEventListener('activate', event => event.waitUntil(onActivate()));
 self.addEventListener('fetch', event => {
-    // Lo de otras webs (las fotos de la tienda oficial) va directo: el service worker no lo toca.
-    if (new URL(event.request.url).origin !== self.location.origin) return;
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin) {
+        // De otras webs solo se guardan las fotos oficiales; lo demás va directo.
+        if (event.request.method === 'GET' && officialPhotoHosts.includes(url.hostname)) {
+            event.respondWith(fromPhotos(event));
+        }
+        return;
+    }
     event.respondWith(onFetch(event));
 });
 self.addEventListener('message', event => {
     if (event.data === 'skipWaiting') self.skipWaiting();
+    if (event.data === 'warmMedia') event.waitUntil(warmMedia());
 });
 
 const shellCachePrefix = 'offline-cache-';
 const shellCacheName = `${shellCachePrefix}${self.assetsManifest.version}`;
 const mediaCacheName = 'media-cache';
+const photosCacheName = 'photos-cache';
+const officialPhotoHosts = ['www.badrollgames.com', 'badrollgames.com'];
+// Tope de fotos oficiales guardadas; al pasarse se quitan las más antiguas.
+const maxPhotos = 120;
 
 const shellInclude = [
     /^_framework\//,
@@ -40,6 +53,10 @@ const shellExclude = [
     /\/vendor\//,
     hasShellCopy ? /^index\.html$/ : /^carcasa\.html$/,
 ];
+
+// Lo que se descarga en segundo plano: todo lo que no va en la carcasa salvo licencias y la imagen
+// para redes sociales, que la app no usa.
+const warmExclude = [/\.txt$/, /^og-image\./, /\.html$/];
 
 // La base es el ámbito del service worker, así funciona también en un subdirectorio (GitHub Pages).
 const baseUrl = new URL(self.registration.scope);
@@ -67,6 +84,57 @@ async function onActivate() {
         .map(key => caches.delete(key)));
     await pruneMedia();
     await self.clients.claim();
+}
+
+// Descarga en segundo plano, de una en una, lo que aún no esté guardado. Se llama al arrancar la app.
+let warming = null;
+function warmMedia() {
+    warming ??= (async () => {
+        const cache = await caches.open(mediaCacheName);
+        const saved = new Set((await cache.keys()).map(request => request.url));
+        const pending = [...hashes]
+            .filter(([url]) => !shellUrls.has(url) && url !== indexUrl)
+            .filter(([url]) => !warmExclude.some(pattern => pattern.test(url.slice(baseUrl.href.length))))
+            .filter(([url, hash]) => !saved.has(mediaKey(url, hash)));
+        for (const [url, hash] of pending) {
+            try {
+                const response = await fetch(new Request(url, { integrity: hash }));
+                if (response.ok) await cache.put(mediaKey(url, hash), response);
+            } catch {
+                // Sin conexión o cortado: se intenta en el siguiente arranque.
+            }
+        }
+    })().finally(() => { warming = null; });
+    return warming;
+}
+
+// Fotos oficiales: la copia guardada si la hay; si no, la de la red, que se guarda para la próxima.
+// Se pide con CORS si la tienda lo permite (la copia ocupa lo que pesa); si no, sin CORS.
+async function fromPhotos(event) {
+    const request = event.request;
+    try {
+        const cache = await caches.open(photosCacheName);
+        const cached = await cache.match(request.url);
+        if (cached) return cached;
+
+        let response;
+        try {
+            response = await fetch(new Request(request.url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }));
+        } catch {
+            response = await fetch(new Request(request.url, { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer' }));
+        }
+        if (response.ok || response.type === 'opaque') {
+            event.waitUntil(cache.put(request.url, response.clone()).then(() => trimPhotos(cache)).catch(() => {}));
+        }
+        return response;
+    } catch {
+        return fetch(request);
+    }
+}
+
+async function trimPhotos(cache) {
+    const keys = await cache.keys();
+    await Promise.all(keys.slice(0, Math.max(0, keys.length - maxPhotos)).map(key => cache.delete(key)));
 }
 
 // Quita de la caché bajo demanda lo que ya no existe o ha cambiado en esta versión.
