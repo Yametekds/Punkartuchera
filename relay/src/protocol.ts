@@ -18,7 +18,7 @@ export const MAX_MESSAGE_BYTES = 32 * 1024;
 export const MESSAGES_PER_MINUTE = 90;
 
 /** Tipos que puede mandar un jugador. "bye" solo lo manda el relé al salir el rival. */
-export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round", "photo"]);
+export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round", "photo", "mission", "ready"]);
 
 /** Subprotocolo del WebSocket. La llave del jugador va como segundo subprotocolo. */
 export const SUBPROTOCOL = "punkartuchera";

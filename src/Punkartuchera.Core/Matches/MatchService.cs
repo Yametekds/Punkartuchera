@@ -7,7 +7,8 @@ namespace Punkartuchera.Core.Matches;
 
 /// <summary>
 /// Lleva la partida activa, local o en línea. En línea, cada móvil es dueño de su banda:
-/// solo él marca a sus miembros y manda el estado al otro. La ronda la puede cambiar cualquiera.
+/// solo él marca a sus miembros y manda el estado al otro. La ronda pasa cuando los dos están listos
+/// y la misión la puede cambiar cualquiera.
 /// La partida se guarda en el dispositivo tras cada cambio, así sobrevive a recargar la página.
 /// Puede haber varias guardadas: la de pantalla es <see cref="Current"/> y las demás esperan a que se retomen.
 /// </summary>
@@ -182,10 +183,7 @@ public sealed class MatchService(
                 return;
             }
 
-            match.Round = round;
-            match.Over = false;
-            match.RoundStamp = Math.Min(match.RoundStamp + 1, ActiveMatch.MaxRoundStamp);
-            ResetActivations(match);
+            ChangeRound(match, round);
             await SaveAsync(match, cancellationToken);
         }
         finally
@@ -196,6 +194,72 @@ public sealed class MatchService(
         Notify();
         await SendAsync(RoundMessage(Current!), cancellationToken);
         await SendAsync(StatusMessage(Current!), cancellationToken);
+    }
+
+    public async Task RequestRoundAsync(int round, CancellationToken cancellationToken = default)
+    {
+        bool changed;
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var match = Current ?? throw new MatchException("No hay ninguna partida en marcha.");
+            round = Math.Clamp(round, 1, ActiveMatch.MaxRound);
+            if (round == match.Round && !match.Over)
+            {
+                return;
+            }
+
+            // Sin rival al otro lado (partida local, aún no ha entrado o ya se fue) no hay a quién esperar.
+            changed = !match.IsOnline || !match.HasRival || match.ClosedByRival || match.RivalReady == round;
+            if (changed)
+            {
+                ChangeRound(match, round);
+            }
+            else
+            {
+                match.OwnReady = round;
+            }
+
+            await SaveAsync(match, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Notify();
+        if (changed)
+        {
+            await SendAsync(RoundMessage(Current!), cancellationToken);
+            await SendAsync(StatusMessage(Current!), cancellationToken);
+        }
+        else
+        {
+            await SendAsync(ReadyMessage(Current!), cancellationToken);
+        }
+    }
+
+    public async Task CancelReadyAsync(CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var match = Current ?? throw new MatchException("No hay ninguna partida en marcha.");
+            if (match.OwnReady is null)
+            {
+                return;
+            }
+
+            match.OwnReady = null;
+            await SaveAsync(match, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Notify();
+        await SendAsync(ReadyMessage(Current!), cancellationToken);
     }
 
     public async Task FinishAsync(CancellationToken cancellationToken = default)
@@ -211,6 +275,7 @@ public sealed class MatchService(
 
             match.Over = true;
             match.RoundStamp = Math.Min(match.RoundStamp + 1, ActiveMatch.MaxRoundStamp);
+            ClearReady(match);
             await SaveAsync(match, cancellationToken);
         }
         finally
@@ -339,14 +404,46 @@ public sealed class MatchService(
     public Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default) =>
         ChangeLocalAsync(match => match.Map = map, cancellationToken);
 
-    public Task SetMissionAsync(string? missionId, CancellationToken cancellationToken = default)
+    public Task SetMissionAsync(string? missionId, CancellationToken cancellationToken = default) =>
+        ChangeMissionAsync(missionId, starting: false, cancellationToken);
+
+    public Task SetStartingMissionAsync(string missionId, CancellationToken cancellationToken = default) =>
+        ChangeMissionAsync(missionId, starting: true, cancellationToken);
+
+    private async Task ChangeMissionAsync(string? missionId, bool starting, CancellationToken cancellationToken)
     {
         if (missionId is not null && Missions.MissionCatalog.Find(missionId) is null)
         {
             throw new MatchException("Esa misión no existe.");
         }
 
-        return ChangeLocalAsync(match => match.MissionId = missionId, cancellationToken);
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var match = Current ?? throw new MatchException("No hay ninguna partida en marcha.");
+            if (starting && match.Mode == MatchMode.Guest)
+            {
+                // Lo que elige el rival al entrar solo vale si el anfitrión no eligió nada: reloj 0.
+                if (match.MissionId is null)
+                {
+                    match.MissionId = missionId;
+                }
+            }
+            else
+            {
+                match.MissionId = missionId;
+                match.MissionStamp = Math.Min(match.MissionStamp + 1, ActiveMatch.MaxRoundStamp);
+            }
+
+            await SaveAsync(match, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Notify();
+        await SendAsync(MissionMessage(Current!), cancellationToken);
     }
 
     public Task SetNotesAsync(string? notes, CancellationToken cancellationToken = default) =>
@@ -563,6 +660,7 @@ public sealed class MatchService(
 
         MatchMessage? answer = null;
         List<int>? missing = null;
+        var bothReady = false;
         if (message.Type == MessageTypes.Photo && message.Need is { } need)
         {
             StartSendingPhotos(need);
@@ -589,6 +687,8 @@ public sealed class MatchService(
                     ApplyRound(match, message.Round, message.Stamp, message.Over);
                     ApplyRivalMembers(match, message.Members);
                     ApplyRivalCounters(match, message);
+                    ApplyMission(match, message.Mission, message.MissionStamp);
+                    bothReady = ApplyRivalReady(match, message.Ready, message.Stamp);
                     answer = message.Reply ? HelloMessage(match, reply: false) : null;
                     missing = await MissingRivalPhotosAsync(match, message.Pictures);
                     break;
@@ -614,6 +714,14 @@ public sealed class MatchService(
 
                     break;
 
+                case MessageTypes.Mission:
+                    ApplyMission(match, message.Mission, message.MissionStamp);
+                    break;
+
+                case MessageTypes.Ready:
+                    bothReady = ApplyRivalReady(match, message.Ready, message.Stamp);
+                    break;
+
                 case MessageTypes.Bye:
                     match.ClosedByRival = true;
                     break;
@@ -636,6 +744,12 @@ public sealed class MatchService(
         if (answer is not null)
         {
             await SendAsync(answer, CancellationToken.None);
+        }
+
+        if (bothReady && Current is { } current)
+        {
+            await SendAsync(RoundMessage(current), CancellationToken.None);
+            await SendAsync(StatusMessage(current), CancellationToken.None);
         }
 
         if (missing is { Count: > 0 })
@@ -829,12 +943,68 @@ public sealed class MatchService(
         match.Round = r;
         match.RoundStamp = s;
         match.Over = over == true;
+        ClearReady(match);
         if (changed)
         {
             ResetActivations(match);
         }
 
         return changed;
+    }
+
+    /// <summary>Cambia de ronda desde este móvil: sube el reloj, nadie ha actuado y nadie está listo.</summary>
+    private static void ChangeRound(ActiveMatch match, int round)
+    {
+        match.Round = round;
+        match.Over = false;
+        match.RoundStamp = Math.Min(match.RoundStamp + 1, ActiveMatch.MaxRoundStamp);
+        ResetActivations(match);
+        ClearReady(match);
+    }
+
+    private static void ClearReady(ActiveMatch match)
+    {
+        match.OwnReady = null;
+        match.RivalReady = null;
+    }
+
+    /// <summary>
+    /// Apunta la ronda a la que quiere pasar el rival. Si la pidió con otra ronda en pantalla, ya no vale.
+    /// Devuelve true si los dos querían la misma y la ronda ha pasado.
+    /// </summary>
+    private static bool ApplyRivalReady(ActiveMatch match, int? ready, long? stamp)
+    {
+        match.RivalReady = stamp == match.RoundStamp ? ready : null;
+        if (match.RivalReady is not { } round || match.OwnReady != round)
+        {
+            return false;
+        }
+
+        ChangeRound(match, round);
+        return true;
+    }
+
+    /// <summary>Gana el reloj más alto; si empatan, la del anfitrión, o con reloj 0 (al entrar) la que haya.</summary>
+    private static void ApplyMission(ActiveMatch match, string? mission, long? stamp)
+    {
+        if (stamp is not { } s || (mission is not null && Missions.MissionCatalog.Find(mission) is null))
+        {
+            return;
+        }
+
+        if (mission == match.MissionId)
+        {
+            match.MissionStamp = Math.Max(match.MissionStamp, s);
+            return;
+        }
+
+        var newer = s > match.MissionStamp
+            || (s == match.MissionStamp && (s == 0 ? mission is not null : match.Mode == MatchMode.Guest));
+        if (newer)
+        {
+            match.MissionId = mission;
+            match.MissionStamp = s;
+        }
     }
 
     private static void ApplyRivalMembers(ActiveMatch match, List<MemberFlags>? flags)
@@ -919,6 +1089,23 @@ public sealed class MatchService(
         Score = match.OwnScore,
         Counters = match.OwnCounters,
         Pictures = match.OwnPictures is { Count: > 0 } pictures ? pictures : null,
+        Mission = match.MissionId,
+        MissionStamp = match.MissionStamp,
+        Ready = match.OwnReady,
+    };
+
+    private static MatchMessage MissionMessage(ActiveMatch match) => new()
+    {
+        Type = MessageTypes.Mission,
+        Mission = match.MissionId,
+        MissionStamp = match.MissionStamp,
+    };
+
+    private static MatchMessage ReadyMessage(ActiveMatch match) => new()
+    {
+        Type = MessageTypes.Ready,
+        Ready = match.OwnReady,
+        Stamp = match.RoundStamp,
     };
 
     private static MatchMessage StatusMessage(ActiveMatch match) => new()

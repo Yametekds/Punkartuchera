@@ -50,6 +50,15 @@ public interface IMatchService
     /// <summary>Cambia de ronda. Al cambiar, nadie ha actuado todavía.</summary>
     Task SetRoundAsync(int round, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Pide pasar a otra ronda (siguiente o anterior). En línea, la ronda solo cambia cuando el rival pide la misma:
+    /// hasta entonces queda en <see cref="ActiveMatch.OwnReady"/>. En local cambia al momento.
+    /// </summary>
+    Task RequestRoundAsync(int round, CancellationToken cancellationToken = default);
+
+    /// <summary>Retira la petición de cambiar de ronda.</summary>
+    Task CancelReadyAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Cierra la última ronda: la partida queda acabada con el resultado del marcador.</summary>
     Task FinishAsync(CancellationToken cancellationToken = default);
 
@@ -71,8 +80,13 @@ public interface IMatchService
     /// <summary>Apunta el mapa de la partida (o lo quita con null). Solo en este dispositivo.</summary>
     Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default);
 
-    /// <summary>Ancla la partida a una misión (o la suelta con null). Solo en este dispositivo.</summary>
+    /// <summary>Ancla la partida a una misión (o la suelta con null). En línea, cambia también en el móvil del rival.</summary>
     Task SetMissionAsync(string? missionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Misión elegida al crear o entrar en la partida. Quien entra con código solo la pone si quien la creó no eligió ninguna.
+    /// </summary>
+    Task SetStartingMissionAsync(string missionId, CancellationToken cancellationToken = default);
 
     Task SetNotesAsync(string? notes, CancellationToken cancellationToken = default);
 

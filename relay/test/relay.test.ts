@@ -92,6 +92,8 @@ describe("mensajes", () => {
   it("solo pasan objetos JSON con un tipo de jugador", () => {
     expect(isAllowedMessage('{"type":"hello","band":"x"}')).toBe(true);
     expect(isAllowedMessage('{"type":"photo","need":[0,2]}')).toBe(true);
+    expect(isAllowedMessage('{"type":"mission","mission":"punkalabazas","ms":1}')).toBe(true);
+    expect(isAllowedMessage('{"type":"ready","ready":2,"stamp":3}')).toBe(true);
     expect(isAllowedMessage('{"type":"bye"}')).toBe(false);
     expect(isAllowedMessage('{"type":"hello"} basura')).toBe(false);
     expect(isAllowedMessage("[1,2]")).toBe(false);

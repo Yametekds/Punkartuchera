@@ -205,7 +205,7 @@ else
         <div class="match-bar__round">
             <div class="match-bar__dial">
                 <button type="button" class="stepper__btn match-bar__back" aria-label="Volver a la ronda anterior"
-                        disabled="@(match.Round <= 1 || match.ClosedByRival || _busy)" @onclick="() => SetRound(match.Round - 1)">‹</button>
+                        disabled="@(match.Round <= 1 || match.ClosedByRival || _busy)" @onclick="() => RequestRound(match.Round - 1)">‹</button>
                 <div class="round-dial" style="--round: @match.Round; --rounds: @ActiveMatch.MaxRound" role="img" aria-label="Ronda @match.Round de @ActiveMatch.MaxRound">
                     <span class="round-dial__value">@match.Round</span>
                 </div>
@@ -237,6 +237,20 @@ else
                 <span>@PendingText(match)</span>
                 <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="ConfirmNextRound">@(match.Round < ActiveMatch.MaxRound ? "Pasar igual" : "Cerrar igual")</button>
                 <button type="button" class="btn btn--ghost" @onclick="() => _confirmNext = false">Espera</button>
+            </div>
+        }
+        else if (match.OwnReady is { } wanted)
+        {
+            <div class="match-bar__confirm" role="status">
+                <span>Listo para la ronda @wanted. Esperando a que el rival diga lo mismo…</span>
+                <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="CancelReady">Cancelar</button>
+            </div>
+        }
+        else if (match.RivalReady is { } proposed && !match.ClosedByRival)
+        {
+            <div class="match-bar__confirm" role="status">
+                <span>El rival está listo para pasar a la ronda @proposed.</span>
+                <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="() => AcceptRound(proposed)">Vamos a la @proposed</button>
             </div>
         }
     </section>
@@ -459,7 +473,7 @@ else
     {
         _confirmNext = false;
         var match = Matches.Current!;
-        return match.Round < ActiveMatch.MaxRound ? SetRound(match.Round + 1) : Finish();
+        return match.Round < ActiveMatch.MaxRound ? RequestRound(match.Round + 1) : Finish();
     }
 
     private RenderFragment AidView((MatchSide Side, BandAids Aids, MatchAid Aid, int? Index, bool Detailed) a) => __builder =>
@@ -609,7 +623,7 @@ else
     {
         if (_missionId is not null)
         {
-            await Matches.SetMissionAsync(_missionId);
+            await Matches.SetStartingMissionAsync(_missionId);
         }
     }
 
@@ -620,6 +634,19 @@ else
         _confirmNext = false;
         return RunAsync(() => Matches.SetRoundAsync(round));
     }
+
+    /// <summary>En línea la ronda solo pasa cuando los dos lo piden; en local, al momento.</summary>
+    private Task RequestRound(int round)
+    {
+        _confirmNext = false;
+        return RunAsync(() => Matches.RequestRoundAsync(round));
+    }
+
+    /// <summary>Aceptar la ronda del rival: hacia delante avisa antes si queda alguien sin actuar.</summary>
+    private Task AcceptRound(int round) =>
+        round == Matches.Current!.Round + 1 ? NextRound() : RequestRound(round);
+
+    private Task CancelReady() => RunAsync(() => Matches.CancelReadyAsync());
 
     private Task Toggle(MatchSide side, int index, bool? activated = null, bool? down = null) => RunAsync(async () =>
     {

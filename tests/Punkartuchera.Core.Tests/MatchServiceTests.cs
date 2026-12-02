@@ -127,6 +127,9 @@ public class MatchServiceTests
     [InlineData("{\"type\":\"status\"}")]
     [InlineData("{\"type\":\"round\",\"round\":7,\"stamp\":99}")]
     [InlineData("{\"type\":\"status\",\"members\":[],\"score\":-3}")]
+    [InlineData("{\"type\":\"ready\",\"ready\":2}")]
+    [InlineData("{\"type\":\"ready\",\"ready\":9,\"stamp\":0}")]
+    [InlineData("{\"type\":\"mission\",\"mission\":\"gasofa-barata\"}")]
     [InlineData("{\"type\":\"status\",\"members\":[],\"counters\":{\"ambrosia\":5000}}")]
     public async Task Bad_messages_from_the_rival_are_ignored(string message)
     {
@@ -347,6 +350,182 @@ public class MatchServiceTests
 
         await _host.Matches.SetMissionAsync(null);
         Assert.Null((await _host.Store.GetAsync(match.Id))!.MissionId);
+    }
+
+    [Fact]
+    public async Task Online_the_round_passes_only_when_both_players_are_ready()
+    {
+        await StartOnlineAsync();
+
+        await _host.Matches.RequestRoundAsync(2);
+        Assert.Equal(1, _host.Matches.Current!.Round);
+        Assert.Equal(2, _host.Matches.Current.OwnReady);
+        Assert.Equal(2, _guest.Matches.Current!.RivalReady);
+        Assert.Equal(1, _guest.Matches.Current.Round);
+
+        await _guest.Matches.RequestRoundAsync(2);
+
+        Assert.Equal(2, _host.Matches.Current.Round);
+        Assert.Equal(2, _guest.Matches.Current.Round);
+        Assert.Null(_host.Matches.Current.OwnReady);
+        Assert.Null(_host.Matches.Current.RivalReady);
+        Assert.Null(_guest.Matches.Current.OwnReady);
+        Assert.Null(_guest.Matches.Current.RivalReady);
+    }
+
+    [Fact]
+    public async Task Going_back_a_round_also_needs_both_players()
+    {
+        await StartOnlineAsync();
+        await _host.Matches.SetRoundAsync(3);
+
+        await _guest.Matches.RequestRoundAsync(2);
+        Assert.Equal(3, _host.Matches.Current!.Round);
+
+        await _host.Matches.RequestRoundAsync(2);
+        Assert.Equal(2, _host.Matches.Current.Round);
+        Assert.Equal(2, _guest.Matches.Current!.Round);
+    }
+
+    [Fact]
+    public async Task Readiness_can_be_cancelled()
+    {
+        await StartOnlineAsync();
+
+        await _host.Matches.RequestRoundAsync(2);
+        await _host.Matches.CancelReadyAsync();
+        Assert.Null(_host.Matches.Current!.OwnReady);
+        Assert.Null(_guest.Matches.Current!.RivalReady);
+
+        await _guest.Matches.RequestRoundAsync(2);
+        Assert.Equal(1, _host.Matches.Current.Round);
+        Assert.Equal(1, _guest.Matches.Current.Round);
+    }
+
+    [Fact]
+    public async Task Readiness_survives_a_dropped_connection()
+    {
+        await StartOnlineAsync();
+
+        await _guest.Relay.DropAsync();
+        await _host.Matches.RequestRoundAsync(2);
+        Assert.Null(_guest.Matches.Current!.RivalReady);
+
+        await _guest.Matches.ReconnectAsync();
+        Assert.Equal(2, _guest.Matches.Current.RivalReady);
+
+        await _guest.Matches.RequestRoundAsync(2);
+        Assert.Equal(2, _host.Matches.Current!.Round);
+        Assert.Equal(2, _guest.Matches.Current.Round);
+    }
+
+    [Fact]
+    public async Task Both_ready_while_cut_off_pass_the_round_on_reconnecting()
+    {
+        await StartOnlineAsync();
+
+        await _guest.Relay.DropAsync();
+        await _host.Matches.RequestRoundAsync(2);
+        await _guest.Matches.RequestRoundAsync(2);
+        Assert.Equal(1, _guest.Matches.Current!.Round);
+
+        await _guest.Matches.ReconnectAsync();
+
+        Assert.Equal(2, _host.Matches.Current!.Round);
+        Assert.Equal(2, _guest.Matches.Current.Round);
+        Assert.Null(_host.Matches.Current.OwnReady);
+        Assert.Null(_guest.Matches.Current.OwnReady);
+    }
+
+    [Fact]
+    public async Task Readiness_for_a_round_that_already_changed_is_ignored()
+    {
+        await StartOnlineAsync();
+
+        await _host.Matches.RequestRoundAsync(2);
+        await _guest.Matches.FinishAsync();
+        Assert.Null(_host.Matches.Current!.OwnReady);
+        Assert.Null(_guest.Matches.Current!.RivalReady);
+
+        await _host.Relay.DeliverAsync("""{"type":"ready","ready":2,"stamp":0}""");
+        Assert.Null(_host.Matches.Current.RivalReady);
+    }
+
+    [Fact]
+    public async Task Local_match_passes_the_round_straight_away()
+    {
+        var own = await _host.AddBandAsync("Los Oxidados", "Morro");
+        var rival = await _host.AddBandAsync("Las Ratas", "Roedora");
+        await _host.Matches.StartLocalAsync(own.Id, rival.Id);
+
+        await _host.Matches.RequestRoundAsync(2);
+
+        Assert.Equal(2, _host.Matches.Current!.Round);
+        Assert.Null(_host.Matches.Current.OwnReady);
+    }
+
+    [Fact]
+    public async Task Mission_is_shared_and_either_player_can_change_it()
+    {
+        var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro");
+        var guestBand = await _guest.AddBandAsync("Las Ratas", "Roedora");
+        var created = await _host.Matches.CreateOnlineAsync(hostBand.Id);
+        await _host.Matches.SetStartingMissionAsync("gasofa-barata");
+        await _guest.Matches.JoinOnlineAsync(created.Code!, guestBand.Id);
+        Assert.Equal("gasofa-barata", _guest.Matches.Current!.MissionId);
+
+        await _guest.Matches.SetMissionAsync("punkalabazas");
+        Assert.Equal("punkalabazas", _host.Matches.Current!.MissionId);
+
+        await _host.Matches.SetMissionAsync(null);
+        Assert.Null(_guest.Matches.Current.MissionId);
+    }
+
+    [Fact]
+    public async Task On_joining_the_hosts_mission_wins_but_the_guests_fills_a_gap()
+    {
+        var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro");
+        var guestBand = await _guest.AddBandAsync("Las Ratas", "Roedora");
+        var created = await _host.Matches.CreateOnlineAsync(hostBand.Id);
+        await _host.Matches.SetStartingMissionAsync("gasofa-barata");
+        await _guest.Matches.JoinOnlineAsync(created.Code!, guestBand.Id);
+        await _guest.Matches.SetStartingMissionAsync("punkalabazas");
+        Assert.Equal("gasofa-barata", _guest.Matches.Current!.MissionId);
+        Assert.Equal("gasofa-barata", _host.Matches.Current!.MissionId);
+
+        var other = new Device(_server);
+        var third = new Device(_server);
+        var a = await other.AddBandAsync("Los Mutis", "Bulto");
+        var b = await third.AddBandAsync("Las Hienas", "Risas");
+        var second = await other.Matches.CreateOnlineAsync(a.Id);
+        await third.Matches.JoinOnlineAsync(second.Code!, b.Id);
+        await third.Matches.SetStartingMissionAsync("punkalabazas");
+        Assert.Equal("punkalabazas", other.Matches.Current!.MissionId);
+    }
+
+    [Fact]
+    public async Task Concurrent_mission_changes_settle_on_the_hosts()
+    {
+        await StartOnlineAsync();
+
+        await _guest.Relay.DropAsync();
+        await _host.Matches.SetMissionAsync("gasofa-barata");
+        await _guest.Matches.SetMissionAsync("punkalabazas");
+        await _guest.Matches.ReconnectAsync();
+
+        Assert.Equal("gasofa-barata", _host.Matches.Current!.MissionId);
+        Assert.Equal("gasofa-barata", _guest.Matches.Current!.MissionId);
+    }
+
+    [Fact]
+    public async Task An_unknown_mission_from_the_rival_is_ignored()
+    {
+        await StartOnlineAsync();
+        await _host.Matches.SetMissionAsync("gasofa-barata");
+
+        await _guest.Relay.DeliverAsync("""{"type":"mission","mission":"inventada","ms":50}""");
+
+        Assert.Equal("gasofa-barata", _guest.Matches.Current!.MissionId);
     }
 
     [Fact]
