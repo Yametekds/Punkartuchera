@@ -1,9 +1,9 @@
 @inject PhotoUrlProvider PhotoUrls
 
 <div class="portrait @SizeClass">
-    @if (_url is not null)
+    @if (_url is not null && !_broken)
     {
-        <img src="@_url" alt="@Alt" loading="lazy" />
+        <img src="@_url" alt="@Alt" loading="lazy" @onerror="() => _broken = true" />
     }
     else
     {
@@ -20,6 +20,9 @@
     [Parameter] public string Size { get; set; } = "md";
 
     private string? _url;
+
+    /// <summary>La foto no se ha podido cargar (sin conexión con la tienda): mejor la calavera que un hueco roto.</summary>
+    private bool _broken;
     private PhotoRef? _loaded;
 
     private string SizeClass => $"portrait--{Size}";
@@ -32,6 +35,7 @@
         }
 
         _loaded = Photo;
+        _broken = false;
         _url = await PhotoUrls.GetUrlAsync(Photo);
     }
 }

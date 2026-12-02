@@ -704,6 +704,12 @@
     }
 }
 
+/* En pantalla la marca de agua no puede salirse de la hoja: si la hoja es más estrecha que ella,
+   la página se podría desplazar de lado. */
+@media screen {
+    .print-doc { overflow: clip; }
+}
+
 @media screen and (max-width: 600px) {
     .band-print { padding: 12px 8px 32px; }
     .print-doc { padding: 16px 12px; }

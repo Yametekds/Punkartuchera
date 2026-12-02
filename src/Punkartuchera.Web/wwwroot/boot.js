@@ -50,6 +50,14 @@
         window.removeEventListener('unhandledrejection', onBootError);
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).catch(console.error);
+            // Con la app ya en marcha, el service worker descarga el resto para usarla sin conexión
+            // (salvo con el ahorro de datos del navegador puesto).
+            var saveData = navigator.connection && navigator.connection.saveData;
+            if (!saveData) {
+                navigator.serviceWorker.ready.then(function (registration) {
+                    if (registration.active) registration.active.postMessage('warmMedia');
+                }).catch(console.error);
+            }
         }
     }
 

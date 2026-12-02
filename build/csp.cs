@@ -113,7 +113,8 @@ static IEnumerable<string> InlineScriptHashes(string html) =>
 
 static string Policy(IReadOnlyList<string> hashes, Uri? relay, bool asHeader)
 {
-    var connect = new List<string> { "'self'" };
+    // Las fotos oficiales también: el service worker las descarga para guardarlas y verlas sin conexión.
+    var connect = new List<string> { "'self'", "https://www.badrollgames.com", "https://badrollgames.com" };
     if (relay is not null)
     {
         // HTTP para crear, entrar y salir; WebSocket (wss:// o ws:// en local) para la partida.
