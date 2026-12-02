@@ -60,6 +60,8 @@ public static class MessageTypes
     public const string Status = "status";
     public const string Round = "round";
     public const string Photo = "photo";
+    public const string Mission = "mission";
+    public const string Ready = "ready";
     public const string Bye = "bye";
 }
 

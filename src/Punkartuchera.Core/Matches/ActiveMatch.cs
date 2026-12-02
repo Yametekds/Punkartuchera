@@ -43,6 +43,15 @@ public sealed class ActiveMatch
     /// </summary>
     public long RoundStamp { get; set; }
 
+    /// <summary>
+    /// En línea, ronda a la que este jugador quiere pasar. La ronda solo cambia cuando los dos piden la misma;
+    /// cualquier cambio de ronda lo borra.
+    /// </summary>
+    public int? OwnReady { get; set; }
+
+    /// <summary>Ronda a la que el rival quiere pasar, si ya ha dicho que está listo.</summary>
+    public int? RivalReady { get; set; }
+
     /// <summary>Se cerró la última ronda: la partida ha acabado y queda el resultado.</summary>
     public bool Over { get; set; }
 
@@ -68,8 +77,14 @@ public sealed class ActiveMatch
     /// <summary>Mapa en el que se juega, para poder volver a generarlo igual. Solo en este dispositivo.</summary>
     public MatchMap? Map { get; set; }
 
-    /// <summary>Misión (escenario) a la que se juega, de <see cref="Missions.MissionCatalog"/>. Solo en este dispositivo.</summary>
+    /// <summary>Misión (escenario) a la que se juega, de <see cref="Missions.MissionCatalog"/>. En línea, la comparten los dos.</summary>
     public string? MissionId { get; set; }
+
+    /// <summary>
+    /// Reloj de la misión en línea: sube con cada cambio. Si los dos la cambian a la vez, gana el reloj más alto
+    /// y, si empatan, la del anfitrión. La misión elegida al entrar como rival va con reloj 0: solo cuenta si el anfitrión no eligió ninguna.
+    /// </summary>
+    public long MissionStamp { get; set; }
 
     /// <summary>Fotos de la mesa para recordar dónde estaba cada miniatura. Solo en este dispositivo.</summary>
     public List<MatchPhoto> Photos { get; set; } = [];

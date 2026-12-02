@@ -16,6 +16,10 @@ namespace Punkartuchera.Core.Matches;
 /// <item><c>photo</c>: con <see cref="Need"/>, pide las fotos de esos miembros (índices de la banda enviada);
 /// con <see cref="Index"/>, trae la foto de un miembro: la dirección de la oficial o la propia reducida, en base64.
 /// En el <c>hello</c>, <see cref="Pictures"/> dice qué miembros tienen foto para que el otro pida las que le falten.</item>
+/// <item><c>mission</c>: cambio de misión (<see cref="Mission"/>, vacía si se quita) con su reloj <see cref="MissionStamp"/>.
+/// También va en el <c>hello</c>.</item>
+/// <item><c>ready</c>: ronda a la que quiere pasar el jugador (<see cref="Ready"/>, vacía si cancela), con el reloj de la ronda
+/// que tenía al pedirlo. También va en el <c>hello</c>.</item>
 /// <item><c>bye</c>: lo manda el relé cuando el rival cierra la partida.</item>
 /// </list>
 /// </summary>
@@ -29,6 +33,8 @@ public sealed class MatchMessage
 
     /// <summary>Largo máximo de la dirección de una foto oficial.</summary>
     public const int MaxUrlLength = 500;
+
+    public const int MaxMissionId = 64;
 
     /// <summary>Foto reducida en base64: deja sitio en el mensaje para el resto de campos.</summary>
     public const int MaxImageChars = RelayProtocol.MaxMessageBytes - 512;
@@ -69,6 +75,12 @@ public sealed class MatchMessage
     /// <summary>Tipo de <see cref="Image"/>: image/jpeg, image/png o image/webp.</summary>
     [JsonPropertyName("mime")] public string? Mime { get; set; }
 
+    [JsonPropertyName("mission")] public string? Mission { get; set; }
+
+    [JsonPropertyName("ms")] public long? MissionStamp { get; set; }
+
+    [JsonPropertyName("ready")] public int? Ready { get; set; }
+
     public static string Serialize(MatchMessage message) =>
         JsonSerializer.Serialize(message, MatchJsonContext.Default.MatchMessage);
 
@@ -91,10 +103,12 @@ public sealed class MatchMessage
             var valid = message.Type switch
             {
                 MessageTypes.Hello => message.Band is { Length: > 0 and <= 4096 } && ValidRound(message) && ValidMembers(message) && ValidCounters(message)
-                    && ValidIndices(message.Pictures),
+                    && ValidIndices(message.Pictures) && ValidMission(message) && ValidReady(message),
                 MessageTypes.Photo => ValidPhoto(message),
                 MessageTypes.Status => message.Members is not null && ValidMembers(message) && ValidCounters(message),
                 MessageTypes.Round => message.Round is not null && message.Stamp is not null && ValidRound(message),
+                MessageTypes.Mission => message.MissionStamp is not null && ValidMission(message),
+                MessageTypes.Ready => message.Stamp is not null && ValidRound(message) && ValidReady(message),
                 MessageTypes.Bye => true,
                 _ => false,
             };
@@ -108,6 +122,12 @@ public sealed class MatchMessage
 
     private static bool ValidRound(MatchMessage m) =>
         m.Round is null or (>= 1 and <= ActiveMatch.MaxRound) && m.Stamp is null or (>= 0 and <= ActiveMatch.MaxRoundStamp);
+
+    private static bool ValidMission(MatchMessage m) =>
+        m.Mission is null or { Length: > 0 and <= MaxMissionId } && m.MissionStamp is null or (>= 0 and <= ActiveMatch.MaxRoundStamp);
+
+    private static bool ValidReady(MatchMessage m) =>
+        m.Ready is null or (>= 1 and <= ActiveMatch.MaxRound);
 
     private static bool ValidMembers(MatchMessage m) =>
         m.Members is null || m.Members.Count <= MaxMembers;
