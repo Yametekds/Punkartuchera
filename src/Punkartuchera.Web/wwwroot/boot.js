@@ -3,6 +3,18 @@
 // conexión, una descarga cortada...), la plancha de carga lo dice y ofrece reintentar en lugar de
 // quedarse cargando para siempre.
 (function () {
+    // El navegador avisa de que la app se puede instalar en cualquier momento, a veces antes de que
+    // Blazor arranque: se guarda el aviso para que la app ofrezca instalarla con su propio botón.
+    window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.punkInstallPrompt = event;
+        window.dispatchEvent(new Event('punk-install-change'));
+    });
+    window.addEventListener('appinstalled', function () {
+        window.punkInstallPrompt = null;
+        window.dispatchEvent(new Event('punk-install-change'));
+    });
+
     function showError(error) {
         console.error(error);
         var boot = document.querySelector('.boot');

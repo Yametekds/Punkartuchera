@@ -1,0 +1,53 @@
+@* Apartado «Instalar la app» de Usuario: siempre a mano, salvo con la app ya instalada. *@
+@implements IDisposable
+@inject AppInstall Install
+
+@if (_ready && !_state.Standalone)
+{
+    <section class="paper stack user-install" aria-labelledby="install-section-title">
+        <h2 id="install-section-title" class="section-title">Instalar la app</h2>
+        @switch (AppInstall.OfferFor(_state))
+        {
+            case InstallOffer.Prompt:
+                <p>Ábrela como una app más, sin barra del navegador y también sin cobertura.</p>
+                <div class="actions">
+                    <button type="button" class="btn btn--primary" @onclick="InstallAsync">Instalar</button>
+                </div>
+                break;
+            case InstallOffer.IosSteps:
+                <p>Pulsa <strong>Compartir</strong> (el cuadrado con la flecha) y luego <strong>«Añadir a pantalla de inicio»</strong>. Se abrirá como una app más, también sin cobertura.</p>
+                break;
+            default:
+                <p>Búscalo en el menú del navegador: <strong>«Instalar aplicación»</strong> o <strong>«Añadir a pantalla de inicio»</strong>. Si no aparece, tu navegador no deja instalarla; prueba con Chrome, Edge o Safari.</p>
+                break;
+        }
+    </section>
+}
+
+@code {
+    private InstallState _state = InstallState.Unknown;
+    private bool _ready;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        Install.Changed += OnChanged;
+        _state = await Install.GetStateAsync();
+        _ready = true;
+        StateHasChanged();
+    }
+
+    private void OnChanged(InstallState state)
+    {
+        _state = state;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task InstallAsync() => await Install.PromptAsync();
+
+    public void Dispose() => Install.Changed -= OnChanged;
+}

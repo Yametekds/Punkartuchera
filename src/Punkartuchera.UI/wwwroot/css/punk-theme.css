@@ -872,9 +872,9 @@ textarea.field__input { resize: vertical; }
 .paper .notice { background: rgba(29, 23, 18, .08); color: var(--punk-ink); }
 
 /* Aviso de mudanza a otra dirección (MovingNotice), arriba de todas las pantallas. */
-/* Aviso de beta (BetaNotice), solo hasta que se cierra. */
-.beta-notice .stack { gap: 10px; }
-.beta-notice p { margin: 0; }
+/* Avisos de beta (BetaNotice) y de instalar la app (InstallNotice), hasta que se cierran. */
+.beta-notice .stack, .install-notice .stack { gap: 10px; }
+.beta-notice p, .install-notice p { margin: 0; }
 .beta-notice a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 .moving-notice .stack { gap: 10px; }
