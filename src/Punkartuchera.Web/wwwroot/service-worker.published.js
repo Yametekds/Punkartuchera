@@ -12,7 +12,7 @@ self.addEventListener('activate', event => event.waitUntil(onActivate()));
 self.addEventListener('fetch', event => {
     // Lo de otras webs (las fotos de la tienda oficial) va directo: el service worker no lo toca.
     if (new URL(event.request.url).origin !== self.location.origin) return;
-    event.respondWith(onFetch(event.request));
+    event.respondWith(onFetch(event));
 });
 self.addEventListener('message', event => {
     if (event.data === 'skipWaiting') self.skipWaiting();
@@ -77,7 +77,8 @@ async function pruneMedia() {
     await Promise.all(stale.map(request => cache.delete(request)));
 }
 
-async function onFetch(request) {
+async function onFetch(event) {
+    const request = event.request;
     if (request.method !== 'GET') return fetch(request);
 
     // Cualquier ruta de la app (/reglas, /bandas/...) se abre con el index.html guardado.
@@ -90,7 +91,7 @@ async function onFetch(request) {
     }
 
     const hash = hashes.get(request.url);
-    return hash ? fromMedia(request, hash) : fetch(request);
+    return hash ? fromMedia(event, hash) : fetch(request);
 }
 
 async function fromShell(url) {
@@ -98,16 +99,19 @@ async function fromShell(url) {
     return servable(await cache.match(url));
 }
 
-async function fromMedia(request, hash) {
-    const cache = await caches.open(mediaCacheName);
+async function fromMedia(event, hash) {
+    const request = event.request;
     const key = mediaKey(request.url, hash);
-    const cached = await cache.match(key);
-    if (cached) return cached;
-
     try {
+        const cache = await caches.open(mediaCacheName);
+        const cached = await cache.match(key);
+        if (cached?.ok) return cached;
+
         // Con la huella, el navegador rechaza una copia que no sea la de esta versión.
         const response = await fetch(new Request(request.url, { integrity: hash }));
-        if (response.ok) await cache.put(key, response.clone());
+        // Se guarda aparte, sin hacer esperar a la página: si la caché falla o va lenta
+        // (móvil sin espacio, por ejemplo), la imagen sale igual.
+        if (response.ok) event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
         return response;
     } catch {
         return fetch(request);
