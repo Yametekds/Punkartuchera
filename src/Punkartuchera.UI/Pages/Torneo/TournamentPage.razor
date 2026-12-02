@@ -1,8 +1,13 @@
 @page "/torneo/{Id:guid}"
+@implements IDisposable
+@using Punkartuchera.Core.Matches
 @using Punkartuchera.Core.Tournaments
 @inject TournamentService Tournaments
+@inject OnlineTournamentService Online
+@inject BandService Bands
 @inject IRulesCatalog Rules
 @inject StampNotifier Stamp
+@inject IJSRuntime JS
 
 <PageTitle>@(_t?.Name ?? "Torneo") · Punkartuchera</PageTitle>
 
@@ -14,24 +19,42 @@
 else
 {
     var t = _t;
-    var round = t.CurrentRound!;
+    var guest = t.IsGuestCopy;
     <header class="page-header">
         <div class="page-header__title">
-            <span class="page-kicker">@(t.Finished ? "Torneo acabado" : $"Ronda {round.Number} de {t.PlannedRounds}")</span>
+            <span class="page-kicker">@(!t.Started ? "Inscripción abierta" : t.Finished ? "Torneo acabado" : $"Ronda {t.CurrentRound!.Number} de {t.PlannedRounds}")</span>
             <h1 class="page-title distress">@t.Name</h1>
         </div>
         <a class="btn btn--ghost" href="torneo"><Icon Path="@Icons.Back" /> Torneos</a>
     </header>
 
-    <PageTabs Tabs="Tabs" @bind-Active="_tab" />
+    @OnlineBar(t)
 
     @if (_error is not null)
     {
         <p class="notice notice--danger" role="alert"><span>@_error</span></p>
     }
 
+    @if (!t.Started)
+    {
+        @Lobby(t)
+    }
+    else
+    {
+    var round = t.CurrentRound!;
+    <PageTabs Tabs="Tabs" @bind-Active="_tab" />
+
     @if (_tab == TabTables)
     {
+        @if (guest)
+        {
+            @MyTable(t)
+        }
+        else
+        {
+            @Conflicts(t)
+        }
+
         @if (t.Finished)
         {
             var top = _standings.FirstOrDefault();
@@ -39,7 +62,7 @@ else
                 <span><strong>Se acabó.</strong> @(top is null ? "" : $"Gana {top.Player.Name} con {top.Player.BandName}.")</span>
             </p>
         }
-        else
+        else if (!guest)
         {
             <div class="actions">
                 <button type="button" class="btn btn--blood" disabled="@(round.Complete)" @onclick="() => _scanning = true">
@@ -51,11 +74,11 @@ else
         <ul class="tourney-tables">
             @foreach (var p in round.Pairings)
             {
-                @PairingView((round.Number, p, !t.Finished))
+                @PairingView((round.Number, p, !t.Finished && !guest))
             }
         </ul>
 
-        @if (!t.Finished)
+        @if (!guest && !t.Finished)
         {
             <div class="paper tourney-next">
                 @if (!round.Complete)
@@ -88,12 +111,13 @@ else
                 </div>
             </div>
         }
-        else
+        else if (!guest)
         {
             <div class="actions">
                 <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="Reopen">Reabrir el torneo</button>
             </div>
         }
+
 
         @if (t.Rounds.Count > 1)
         {
@@ -163,13 +187,23 @@ else
             @foreach (var player in t.Players)
             {
                 <li class="card tourney-player @(player.Dropped ? "is-dropped" : null)">
+                    @if (guest)
+                    {
+                        <div class="tourney-entry__field">
+                            <strong>@player.Name</strong>
+                            <span class="tourney-table__band">@player.BandName · @(Rules.FindFaction(player.FactionId)?.Name ?? player.FactionId)@(player.BandCost is { } c ? $" · {c} pts" : "")</span>
+                        </div>
+                    }
+                    else
+                    {
                     <label class="field tourney-entry__field">
                         <span class="field__label">@player.BandName · @(Rules.FindFaction(player.FactionId)?.Name ?? player.FactionId)@(player.BandCost is { } cost ? $" · {cost} pts" : "")</span>
                         <input class="field__input" value="@player.Name" maxlength="@Tournament.MaxNameLength"
                                aria-label="@($"Jugador de {player.BandName}")"
                                @onchange="e => Rename(player.Id, e.Value?.ToString())" />
                     </label>
-                    @if (!t.Finished)
+                    }
+                    @if (!t.Finished && !guest)
                     {
                         <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="() => SetDropped(player.Id, !player.Dropped)">
                             @(player.Dropped ? "Volver a meter" : "Retirar")
@@ -179,6 +213,8 @@ else
             }
         </ul>
         <p class="sheet__small">Quien se retira deja de emparejarse desde la siguiente ronda; sus partidas jugadas siguen contando. Sorteo de la primera ronda: semilla @t.Seed.</p>
+    }
+
     }
 
     @if (_scanning)
@@ -194,6 +230,10 @@ else
             @if (edit.FromQr)
             {
                 <p>Leído del QR de la mesa. Repásalo, mete los Puntos de Escenario y apúntalo.</p>
+            }
+            else if (guest)
+            {
+                <p>Tu rival marca lo mismo desde su móvil. Si coincide, se apunta solo; si no, lo revisa la organización.</p>
             }
             <h3 class="tourney-score__title">Puntos de victoria</h3>
             <div class="tourney-score">
@@ -227,8 +267,8 @@ else
                 </div>
             </fieldset>
             <div class="actions">
-                <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="SaveResult">Apuntar resultado</button>
-                @if (edit.Pairing.Result is not null && !edit.FromQr)
+                <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="SaveResult">@(guest ? "Mandar resultado" : "Apuntar resultado")</button>
+                @if (edit.Pairing.Result is not null && !edit.FromQr && !guest)
                 {
                     <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="ClearResult">Quitar resultado</button>
                 }
@@ -307,6 +347,14 @@ else
                     {
                         <text> · por QR</text>
                     }
+                    else if (p.Result?.Source == ResultSource.Players)
+                    {
+                        <text> · marcado por los dos</text>
+                    }
+                    else if (p.Result is null && ReportStatus(item.Round, p) is { } marked)
+                    {
+                        <text> · @marked</text>
+                    }
                 </span>
                 @if (item.Editable)
                 {
@@ -330,11 +378,392 @@ else
         </span>
     };
 
+    private int? _rounds;
+    private int _scoreCap = Tournament.DefaultScoreCap;
+    private Guid? _ownBandId;
+    private List<Band> _ownBands = [];
+    private bool _copied;
+
+    private RenderFragment OnlineBar(Tournament t) => __builder =>
+    {
+        if (t.Online is { Closed: false } link)
+        {
+            <div class="card match-code">
+                <div class="match-code__value">
+                    <span class="datacard__label">Código del torneo</span>
+                    <span class="stamp stamp--light match-code__seed">@link.Code</span>
+                </div>
+                <span class="chip match-status match-status--@Status.ToString().ToLowerInvariant()">@StatusText</span>
+                @if (link.IsHost && !t.Started)
+                {
+                    <button type="button" class="btn btn--ghost" @onclick="() => ShareCode(link.Code)">
+                        <Icon Path="@Icons.Share" /> @(_copied ? "¡Copiado!" : "Pasar código")
+                    </button>
+                }
+                @if (Status == RelayStatus.Offline)
+                {
+                    <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="Reconnect">Reconectar</button>
+                }
+                <ConfirmButton Text="@(link.IsHost ? "Cerrar código" : "Salir del torneo")" ConfirmText="@(link.IsHost ? "Sí, cerrarlo" : "Sí, salir")" OnConfirm="CloseOnline" />
+            </div>
+        }
+        else if (t.Online is { IsHost: false })
+        {
+            <p class="notice"><span>El código de este torneo ya está cerrado. Lo que ves es cómo quedó la última vez.</span></p>
+        }
+        else if (!t.Finished && Online.IsAvailable)
+        {
+            <div class="actions">
+                <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="GoOnline">
+                    <Icon Path="@Icons.Share" /> @(t.Online is null ? "Abrir código para los jugadores" : "Abrir un código nuevo")
+                </button>
+            </div>
+        }
+    };
+
+    private RenderFragment Lobby(Tournament t) => __builder =>
+    {
+        var guest = t.IsGuestCopy;
+        <div class="paper tourney-setup">
+            @if (guest)
+            {
+                <p>@(t.Online?.PlayerId is null ? "Apuntándote… En cuanto la organización reciba tu banda, sales en la lista." : "Estás dentro. Espera a que la organización sortee la primera ronda: tu mesa te sale aquí al momento.")</p>
+            }
+            else
+            {
+                <p>Pasa el código: cada jugador lo mete en Torneo › Jugar un torneo y entra con su banda. Si alguien juega con una banda de este móvil, métela tú.</p>
+            }
+
+            <h3 class="tourney-setup__subtitle">Jugadores (@t.Players.Count)</h3>
+            @if (t.Players.Count == 0)
+            {
+                <p class="sheet__small">Todavía no ha entrado nadie.</p>
+            }
+            <ul class="tourney-entries">
+                @foreach (var player in t.Players)
+                {
+                    <li class="tourney-entry">
+                        @if (guest)
+                        {
+                            <div class="tourney-entry__field">
+                                <strong>@player.Name</strong>
+                                <span class="tourney-table__band">@player.BandName · @(Rules.FindFaction(player.FactionId)?.Name ?? player.FactionId)</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <label class="field tourney-entry__field">
+                                <span class="field__label">@player.BandName · @(Rules.FindFaction(player.FactionId)?.Name ?? player.FactionId)@(player.BandCost is { } cost ? $" · {cost} pts" : "")</span>
+                                <input class="field__input" value="@player.Name" maxlength="@Tournament.MaxNameLength"
+                                       aria-label="@($"Jugador de {player.BandName}")"
+                                       @onchange="e => Rename(player.Id, e.Value?.ToString())" />
+                            </label>
+                            <button type="button" class="btn btn--icon" aria-label="@($"Quitar {player.BandName}")" disabled="@_busy" @onclick="() => RemovePlayer(player.Id)"><Icon Path="@Icons.Close" /></button>
+                        }
+                    </li>
+                }
+            </ul>
+
+            @if (!guest)
+            {
+                var available = _ownBands.Where(b => t.Players.All(p => p.BandId != b.Id)).ToList();
+                @if (available.Count > 0)
+                {
+                    <div class="match-join">
+                        <label class="field">
+                            <span class="field__label">Meter una banda de este móvil</span>
+                            <select class="field__input" @bind="_ownBandId">
+                                <option value="">Elige banda</option>
+                                @foreach (var band in available)
+                                {
+                                    <option value="@band.Id">@band.Name</option>
+                                }
+                            </select>
+                        </label>
+                        <button type="button" class="btn btn--ghost" disabled="@(_busy || _ownBandId is null)" @onclick="AddOwn">Meterla</button>
+                    </div>
+                }
+
+                @if (t.Players.Count >= Tournament.MinPlayers)
+                {
+                    var max = Math.Max(1, Math.Min(Tournament.MaxRounds, t.Players.Count - 1));
+                    var rounds = Math.Clamp(_rounds ?? Tournament.RecommendedRounds(t.Players.Count), 1, max);
+                    <Stepper Label="@($"Rondas (recomendadas: {Tournament.RecommendedRounds(t.Players.Count)})")" Value="rounds" Min="1" Max="max" ValueChanged="v => _rounds = v" />
+                    <Stepper Label="Tope de Puntos de victoria por partida (POTS: entre 15 y 20)" Value="_scoreCap" Min="Tournament.MinScoreCap" Max="Tournament.MaxScoreCap" ValueChanged="v => _scoreCap = v" />
+                }
+
+                <div class="actions">
+                    <button type="button" class="btn btn--primary" disabled="@(_busy || t.Players.Count < Tournament.MinPlayers)" @onclick="Start">
+                        <Icon Path="@Icons.Dice" /> Sortear la primera ronda
+                    </button>
+                </div>
+                @if (t.Players.Count < Tournament.MinPlayers)
+                {
+                    <p class="sheet__small">Hacen falta al menos dos bandas.</p>
+                }
+            }
+        </div>
+    };
+
+    /// <summary>Jugador: su mesa de esta ronda y el botón para marcar el resultado.</summary>
+    private RenderFragment MyTable(Tournament t) => __builder =>
+    {
+        var me = t.Online?.PlayerId;
+        var round = t.CurrentRound!;
+        var mine = me is { } id ? round.Pairings.FirstOrDefault(p => p.Involves(id)) : null;
+        if (t.Finished)
+        {
+            return;
+        }
+
+        if (mine is null)
+        {
+            <p class="notice"><span>No estás en este torneo con ninguna banda. Lo puedes seguir, pero no marcar resultados.</span></p>
+            return;
+        }
+
+        <div class="paper tourney-next">
+            @if (mine.IsBye)
+            {
+                <p><strong>Esta ronda descansas.</strong> Cuenta como victoria.</p>
+            }
+            else
+            {
+                var rival = t.FindPlayer(mine.OpponentOf(me!.Value)!.Value);
+                var status = t.Online!.Tables.FirstOrDefault(x => x.Round == round.Number && x.Table == mine.Table);
+                <p><strong>Tu mesa: la @mine.Table.</strong> Contra @(rival?.Name ?? "¿?") (@rival?.BandName).</p>
+                @if (mine.Result is not null)
+                {
+                    <p>Resultado apuntado. Si algo está mal, díselo a la organización.</p>
+                }
+                else if (status?.Conflict == true)
+                {
+                    <p class="notice notice--danger" role="alert"><span>Tu rival ha marcado otra cosa. La organización ya está avisada y lo revisa.</span></p>
+                }
+                else if (status?.By.Contains(me.Value) == true)
+                {
+                    <p>Resultado mandado. Falta que tu rival marque lo mismo.</p>
+                }
+                else if (t.Online.PendingReport is not null)
+                {
+                    <p>Resultado guardado. Se manda en cuanto haya conexión.</p>
+                }
+                @if (mine.Result is null)
+                {
+                    <div class="actions">
+                        <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="() => EditMine(round.Number, mine)">
+                            <Icon Path="@Icons.Edit" /> @(status?.By.Contains(me.Value) == true ? "Cambiar resultado" : "Marcar resultado")
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+    };
+
+    /// <summary>Organizador: mesas en las que los dos jugadores han marcado cosas distintas.</summary>
+    private RenderFragment Conflicts(Tournament t) => __builder =>
+    {
+        var round = t.CurrentRound!;
+        var reports = t.Online?.Reports.Where(r => r.Round == round.Number).GroupBy(r => r.Table)
+            .Where(g => g.Count() == 2 && !g.First().SameResult(g.Last())).ToList() ?? [];
+        foreach (var group in reports)
+        {
+            var pairing = round.Pairings.FirstOrDefault(p => p.Table == group.Key);
+            if (pairing is null || pairing.Result is not null)
+            {
+                continue;
+            }
+
+            var a = t.FindPlayer(pairing.PlayerA);
+            var b = t.FindPlayer(pairing.PlayerB!.Value);
+            <div class="notice notice--danger tourney-conflict" role="alert">
+                <span><strong>Mesa @group.Key: no coinciden.</strong> Elige cuál vale o apúntalo a mano.</span>
+                @foreach (var r in group)
+                {
+                    var who = t.FindPlayer(r.PlayerId);
+                    <div class="tourney-conflict__row">
+                        <span>@who?.Name dice: @Describe(r, a, b)</span>
+                        <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="() => Accept(round.Number, group.Key, r.PlayerId)">Vale la de @who?.Name</button>
+                    </div>
+                }
+                <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="() => EditManual(round.Number, pairing)"><Icon Path="@Icons.Edit" /> Apuntar a mano</button>
+            </div>
+        }
+    };
+
+    private static string Describe(TournamentReport r, TournamentPlayer? a, TournamentPlayer? b)
+    {
+        var winner = r.Outcome switch
+        {
+            MatchOutcome.WinA => $"gana {a?.Name}",
+            MatchOutcome.WinB => $"gana {b?.Name}",
+            _ => "empate",
+        };
+        var wipeout = r.WipeoutA ? $", arrasa {a?.Name}" : r.WipeoutB ? $", arrasa {b?.Name}" : "";
+        return $"{winner}, {r.ScoreA}-{r.ScoreB} PV, {r.ScenarioA}-{r.ScenarioB} PE{wipeout}";
+    }
+
+    /// <summary>Quién ha marcado ya el resultado de una mesa sin apuntar.</summary>
+    private string? ReportStatus(int round, TournamentPairing p)
+    {
+        if (_t?.Online is not { } link || _t.CurrentRound?.Number != round)
+        {
+            return null;
+        }
+
+        if (link.IsHost)
+        {
+            var marked = link.Reports.Where(r => r.Round == round && r.Table == p.Table).ToList();
+            return marked.Count switch
+            {
+                0 => null,
+                1 => "1 de 2 lo han marcado",
+                _ => marked[0].SameResult(marked[1]) ? null : "no coinciden",
+            };
+        }
+
+        var status = link.Tables.FirstOrDefault(x => x.Round == round && x.Table == p.Table);
+        return status is null ? null : status.Conflict ? "no coinciden" : $"{status.By.Count} de 2 lo han marcado";
+    }
+
+    private RelayStatus Status => Online.ConnectedId == Id ? Online.Status : RelayStatus.Offline;
+
+    private string StatusText => Status switch
+    {
+        RelayStatus.Online => "En línea",
+        RelayStatus.Connecting => "Conectando…",
+        RelayStatus.Reconnecting => "Reconectando…",
+        _ => "Sin conexión",
+    };
+
+    protected override void OnInitialized()
+    {
+        Online.Changed += OnOnlineChanged;
+        Online.Conflict += OnConflict;
+    }
+
+    public void Dispose()
+    {
+        Online.Changed -= OnOnlineChanged;
+        Online.Conflict -= OnConflict;
+    }
+
+    private Task OnOnlineChanged(Guid id) => id != Id ? Task.CompletedTask : InvokeAsync(async () =>
+    {
+        _t = await Tournaments.GetAsync(Id);
+        Refresh();
+        StateHasChanged();
+    });
+
+    private Task OnConflict(Guid id, int table) => id != Id ? Task.CompletedTask : InvokeAsync(() =>
+    {
+        Stamp.Stamp($"Mesa {table}: no coinciden");
+        _tab = TabTables;
+    });
+
+    private Task GoOnline() => RunOnline(async () => _t = await Online.GoOnlineAsync(Id));
+
+    private Task Reconnect() => RunOnline(async () =>
+    {
+        await Online.ConnectAsync(Id);
+        _t = await Tournaments.GetAsync(Id);
+    });
+
+    private Task CloseOnline() => RunOnline(async () =>
+    {
+        await Online.CloseAsync(Id);
+        _t = await Tournaments.GetAsync(Id);
+    });
+
+    private async Task RunOnline(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+            Refresh();
+        }
+        catch (Exception ex) when (ex is TournamentException or RelayException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ShareCode(string code)
+    {
+        var text = $"Vente al torneo de Punkapocalyptic: entra en Punkartuchera › Torneo y mete el código {code}";
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.share", new { title = "Torneo de Punkapocalyptic", text });
+            return;
+        }
+        catch (JSException)
+        {
+            // Sin menú de compartir (o cancelado): se copia el código.
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", code);
+            _copied = true;
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private Task AddOwn() => Run(async () =>
+    {
+        _t = await Tournaments.AddPlayerAsync(Id, _ownBandId!.Value);
+        _ownBandId = null;
+    });
+
+    private Task RemovePlayer(Guid playerId) => Run(async () => _t = await Tournaments.RemovePlayerAsync(Id, playerId));
+
+    private Task Start() => Run(async () => _t = await Tournaments.StartAsync(Id, _rounds, _scoreCap));
+
+    private Task Accept(int round, int table, Guid playerId) => Run(async () =>
+    {
+        _t = await Online.AcceptReportAsync(Id, round, table, playerId);
+        Stamp.Stamp("Apuntado");
+    });
+
+    private void EditMine(int round, TournamentPairing p)
+    {
+        EditManual(round, p);
+        if (_t?.Online?.PendingReport is { } pending && pending.Round == round && pending.Table == p.Table)
+        {
+            _editing = new ResultEdit
+            {
+                Round = round,
+                Pairing = p,
+                ScoreA = pending.ScoreA,
+                ScoreB = pending.ScoreB,
+                ScenarioA = pending.ScenarioA,
+                ScenarioB = pending.ScenarioB,
+                Wipeout = pending.WipeoutA ? 1 : pending.WipeoutB ? 2 : 0,
+                Outcome = pending.Outcome,
+            };
+        }
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         _t = await Tournaments.GetAsync(Id);
+        _ownBands = (await Bands.GetAllAsync()).Where(b => !b.IsReadOnly).OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         _loaded = true;
         Refresh();
+        if (_t?.Online is { Closed: false })
+        {
+            await Online.ConnectAsync(Id);
+            _t = await Tournaments.GetAsync(Id);
+            Refresh();
+        }
     }
 
     private void Refresh() => _standings = _t is null ? [] : TournamentStandings.Compute(_t);
@@ -371,6 +800,14 @@ else
     private Task SaveResult() => Run(async () =>
     {
         var edit = _editing!;
+        if (_t!.IsGuestCopy)
+        {
+            _t = await Online.ReportAsync(_t.Id, edit.Round, edit.Pairing.Table, edit.Outcome, edit.ScoreA, edit.ScoreB, edit.Extras);
+            _editing = null;
+            Stamp.Stamp("Mandado");
+            return;
+        }
+
         _t = await Tournaments.RecordResultAsync(_t!.Id, edit.Round, edit.Pairing.Table, edit.Outcome, edit.ScoreA, edit.ScoreB,
             edit.FromQr ? ResultSource.Qr : ResultSource.Manual, edit.Extras);
         _editing = null;

@@ -42,6 +42,25 @@ Al caducar, una alarma del Durable Object borra la partida y cierra las conexion
 
 La app valida todo lo que llega (`MatchMessage.TryParse`) y no deja que el rival cambie de banda a mitad de partida.
 
+## Torneos
+
+El mismo relé lleva torneos, con otra clase de Durable Object (`TournamentRoom`, en `relay/src/tournament.ts`) y las rutas `api/torneos` (crear, `{código}/entrar`, `{código}/conexion`, `{código}/salir`). Un torneo tiene un organizador y hasta 128 jugadores.
+
+- El organizador crea la sala al abrir la inscripción. Cada jugador entra con el código y recibe su propia llave.
+- Lo que manda el organizador (`state`: el torneo entero, sin llaves ni bandas, hasta 256 KB) llega a todos los jugadores y el relé guarda el último, para dárselo a quien se conecte aunque el organizador esté sin red.
+- Lo que manda un jugador (`join`: su banda en formato QR y su nickname; `report`: el resultado de su mesa) llega solo al organizador, con `from` puesto por el relé: nadie puede hacerse pasar por otro.
+- Si un jugador sale, el relé avisa al organizador con `left`. Si el organizador cierra, todos reciben `bye`.
+- El código deja de valer al cerrarlo o tras 24 horas sin actividad.
+
+En la app (`OnlineTournamentService`):
+
+- El organizador apunta a cada jugador que entra antes del sorteo. Después solo vuelve a entrar quien ya estaba (la misma banda, por ejemplo desde otro móvil).
+- Cada vez que el organizador guarda el torneo, manda el estado. Los jugadores tienen una copia de solo lectura.
+- El jugador marca el resultado de su mesa; se guarda en su móvil y se manda (y se vuelve a mandar al reconectar) hasta que el organizador lo recibe. Si los dos de la mesa marcan lo mismo, se apunta solo. Si no, el organizador ve las dos versiones y elige cuál vale o lo apunta a mano.
+- Sin red, el organizador sigue llevando el torneo en su móvil (con el QR de resultado de cada mesa) y al reconectar manda el estado entero.
+
+Límites propios por minuto, más altos porque a un torneo entran muchos móviles desde la misma wifi: 60 intentos de entrar y 120 conexiones por IP, y 600 conexiones por torneo.
+
 ## Seguridad
 
 - **Llaves**: 32 bytes aleatorios; el relé solo guarda su SHA-256 y compara en tiempo constante. El código solo sirve para entrar una vez: después hace falta la llave.

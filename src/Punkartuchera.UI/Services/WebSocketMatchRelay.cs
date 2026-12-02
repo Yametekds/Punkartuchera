@@ -11,14 +11,19 @@ namespace Punkartuchera.UI.Services;
 /// <summary>
 /// Cliente del relé: peticiones HTTP para crear, entrar y salir, y un WebSocket por partida
 /// para mandar y recibir. La llave del jugador viaja como segundo subprotocolo del WebSocket,
-/// porque el navegador no deja poner cabeceras al abrirlo.
+/// porque el navegador no deja poner cabeceras al abrirlo. Sirve para partidas y, con otras rutas, para torneos.
 /// </summary>
-public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) : IMatchRelay, IAsyncDisposable
+public class WebSocketMatchRelay(HttpClient http, RelayRoutes routes, RelayTimings timings) : IMatchRelay, IAsyncDisposable
 {
     private Session? _session;
 
     public WebSocketMatchRelay(HttpClient http)
-        : this(http, RelayTimings.Default)
+        : this(http, RelayRoutes.Matches, RelayTimings.Default)
+    {
+    }
+
+    public WebSocketMatchRelay(HttpClient http, RelayTimings timings)
+        : this(http, RelayRoutes.Matches, timings)
     {
     }
 
@@ -26,20 +31,20 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
 
     public async Task<RelayTicket> CreateAsync(CancellationToken cancellationToken = default)
     {
-        using var response = await PostAsync(RelayProtocol.CreatePath, null, cancellationToken);
+        using var response = await PostAsync(routes.CreatePath, null, cancellationToken);
         return await ReadAsync(response, cancellationToken);
     }
 
     public async Task<RelayTicket?> JoinAsync(string code, CancellationToken cancellationToken = default)
     {
-        using var response = await PostAsync(RelayProtocol.JoinPath(code), null, cancellationToken);
+        using var response = await PostAsync(routes.JoinPath(code), null, cancellationToken);
         return response.StatusCode == HttpStatusCode.NotFound ? null : await ReadAsync(response, cancellationToken);
     }
 
     public async Task ConnectAsync(RelayTicket ticket, Func<string, Task> onMessage, Func<RelayStatus, Task> onStatus, CancellationToken cancellationToken = default)
     {
         await DisconnectAsync();
-        var session = new Session(SocketUri(ticket.Code), ticket.Token, timings, onMessage, onStatus);
+        var session = new Session(SocketUri(ticket.Code), ticket.Token, timings, routes.MaxIncomingBytes, onMessage, onStatus);
         await session.OpenAsync(cancellationToken);
         _session = session;
         session.Start();
@@ -59,7 +64,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
 
     public async Task LeaveAsync(RelayTicket ticket, CancellationToken cancellationToken = default)
     {
-        using var response = await PostAsync(RelayProtocol.LeavePath(ticket.Code), ticket, cancellationToken);
+        using var response = await PostAsync(routes.LeavePath(ticket.Code), ticket, cancellationToken);
         if (response.StatusCode != HttpStatusCode.Unauthorized)
         {
             EnsureSuccess(response);
@@ -81,7 +86,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
     /// <summary>La misma dirección del relé, con ws:// o wss://.</summary>
     private Uri SocketUri(string code)
     {
-        var builder = new UriBuilder(new Uri(http.BaseAddress!, RelayProtocol.ConnectPath(code)));
+        var builder = new UriBuilder(new Uri(http.BaseAddress!, routes.ConnectPath(code)));
         builder.Scheme = builder.Scheme == Uri.UriSchemeHttps ? "wss" : "ws";
         return builder.Uri;
     }
@@ -130,7 +135,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
     /// Una conexión con el relé y sus reconexiones. Se descarta entera al desconectar,
     /// así una reconexión que llegue tarde no resucita una partida ya aparcada.
     /// </summary>
-    private sealed class Session(Uri uri, string token, RelayTimings timings, Func<string, Task> onMessage, Func<RelayStatus, Task> onStatus) : IAsyncDisposable
+    private sealed class Session(Uri uri, string token, RelayTimings timings, int maxBytes, Func<string, Task> onMessage, Func<RelayStatus, Task> onStatus) : IAsyncDisposable
     {
         private readonly CancellationTokenSource _stop = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
@@ -149,7 +154,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
             try
             {
                 await socket.ConnectAsync(uri, timeout.Token);
-                var first = await ReceiveAsync(socket, timeout.Token);
+                var first = await ReceiveAsync(socket, maxBytes, timeout.Token);
                 if (first is null)
                 {
                     throw socket.CloseStatus is { } status && IsFinal(status)
@@ -243,7 +248,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
                 var socket = _socket!;
                 try
                 {
-                    while (await ReceiveAsync(socket, _stop.Token) is { } message)
+                    while (await ReceiveAsync(socket, maxBytes, _stop.Token) is { } message)
                     {
                         _lastReceived = DateTimeOffset.UtcNow;
                         if (message != RelayProtocol.Pong)
@@ -363,7 +368,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
             (int)status is RelayProtocol.CloseRejected or RelayProtocol.CloseEnded or RelayProtocol.CloseReplaced;
 
         /// <summary>Un mensaje de texto completo, o null si el relé ha cerrado.</summary>
-        private static async Task<string?> ReceiveAsync(ClientWebSocket socket, CancellationToken cancellationToken)
+        private static async Task<string?> ReceiveAsync(ClientWebSocket socket, int maxBytes, CancellationToken cancellationToken)
         {
             var buffer = new byte[4 * 1024];
             using var message = new MemoryStream();
@@ -376,7 +381,7 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
                 }
 
                 message.Write(buffer, 0, result.Count);
-                if (message.Length > 4 * RelayProtocol.MaxMessageBytes)
+                if (message.Length > 4 * maxBytes)
                 {
                     throw new WebSocketException("Mensaje demasiado grande.");
                 }
@@ -389,6 +394,9 @@ public sealed class WebSocketMatchRelay(HttpClient http, RelayTimings timings) :
         }
     }
 }
+
+/// <summary>Cliente del relé para torneos: lo mismo que el de partidas, con las rutas de torneo.</summary>
+public sealed class WebSocketTournamentRelay(HttpClient http) : WebSocketMatchRelay(http, RelayRoutes.Tournaments, RelayTimings.Default), ITournamentRelay;
 
 /// <summary>Tiempos de la conexión con el relé.</summary>
 /// <param name="PingEvery">Cada cuánto se manda el latido. Sin él, algunas redes móviles cortan la conexión en silencio.</param>

@@ -386,6 +386,41 @@ public class TournamentTests
         Assert.Equal(t.Seed, loaded.Seed);
     }
 
+    [Fact]
+    public async Task Sign_up_stays_open_until_the_first_round_is_drawn()
+    {
+        var t = await _service.OpenAsync("Torneo del garaje");
+        Assert.False(t.Started);
+        Assert.Empty(t.Players);
+
+        var bands = new List<Band>();
+        for (var i = 0; i < 3; i++)
+        {
+            var band = new Band { Name = $"Banda {i}", FactionId = "chatarreros" };
+            await _bands.SaveAsync(band);
+            bands.Add(band);
+            t = await _service.AddPlayerAsync(t.Id, band.Id, $"Jugador {i}");
+        }
+
+        await Assert.ThrowsAsync<TournamentException>(() => _service.AddPlayerAsync(t.Id, bands[0].Id));
+        t = await _service.RemovePlayerAsync(t.Id, t.Players[2].Id);
+        Assert.Equal(["Jugador 0", "Jugador 1"], t.Players.Select(p => p.Name));
+
+        t = await _service.StartAsync(t.Id, scoreCap: 15);
+        Assert.True(t.Started);
+        Assert.Equal(15, t.ScoreCap);
+        Assert.Equal(1, t.PlannedRounds);
+        await Assert.ThrowsAsync<TournamentException>(() => _service.AddPlayerAsync(t.Id, bands[2].Id));
+        await Assert.ThrowsAsync<TournamentException>(() => _service.RemovePlayerAsync(t.Id, t.Players[0].Id));
+    }
+
+    [Fact]
+    public async Task Drawing_needs_at_least_two_players()
+    {
+        var t = await _service.OpenAsync("Solo");
+        await Assert.ThrowsAsync<TournamentException>(() => _service.StartAsync(t.Id));
+    }
+
     private async Task<Tournament> CreateAsync(int count)
     {
         var entries = new List<TournamentEntry>();

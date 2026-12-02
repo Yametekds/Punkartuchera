@@ -3,8 +3,9 @@ using System.Text.Json.Serialization;
 namespace Punkartuchera.Core.Tournaments;
 
 /// <summary>
-/// Un torneo por sistema suizo que gestiona un solo móvil. Cada mesa juega en su propio móvil
-/// y, al acabar, el organizador recoge el resultado (escaneando un QR o apuntándolo a mano).
+/// Un torneo por sistema suizo que lleva el móvil del organizador. Puede ir en línea: los jugadores
+/// entran con un código, ven el torneo al momento y mandan el resultado de su mesa. Sin red, el organizador
+/// recoge los resultados escaneando el QR de cada mesa o apuntándolos a mano.
 /// </summary>
 public sealed class Tournament
 {
@@ -58,8 +59,16 @@ public sealed class Tournament
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+    /// <summary>Enlace con el relé si el torneo va en línea. En los móviles de los jugadores, su copia de solo lectura.</summary>
+    public TournamentLink? Online { get; set; }
+
+    /// <summary>Sin rondas todavía: la inscripción sigue abierta.</summary>
     [JsonIgnore]
     public bool Started => Rounds.Count > 0;
+
+    /// <summary>Copia de un jugador: la lleva otro móvil y aquí solo se ve.</summary>
+    [JsonIgnore]
+    public bool IsGuestCopy => Online is { IsHost: false };
 
     [JsonIgnore]
     public TournamentRound? CurrentRound => Rounds.Count > 0 ? Rounds[^1] : null;
@@ -187,5 +196,97 @@ public enum MatchOutcome
 public enum ResultSource
 {
     Manual,
-    Qr
+    Qr,
+
+    /// <summary>Lo marcaron los dos jugadores de la mesa desde su móvil y coincidía.</summary>
+    Players
+}
+
+/// <summary>
+/// Lo que hace falta para llevar un torneo en línea. La llave solo sale de este móvil hacia el relé.
+/// </summary>
+public sealed class TournamentLink
+{
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Identificador de este móvil en el relé.</summary>
+    public string RelayId { get; set; } = string.Empty;
+
+    public string Token { get; set; } = string.Empty;
+
+    public bool IsHost { get; set; }
+
+    /// <summary>El código ya no vale: el organizador lo cerró, caducó o el jugador salió.</summary>
+    public bool Closed { get; set; }
+
+    /// <summary>Organizador: qué jugador del torneo es cada móvil conectado (identificador del relé → jugador).</summary>
+    public Dictionary<string, Guid> Seats { get; set; } = [];
+
+    /// <summary>Organizador: resultados que han marcado los jugadores y aún no se han apuntado.</summary>
+    public List<TournamentReport> Reports { get; set; } = [];
+
+    /// <summary>Jugador: la banda con la que se apuntó.</summary>
+    public Guid? BandId { get; set; }
+
+    /// <summary>Jugador: quién es en el torneo, cuando el organizador ya lo ha apuntado.</summary>
+    public Guid? PlayerId { get; set; }
+
+    /// <summary>
+    /// Jugador: el organizador ya lo tuvo apuntado. Si deja de estarlo (ha entrado con la misma banda desde otro móvil),
+    /// no lo vuelve a pedir con cada estado: solo al reconectar.
+    /// </summary>
+    public bool WasSeated { get; set; }
+
+    /// <summary>Jugador: el resultado que ha marcado y que el organizador aún no ha apuntado.</summary>
+    public TournamentReport? PendingReport { get; set; }
+
+    /// <summary>Jugador: qué mesas de la ronda tienen resultado marcado y por quién, según el organizador.</summary>
+    public List<TableReports> Tables { get; set; } = [];
+}
+
+/// <summary>El resultado de una mesa tal como lo marca uno de sus jugadores, en el orden de la mesa (A y B).</summary>
+public sealed class TournamentReport
+{
+    public int Round { get; set; }
+
+    public int Table { get; set; }
+
+    /// <summary>Jugador que lo marca.</summary>
+    public Guid PlayerId { get; set; }
+
+    public MatchOutcome Outcome { get; set; }
+
+    /// <summary>Puntos de victoria sin el Arrasamiento.</summary>
+    public int ScoreA { get; set; }
+
+    public int ScoreB { get; set; }
+
+    public int ScenarioA { get; set; }
+
+    public int ScenarioB { get; set; }
+
+    public bool WipeoutA { get; set; }
+
+    public bool WipeoutB { get; set; }
+
+    [JsonIgnore]
+    public ResultExtras Extras => new(ScenarioA, ScenarioB, WipeoutA, WipeoutB);
+
+    /// <summary>Los dos han marcado lo mismo.</summary>
+    public bool SameResult(TournamentReport other) =>
+        Outcome == other.Outcome && ScoreA == other.ScoreA && ScoreB == other.ScoreB
+        && ScenarioA == other.ScenarioA && ScenarioB == other.ScenarioB
+        && WipeoutA == other.WipeoutA && WipeoutB == other.WipeoutB;
+}
+
+/// <summary>Quién ha marcado ya el resultado de una mesa y si no coincide.</summary>
+public sealed class TableReports
+{
+    public int Round { get; set; }
+
+    public int Table { get; set; }
+
+    public List<Guid> By { get; set; } = [];
+
+    public bool Conflict { get; set; }
 }

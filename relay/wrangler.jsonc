@@ -1,4 +1,4 @@
-// Relé de partidas en línea: un Worker de Cloudflare y un Durable Object por partida.
+// Relé de partidas y torneos en línea: un Worker de Cloudflare y un Durable Object por partida o torneo.
 // Pasos para desplegarlo en docs/PARTIDAS-EN-LINEA.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -14,21 +14,31 @@
   },
 
   "durable_objects": {
-    "bindings": [{ "name": "MATCHES", "class_name": "MatchRoom" }]
+    "bindings": [
+      { "name": "MATCHES", "class_name": "MatchRoom" },
+      { "name": "TOURNAMENTS", "class_name": "TournamentRoom" }
+    ]
   },
 
   // El plan gratis solo admite Durable Objects con almacenamiento SQLite.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchRoom"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["MatchRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["TournamentRoom"] }
+  ],
 
   // Límites por minuto. Cloudflare los cuenta en cada centro de datos, así que son aproximados.
   // CREATE_TOTAL_LIMIT es el tope de partidas nuevas por minuto sumando todas las direcciones:
   // frena a quien reparte la creación entre muchas IP para gastar el cupo diario del plan.
+  // Los TOURNAMENT_* son más altos: a un torneo entran muchos móviles, a menudo desde la misma wifi.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } },
     { "name": "CREATE_TOTAL_LIMIT", "namespace_id": "1004", "simple": { "limit": 120, "period": 60 } },
     { "name": "LEAVE_LIMIT", "namespace_id": "1005", "simple": { "limit": 12, "period": 60 } },
     { "name": "JOIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 12, "period": 60 } },
-    { "name": "CONNECT_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } }
+    { "name": "CONNECT_LIMIT", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } },
+    { "name": "TOURNAMENT_JOIN_LIMIT", "namespace_id": "1006", "simple": { "limit": 60, "period": 60 } },
+    { "name": "TOURNAMENT_CONNECT_LIMIT", "namespace_id": "1007", "simple": { "limit": 120, "period": 60 } },
+    { "name": "TOURNAMENT_ROOM_LIMIT", "namespace_id": "1008", "simple": { "limit": 600, "period": 60 } }
   ],
 
   "observability": { "enabled": true }

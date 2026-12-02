@@ -20,6 +20,19 @@ export const MESSAGES_PER_MINUTE = 90;
 /** Tipos que puede mandar un jugador. "bye" solo lo manda el relé al salir el rival. */
 export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round", "photo", "mission", "ready"]);
 
+/** Torneos: el código deja de valer tras un día sin actividad. */
+export const TOURNAMENT_IDLE_MS = 24 * 60 * 60 * 1000;
+
+/** Jugadores que pueden entrar en un torneo (lo mismo que Tournament.MaxPlayers en la app). */
+export const MAX_TOURNAMENT_PLAYERS = 128;
+
+/** El estado del torneo que manda el organizador: jugadores, rondas y resultados. */
+export const MAX_STATE_BYTES = 256 * 1024;
+
+/** Lo que manda el organizador de un torneo y lo que mandan los jugadores. "left" y "bye" solo los manda el relé. */
+export const ORGANIZER_MESSAGE_TYPES: ReadonlySet<string> = new Set(["state"]);
+export const PLAYER_MESSAGE_TYPES: ReadonlySet<string> = new Set(["join", "report"]);
+
 /** Subprotocolo del WebSocket. La llave del jugador va como segundo subprotocolo. */
 export const SUBPROTOCOL = "punkartuchera";
 
@@ -61,18 +74,23 @@ export function normalizeCode(input: string | null | undefined): string | null {
  * El resto del contenido es cosa de la app.
  */
 export function isAllowedMessage(text: string): boolean {
+  return parseAllowed(text, CLIENT_MESSAGE_TYPES) !== null;
+}
+
+/** El mensaje ya leído si es un objeto JSON con "type" de la lista y como mucho 8 niveles; si no, null. */
+export function parseAllowed(text: string, types: ReadonlySet<string>): Record<string, unknown> | null {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    return false;
+    return null;
   }
 
-  if (!isPlainObject(value) || typeof value.type !== "string" || !CLIENT_MESSAGE_TYPES.has(value.type)) {
-    return false;
+  if (!isPlainObject(value) || typeof value.type !== "string" || !types.has(value.type)) {
+    return null;
   }
 
-  return depth(value) <= 8;
+  return depth(value) <= 8 ? value : null;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

@@ -52,3 +52,8 @@
 
 .tourney-qr-open { margin: -6px 0 14px; }
 .tourney-outcome { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Torneo en línea: mesas en las que los jugadores no coinciden */
+.tourney-conflict { flex-direction: column; align-items: stretch; gap: 8px; margin: 12px 0; }
+.tourney-conflict__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.tourney-conflict .btn { align-self: flex-start; }
