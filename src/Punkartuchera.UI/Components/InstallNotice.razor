@@ -1,0 +1,88 @@
+@* Aviso para instalar la app: sale si el navegador lo permite (o en iPhone, con los pasos), salvo
+   que ya esté instalada, se haya aplazado o sea la primera visita con el aviso de beta delante. *@
+@implements IDisposable
+@inject AppInstall Install
+@inject DeviceFlags Flags
+
+@if (_visible)
+{
+    <aside class="notice notice--warning install-notice" aria-labelledby="install-title">
+        <div class="stack">
+            <strong id="install-title">Métete la app en el bolsillo</strong>
+            @if (_offer == InstallOffer.IosSteps)
+            {
+                <p>Instálala y ábrela como una app más, sin barra del navegador y también sin cobertura: pulsa <strong>Compartir</strong> (el cuadrado con la flecha) y luego <strong>«Añadir a pantalla de inicio»</strong>.</p>
+            }
+            else
+            {
+                <p>Instálala y ábrela como una app más, sin barra del navegador y también sin cobertura.</p>
+            }
+            <div class="actions">
+                @if (_offer == InstallOffer.Prompt)
+                {
+                    <button type="button" class="btn btn--primary" @onclick="InstallAsync">Instalar</button>
+                }
+                <button type="button" class="btn btn--ghost" @onclick="SnoozeAsync">Ahora no</button>
+            </div>
+        </div>
+    </aside>
+}
+
+@code {
+    private const string BetaFlag = "beta-vista";
+
+    private InstallState _state = InstallState.Unknown;
+    private bool _betaPending = true;
+    private DateTimeOffset? _snoozedUntil;
+    private bool _hidden;
+
+    private InstallOffer _offer => AppInstall.OfferFor(_state);
+    private bool _visible => !_hidden && AppInstall.ShowNotice(_state, _betaPending, _snoozedUntil, DateTimeOffset.UtcNow);
+
+    // Solo en la app en marcha: en las páginas prerenderizadas no hay navegador al que preguntar.
+    protected override async Task OnInitializedAsync()
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        _betaPending = !await Flags.IsSetAsync(BetaFlag);
+        _snoozedUntil = await Flags.GetDateAsync(AppInstall.SnoozeFlag);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        Install.Changed += OnChanged;
+        _state = await Install.GetStateAsync();
+        StateHasChanged();
+    }
+
+    private void OnChanged(InstallState state)
+    {
+        _state = state;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task InstallAsync()
+    {
+        _hidden = true;
+        if (!await Install.PromptAsync())
+        {
+            await Flags.SetDateAsync(AppInstall.SnoozeFlag, DateTimeOffset.UtcNow + AppInstall.SnoozeTime);
+        }
+    }
+
+    private async Task SnoozeAsync()
+    {
+        _hidden = true;
+        await Flags.SetDateAsync(AppInstall.SnoozeFlag, DateTimeOffset.UtcNow + AppInstall.SnoozeTime);
+    }
+
+    public void Dispose() => Install.Changed -= OnChanged;
+}

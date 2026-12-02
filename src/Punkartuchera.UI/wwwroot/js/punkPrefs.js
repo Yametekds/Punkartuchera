@@ -48,3 +48,20 @@ export function setFlag(name) {
         // Sin localStorage el aviso vuelve a salir la próxima vez; no pasa nada más.
     }
 }
+
+// Valores sueltos de este navegador, como la fecha hasta la que no se repite un aviso.
+export function getValue(name) {
+    try {
+        return localStorage.getItem('punkartuchera.flag.' + name);
+    } catch {
+        return null;
+    }
+}
+
+export function setValue(name, value) {
+    try {
+        localStorage.setItem('punkartuchera.flag.' + name, value);
+    } catch {
+        // Sin localStorage el aviso vuelve a salir la próxima vez; no pasa nada más.
+    }
+}

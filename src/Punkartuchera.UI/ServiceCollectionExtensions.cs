@@ -60,6 +60,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<PhotoCropper>();
         services.AddScoped<StampNotifier>();
         services.AddScoped<DeviceFlags>();
+        services.AddScoped<AppInstall>();
         services.AddScoped<LocalUserProfileStore>();
         services.AddScoped<IUserProfileStore>(sp => sp.GetRequiredService<LocalUserProfileStore>());
         services.AddScoped<BackupService>();
