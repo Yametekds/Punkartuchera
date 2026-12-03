@@ -51,15 +51,30 @@
     </div>
 }
 
-<div class="card-grid mission-grid">
-    @foreach (var (mission, index) in MissionCatalog.All.Select((m, i) => (m, i)))
-    {
-        <MissionCard Mission="mission" Number="index + 1" Highlighted="@(mission.Id == Matches.Current?.MissionId)">@Actions(mission)</MissionCard>
-    }
+<div class="rules-search mission-search">
+    <label class="visually-hidden" for="mission-query">Buscar misión</label>
+    <input id="mission-query" class="field__input rules-search__input" type="search" autocomplete="off"
+           placeholder="Busca: agua, cubata, plagas…" @bind="_query" @bind:event="oninput" />
 </div>
+
+@{ var found = MissionSearch.Filter(MissionCatalog.All, _query); }
+@if (found.Count == 0)
+{
+    <p class="rules-search__empty scribble" role="status">Ni rastro de esa misión. Prueba con otra palabra.</p>
+}
+else
+{
+    <div class="card-grid mission-grid">
+        @foreach (var mission in found)
+        {
+            <MissionCard Mission="mission" Number="Number(mission)" Highlighted="@(mission.Id == Matches.Current?.MissionId)">@Actions(mission)</MissionCard>
+        }
+    </div>
+}
 
 @code {
     private string? _random;
+    private string _query = string.Empty;
     private string? _error;
     private bool _busy;
 
@@ -96,6 +111,11 @@
             <a class="btn btn--primary" href="@($"partida?mision={mission.Id}")"><Icon Path="@Icons.Dice" /> Jugar esta misión</a>
         }
     };
+
+    private static readonly Dictionary<string, int> Numbers =
+        MissionCatalog.All.Select((m, i) => (m.Id, i + 1)).ToDictionary(x => x.Id, x => x.Item2);
+
+    private static int Number(Mission mission) => Numbers[mission.Id];
 
     private void PickRandom() => _random = MissionCatalog.Random(Random.Shared, _random).Id;
 
