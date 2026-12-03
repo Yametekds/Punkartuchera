@@ -378,4 +378,19 @@ public class LoadoutTests
         Assert.Equal(equipped + 10 + ((equipped + 10 + 1) / 2), _costs.Calculate(mutante, "mutardos", "fuerza-m").Total);
         Assert.DoesNotContain(_advisor.Advise(Recruit("mutardos", "Mutante"), "mutardos").Gear, o => o.Name == "Sidekick");
     }
+    [Fact]
+    public void Walkie_talkie_and_mastiff_are_only_offered_to_the_troops_that_list_them()
+    {
+        Assert.Equal(7, Option(_advisor.Advise(Recruit("v-reich", "Soldat"), "v-reich"), "Walkie-talkie").Cost);
+        Assert.Equal(9, Option(_advisor.Advise(Recruit("v-reich", "Soldat"), "v-reich"), "Mastín").Cost);
+        Assert.Equal(9, Option(_advisor.Advise(Recruit("v-reich", "Mariscal"), "v-reich"), "Mastín").Cost);
+        Assert.Contains(_advisor.Advise(Recruit("v-reich", "Übersoldat"), "v-reich").Gear, o => o.Name == "Walkie-talkie");
+        Assert.DoesNotContain(_advisor.Advise(Recruit("v-reich", "Übersoldat"), "v-reich").Gear, o => o.Name == "Mastín");
+
+        foreach (var troop in new[] { "Subhumano", "Sanitario" })
+        {
+            var gear = _advisor.Advise(Recruit("v-reich", troop), "v-reich").Gear;
+            Assert.DoesNotContain(gear, o => o.Name is "Walkie-talkie" or "Mastín");
+        }
+    }
 }

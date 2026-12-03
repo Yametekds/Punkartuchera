@@ -469,8 +469,6 @@ base: Bl 0 () · dist: escopeta:Bullets
 límite: -
 base: Bl 5 (Pura chapa) · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Walkie-talkie [Gear] Bl 5 (Pura chapa) · dist: -
-- Mastín [Gear] Bl 5 (Pura chapa) · dist: -
 ## v-reich · Sanitario
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -481,8 +479,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Walkie-talkie [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mastín [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich · Soldat
 límite: 1-2
 base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -510,7 +506,6 @@ base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglame
 - Walkie-talkie [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mastín [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich · Mariscal
 límite: 1-2
 base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -526,7 +521,6 @@ base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglame
 - Mastín [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Walkie-talkie [Gear] NO: Ya lo lleva
 ## v-reich · Ilse, la Loba del V Reich
 límite: -
 base: Bl 1 (Ropas resistentes) · dist: pistola:Bullets
@@ -540,8 +534,6 @@ base: Bl 5 (Pura chapa) · dist: rifle automático:Bullets
 límite: -
 base: Bl 4 (Armadura metálica) · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Walkie-talkie [Gear] NO: Desmadrado: no puede llevarlo
-- Mastín [Gear] Bl 4 (Armadura metálica) · dist: -
 ## v-reich/division-cientifica · Subhumano científico
 límite: -
 base: Bl 0 () · dist: -
@@ -551,8 +543,6 @@ base: Bl 0 () · dist: -
 - Manostijeras [Gear] Bl 0 () · dist: -
 - Zancos [Gear] Bl 0 () · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Walkie-talkie [Gear] Bl 0 () · dist: -
-- Mastín [Gear] Bl 0 () · dist: -
 ## v-reich/division-cientifica · Tierdoktor
 límite: -
 base: Bl 3 (Cuero endurecido) · dist: -
@@ -560,7 +550,6 @@ base: Bl 3 (Cuero endurecido) · dist: -
 - Walkie-talkie [Gear] Bl 3 (Cuero endurecido) · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: -
-- Mastín [Gear] Bl 3 (Cuero endurecido) · dist: -
 ## v-reich/division-cientifica · Doktor Eustace Hanneman
 límite: -
 base: Bl 1 (Ropas resistentes) · dist: -
@@ -579,7 +568,6 @@ base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglame
 - Escudo [Gear] Bl 3 (Cuero endurecido) sit: Escudo: Cuerpo a cuerpo: +2 al Blindaje y -1 al Combate · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mastín [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich/fuerte-thule · Recluta
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -591,8 +579,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Walkie-talkie [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mastín [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich/fuerte-thule · Eva y UNO
 límite: -
 base: Bl 0 () · dist: pistola:Bullets
@@ -605,7 +591,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Walkie-talkie [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mastín [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Die Glocke (la Campana) [Gear] Bl 1 (Ropas resistentes) sit: Die Glocke (la Campana): Se despliega en tu zona antes que las miniaturas · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich/organizacion-kraken · Gólem
 límite: 1-2
@@ -618,7 +603,6 @@ base: Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el regla
 - Walkie-talkie [Gear] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mastín [Gear] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Die Glocke (la Campana) [Gear] Bl 4 (Armadura metálica) sit: Die Glocke (la Campana): Se despliega en tu zona antes que las miniaturas · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich/organizacion-kraken · Casco Rojo
 límite: -

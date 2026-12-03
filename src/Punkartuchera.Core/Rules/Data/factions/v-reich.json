@@ -110,7 +110,7 @@
     }
   ],
   "gear": [
-    { "name": "Walkie-talkie", "cost": 7, "page": 77, "text": "Necesario para recibir órdenes de la Cadena de mando del Mariscal." },
-    { "name": "Mastín", "cost": 9, "page": 75, "text": "+1 al Combate y protege el cadáver de su dueño de ser Rapiñado." }
+    { "name": "Walkie-talkie", "page": 77, "text": "Necesario para recibir órdenes de la Cadena de mando del Mariscal." },
+    { "name": "Mastín", "page": 75, "text": "+1 al Combate y protege el cadáver de su dueño de ser Rapiñado." }
   ]
 }
