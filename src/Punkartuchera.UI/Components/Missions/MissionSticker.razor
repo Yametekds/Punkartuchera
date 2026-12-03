@@ -1,0 +1,11 @@
+@* Pegatina de las misiones que no vienen en el PDF de Escenarios: ilustración de su publicación, nombre y año. *@
+
+<span class="mission-sticker @Class" title="@Label"><img src="@MissionImages.Sticker(Source)" alt="@Label" width="380" height="380" loading="lazy" decoding="async" /></span>
+
+@code {
+    [Parameter, EditorRequired] public MissionSource Source { get; set; } = default!;
+
+    [Parameter] public string? Class { get; set; }
+
+    private string Label => $"{Source.Name} {Source.Year}";
+}

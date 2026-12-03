@@ -13,4 +13,7 @@ public static class MissionImages
     public static string Photo(Mission mission) => $"{Folder}/{mission.Id}.webp";
 
     public static string Map(Mission mission) => $"{Folder}/{mission.Id}-mapa.webp";
+
+    /// <summary>Pegatina de la publicación (ilustración, nombre y año), con su sombra ya pintada.</summary>
+    public static string Sticker(MissionSource source) => $"{Folder}/pegatina-{source.Id}.webp";
 }

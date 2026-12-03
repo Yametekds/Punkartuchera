@@ -53,10 +53,26 @@
 }
 .mission-lucky { max-width: 34rem; margin-bottom: 26px; }
 
+/* Pegatina de las misiones que no son del PDF de Escenarios. La imagen ya trae la luz y la sombra;
+   el filtro solo la iguala al tono de la foto. */
+.mission-sticker { display: block; pointer-events: none; }
+.mission-sticker img { display: block; width: 100%; height: 100%; filter: contrast(1.04) sepia(.12); }
+.mission-card.has-sticker { position: relative; }
+.mission-card__sticker {
+    position: absolute; z-index: 1; top: 6px; right: 8px;
+    width: 132px; height: 132px; rotate: -7deg;
+}
+.mission-card.has-sticker--paper .mission-card__sticker { top: 10px; right: 10px; width: 116px; height: 116px; rotate: 6deg; }
+.mission-card.has-sticker--paper .mission-card__title,
+.mission-card.has-sticker--paper:not(:has(.mission-card__title)) .mission-card__summary { padding-right: 104px; }
+
 /* ---------- Selector ---------- */
 
 .mission-picker { display: flex; flex-direction: column; gap: 12px; }
 .mission-picker__chosen { display: flex; flex-direction: column; gap: 4px; }
+.mission-picker__chosen.has-sticker { position: relative; }
+.mission-picker__sticker { position: absolute; z-index: 1; top: -4px; left: calc(min(100%, 34rem) - 122px); width: 120px; height: 120px; rotate: -7deg; }
+.mission-picker__chosen.has-sticker:not(:has(.mission-picker__photo)) { padding-right: 110px; min-height: 100px; }
 .mission-picker__name {
     font-family: var(--punk-font-display); font-size: 1.3rem; line-height: 1.1;
     text-transform: uppercase; color: var(--punk-ink);
@@ -89,6 +105,8 @@
     font-family: var(--punk-font-display); font-size: 1rem; text-transform: uppercase; letter-spacing: .04em;
 }
 .mission-option__summary { font-size: .85rem; line-height: 1.4; }
+.mission-option:has(.mission-option__sticker) { position: relative; padding-right: 58px; }
+.mission-option__sticker { position: absolute; top: 2px; right: 0; width: 60px; height: 60px; rotate: 6deg; }
 
 /* ---------- En la partida ---------- */
 
