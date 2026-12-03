@@ -1,6 +1,10 @@
 @* Ficha de una misión: resumen propio, cómo se puntúa y la página del PDF oficial. *@
 
-<article class="paper mission-card @(Highlighted ? "is-highlighted" : null)" id="@($"mision-{Mission.Id}")">
+<article class="paper mission-card @(Highlighted ? "is-highlighted" : null) @(Mission.Source is null ? null : Mission.HasArt ? "has-sticker" : "has-sticker has-sticker--paper")" id="@($"mision-{Mission.Id}")">
+    @if (Mission.Source is { } source)
+    {
+        <MissionSticker Source="source" Class="mission-card__sticker" />
+    }
     @if (Mission.HasArt)
     {
         <img class="mission-card__photo" src="@MissionImages.Photo(Mission)" alt="" width="800" height="450" loading="lazy" decoding="async" />
@@ -23,8 +27,21 @@
         </details>
     }
     <p class="mission-card__meta">
-        @Mission.ContaminatedZones @(Mission.ContaminatedZones == 1 ? "zona contaminada" : "zonas contaminadas")
-        · <a href="@MissionCatalog.PdfLink(Mission)" target="_blank" rel="noopener">PDF, p. @Mission.Page</a>
+        @(Mission.ContaminatedZones switch
+        {
+            null => "Zonas tóxicas: las que ponga la organización",
+            1 => "1 zona contaminada",
+            var zones => $"{zones} zonas contaminadas",
+        })
+        ·
+        @if (MissionCatalog.PdfLink(Mission) is { } pdf)
+        {
+            <a href="@pdf" target="_blank" rel="noopener">@MissionCatalog.PdfLabel(Mission), p. @Mission.Page</a>
+        }
+        else
+        {
+            <span>@MissionCatalog.PdfLabel(Mission), p. @Mission.Page</span>
+        }
     </p>
     @if (ChildContent is not null)
     {

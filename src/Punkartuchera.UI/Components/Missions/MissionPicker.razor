@@ -3,7 +3,11 @@
 <div class="mission-picker">
     @if (MissionCatalog.Find(Value) is { } chosen)
     {
-        <div class="mission-picker__chosen">
+        <div class="mission-picker__chosen @(chosen.Source is null ? null : "has-sticker")">
+            @if (chosen.Source is { } source)
+            {
+                <MissionSticker Source="source" Class="mission-picker__sticker" />
+            }
             @if (chosen.HasArt)
             {
                 <img class="mission-picker__photo" src="@MissionImages.Photo(chosen)" alt="" width="800" height="450" decoding="async" />
@@ -19,7 +23,14 @@
                     <img src="@MissionImages.Map(chosen)" alt="Plano de @chosen.Name: zonas de despliegue y dónde va cada objetivo" width="420" height="428" loading="lazy" decoding="async" />
                 </details>
             }
-            <a class="mission-picker__pdf" href="@MissionCatalog.PdfLink(chosen)" target="_blank" rel="noopener">Reglas completas: PDF, p. @chosen.Page</a>
+            @if (MissionCatalog.PdfLink(chosen) is { } pdf)
+            {
+                <a class="mission-picker__pdf" href="@pdf" target="_blank" rel="noopener">Reglas completas: @MissionCatalog.PdfLabel(chosen), p. @chosen.Page</a>
+            }
+            else
+            {
+                <span class="mission-picker__pdf">Reglas completas: @MissionCatalog.PdfLabel(chosen), p. @chosen.Page</span>
+            }
         </div>
     }
     else
@@ -48,6 +59,10 @@
                 <li>
                     <button type="button" class="mission-option @(mission.Id == Value ? "is-selected" : null)"
                             aria-pressed="@(mission.Id == Value ? "true" : "false")" disabled="@Disabled" @onclick="() => Choose(mission.Id)">
+                        @if (mission.Source is { } source)
+                        {
+                            <MissionSticker Source="source" Class="mission-option__sticker" />
+                        }
                         <span class="mission-option__name">@mission.Name</span>
                         <span class="mission-option__summary">@mission.Summary</span>
                     </button>

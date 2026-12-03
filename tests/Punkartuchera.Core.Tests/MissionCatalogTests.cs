@@ -7,20 +7,48 @@ public class MissionCatalogTests
     [Fact]
     public void Has_the_eighteen_scenarios_of_the_pdf_in_order_and_then_the_loose_ones()
     {
-        var book = MissionCatalog.All.Where(m => m.Pdf is null).ToList();
+        var book = MissionCatalog.All.Where(m => m.Source is null).ToList();
         Assert.Equal(18, book.Count);
         Assert.Equal(book.OrderBy(m => m.Page).Select(m => m.Id), book.Select(m => m.Id));
         Assert.Equal(book, MissionCatalog.All.Take(book.Count));
         Assert.Equal(MissionCatalog.All.Count, MissionCatalog.All.Select(m => m.Id).Distinct().Count());
-        Assert.All(book, m => Assert.InRange(m.Page, 5, 23));
+        Assert.All(book, m =>
+        {
+            Assert.InRange(m.Page, 5, 23);
+            Assert.InRange(m.ContaminatedZones!.Value, 1, 2);
+        });
         Assert.All(MissionCatalog.All, m =>
         {
             Assert.InRange(m.Page, 1, 23);
-            Assert.InRange(m.ContaminatedZones, 1, 2);
             Assert.False(string.IsNullOrWhiteSpace(m.Summary));
             Assert.False(string.IsNullOrWhiteSpace(m.Scoring));
             Assert.Matches("^[a-z0-9-]+$", m.Id);
         });
+    }
+
+    [Fact]
+    public void Adds_the_three_punkachopo_scenarios_with_the_zones_left_to_the_organizers()
+    {
+        var chopo = MissionCatalog.All.Where(m => m.Source == MissionCatalog.Punkachopo2026).ToList();
+
+        Assert.Equal(["los-ultimos-frutos-del-baden", "parasitos", "menudo-monton-de-mierda"], chopo.Select(m => m.Id));
+        Assert.Equal([8, 9, 10], chopo.Select(m => m.Page));
+        Assert.All(chopo, m =>
+        {
+            Assert.Null(m.ContaminatedZones);
+            Assert.True(m.HasArt);
+        });
+        Assert.Equal(2026, MissionCatalog.Punkachopo2026.Year);
+    }
+
+    [Fact]
+    public void Missions_outside_the_scenarios_pdf_carry_their_source_and_year()
+    {
+        var punkalabazas = MissionCatalog.Find("punkalabazas")!;
+
+        Assert.Same(MissionCatalog.Punkalabazas, punkalabazas.Source);
+        Assert.Equal(2026, punkalabazas.Source!.Year);
+        Assert.Null(MissionCatalog.Find("agua-pura")!.Source);
     }
 
     [Fact]
@@ -48,6 +76,16 @@ public class MissionCatalogTests
     {
         Assert.EndsWith("Escenarios_.pdf#page=17", MissionCatalog.PdfLink(MissionCatalog.Find("sondas-del-espacio-exterior")!));
         Assert.EndsWith("Punkalabazas.pdf#page=1", MissionCatalog.PdfLink(MissionCatalog.Find("punkalabazas")!));
+        Assert.Equal("PDF", MissionCatalog.PdfLabel(MissionCatalog.Find("punkalabazas")!));
+    }
+
+    [Fact]
+    public void A_source_not_published_on_the_web_has_no_link_and_is_cited_by_name_and_year()
+    {
+        var parasitos = MissionCatalog.Find("parasitos")!;
+
+        Assert.Null(MissionCatalog.PdfLink(parasitos));
+        Assert.Equal("Punkachopo 2026", MissionCatalog.PdfLabel(parasitos));
     }
 
     [Fact]
@@ -66,5 +104,7 @@ public class MissionCatalogTests
             Assert.True(File.Exists(Path.Combine(folder, $"{m.Id}.webp")), m.Id);
             Assert.True(File.Exists(Path.Combine(folder, $"{m.Id}-mapa.webp")), m.Id);
         });
+        Assert.All(MissionCatalog.All.Select(m => m.Source).OfType<MissionSource>().Distinct(), s =>
+            Assert.True(File.Exists(Path.Combine(folder, $"pegatina-{s.Id}.webp")), s.Id));
     }
 }

@@ -1,27 +1,43 @@
 namespace Punkartuchera.Core.Missions;
 
 /// <summary>
-/// Misión (escenario) del PDF oficial de Escenarios. Solo lleva un resumen propio y la página:
-/// las reglas completas se leen en el PDF.
+/// Publicación de la que sale una misión que no viene en el PDF de Escenarios (un torneo, un escenario suelto...).
+/// Se marca en la ficha con una pegatina con su ilustración, su nombre y el año.
+/// </summary>
+/// <param name="Id">Identificador estable; la pegatina es <c>img/misiones/pegatina-{Id}.webp</c>.</param>
+/// <param name="Name">Nombre tal como sale en la pegatina y en la ficha.</param>
+/// <param name="Year">Año en que salió.</param>
+/// <param name="Pdf">PDF público de la web oficial, si lo hay.</param>
+public sealed record MissionSource(string Id, string Name, int Year, string? Pdf);
+
+/// <summary>
+/// Misión (escenario). Solo lleva un resumen propio y la página: las reglas completas se leen en el PDF.
 /// </summary>
 /// <param name="Id">Identificador estable, el que se guarda en la partida.</param>
 /// <param name="Name">Nombre del escenario tal como sale en el PDF.</param>
 /// <param name="Page">Página del PDF de Escenarios.</param>
 /// <param name="Summary">De qué va, en una o dos frases.</param>
 /// <param name="Scoring">Cómo se consiguen los puntos, resumido.</param>
-/// <param name="ContaminatedZones">Zonas de Terreno contaminado que se colocan.</param>
-/// <param name="Pdf">PDF propio cuando el escenario no viene en el de Escenarios (los sueltos de la web).</param>
+/// <param name="ContaminatedZones">Zonas de Terreno contaminado que se colocan; null si las pone la organización.</param>
+/// <param name="Source">De dónde sale si no es del PDF de Escenarios.</param>
 /// <param name="HasArt">Si hay foto y plano en <c>img/misiones/</c>.</param>
-public sealed record Mission(string Id, string Name, int Page, string Summary, string Scoring, int ContaminatedZones, string? Pdf = null, bool HasArt = true);
+public sealed record Mission(string Id, string Name, int Page, string Summary, string Scoring, int? ContaminatedZones, MissionSource? Source = null, bool HasArt = true);
 
 /// <summary>
-/// Las 18 misiones del PDF oficial de Escenarios, en el orden del PDF, y detrás los escenarios
-/// sueltos de la zona de descargas. Todas duran 6 Turnos, usan el despliegue normal y gana quien tenga más puntos.
+/// Las 18 misiones del PDF oficial de Escenarios, en el orden del PDF, y detrás las de otras
+/// publicaciones (torneos y escenarios sueltos), por fecha. Todas duran 6 Turnos, usan el despliegue normal y gana quien tenga más puntos.
 /// </summary>
 public static class MissionCatalog
 {
     /// <summary>PDF oficial de Escenarios (el mismo que la fuente "escenarios" de core.json).</summary>
     public const string PdfUrl = "https://punkapocalyptic.com/wp-content/uploads/2025/08/Escenarios_.pdf";
+
+    /// <summary>Torneo Punkachopo 2026 (Gijón): su dossier no está colgado en la web.</summary>
+    public static MissionSource Punkachopo2026 { get; } = new("punkachopo-2026", "Punkachopo", 2026, null);
+
+    /// <summary>Escenario suelto de Halloween (el mismo que la fuente "punkalabazas" de core.json).</summary>
+    public static MissionSource Punkalabazas { get; } =
+        new("punkalabazas", "Punkalabazas", 2026, "https://punkapocalyptic.com/descargasweb/Punkalabazas.pdf");
 
     public static IReadOnlyList<Mission> All { get; } =
     [
@@ -79,14 +95,23 @@ public static class MissionCatalog
         new("viendo-holobasura", "Viendo holobasura", 23,
             "Tres cristales verdes en la línea central que escupen la tele del mundo de antes. Enciéndelos con Técnica y no sueltes el mando.",
             "Cada Turno, por cristal encendido que controles: 1 en los Turnos 1 y 2, 2 en el 3 y 4 y 3 en el 5 y 6.", 1),
+        new("los-ultimos-frutos-del-baden", "Los últimos frutos del Badén", 8,
+            "El Doctor Sarious quiere la planta que pone burro a todo el Páramo, pero ni él sabe cuál es. Tres matojos en la línea central: muerde, tira 1d10 y reza por no palmar envenenado antes de dar con la buena.",
+            "5 por cada planta buena que lleve tu peña al acabar. Una por cabeza, glotón.", null,
+            Punkachopo2026),
+        new("parasitos", "Parásitos", 9,
+            "Tres mordedores tiesos con un gusano en el bulbo que los maneja como marionetas. Arrímate a los cadáveres, pero como te entre uno por la oreja, tu mini baila para el rival.",
+            "2 por cada cadáver que controles al final de cada Turno.", null,
+            Punkachopo2026),
+        new("menudo-monton-de-mierda", "Menudo montón de mierda", 10,
+            "El doctor quiere muestras de zurullo de bestia y te toca hurgar sin guantes. Tú eliges cuánto meter la mano, de 1 a 5 puntos, y tiras 1d6: si sale igual o menos, premio asqueroso y tirada de Dureza.",
+            "Lo que hayas elegido por cada montón hurgado con éxito. Cada montón, una vez por Turno.", null,
+            Punkachopo2026),
         new("punkalabazas", "El retorno de las Punkalabazas asesinas", 1,
             "Unos granjeros de Puentechatarra abonaron el huerto con un bidón de «complejo vitamínico» y ahora las calabazas muerden. Dos Punkalabazas se pasean a su bola, escupen pinchos y te atrapan con raíces: trinca una y que no se te escape, que la élite las paga a precio de oro.",
             "4 por cada Punkalabaza que tenga tu peña al acabar; 6 si quien la lleva está en tu zona de despliegue.", 2,
-            PunkalabazasPdf, HasArt: false),
+            Punkalabazas, HasArt: false),
     ];
-
-    /// <summary>Escenario suelto Punkalabazas (el mismo que la fuente "punkalabazas" de core.json).</summary>
-    public const string PunkalabazasPdf = "https://punkapocalyptic.com/descargasweb/Punkalabazas.pdf";
 
     private static readonly Dictionary<string, Mission> ById = All.ToDictionary(m => m.Id, StringComparer.Ordinal);
 
@@ -99,6 +124,11 @@ public static class MissionCatalog
         return pool[random.Next(pool.Count)];
     }
 
-    /// <summary>Enlace al PDF abierto por la página de la misión.</summary>
-    public static string PdfLink(Mission mission) => $"{mission.Pdf ?? PdfUrl}#page={mission.Page}";
+    /// <summary>Enlace al PDF abierto por la página de la misión; null si su PDF no está en la web.</summary>
+    public static string? PdfLink(Mission mission) =>
+        (mission.Source is null ? PdfUrl : mission.Source.Pdf) is { } pdf ? $"{pdf}#page={mission.Page}" : null;
+
+    /// <summary>Cómo se cita la publicación: "PDF" para las de la web y el nombre y año si no está colgada.</summary>
+    public static string PdfLabel(Mission mission) =>
+        mission.Source is { Pdf: null } source ? $"{source.Name} {source.Year}" : "PDF";
 }
