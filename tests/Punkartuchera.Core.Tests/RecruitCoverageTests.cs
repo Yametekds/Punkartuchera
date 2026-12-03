@@ -102,7 +102,9 @@ public class RecruitCoverageTests
             foreach (var (troop, options) in subfaction.TroopOptions)
             {
                 Assert.Contains(troop, subfaction.BaseTroops);
-                Assert.All(options, o => Assert.Contains(subfaction.Weapons, w => w.Name == o.Name));
+                Assert.All(options, o => Assert.True(
+                    subfaction.Weapons.Concat(Book.Weapons).Any(w => w.Name == o.Name) || subfaction.Gear.Any(g => g.Name == o.Name),
+                    $"{subfaction.Id} · {troop} · {o.Name}"));
             }
         }
     }

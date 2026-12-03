@@ -42,6 +42,7 @@
       "weaponRule": "Al menos una y como máximo dos (nunca dos A dos manos)", "weaponMin": 1, "weaponMax": 2,
       "weaponOptions": [{ "name": "Látigo", "cost": 4 }, { "name": "Maza", "cost": 5 }],
       "armor": "Ninguno",
+      "equipmentOptions": [{ "name": "Fiera", "cost": 12, "each": true, "max": 2 }],
       "profiles": [{ "name": "Fiera (+12 ptos)", "stats": { "a": "2", "c": "4", "p": "-", "ag": "4", "f": "3", "d": "3", "t": "-" } }],
       "rules": [
         { "name": "Señor de las bestias", "text": "Hasta 2 fieras por +12 ptos cada una: peana de 40 mm, garras y dientes y Bestia. No se alejan voluntariamente más de 15 cm del Domador; si están más lejos, gastan Acciones en volver. Si cae el Domador, tira 1d10 por fiera antes de activarla:",
@@ -116,6 +117,7 @@
     { "name": "Cañón de confeti", "kind": "Ranged", "cost": 6, "range": "1d10 × 5", "strength": "3", "penetration": "5", "rules": ["Escasa", "Lentorra (1)", "Postas"], "page": 70, "notes": "Primero se dispara y luego se tira la distancia; si no llega, Acción perdida. Sin modificadores de distancia. Quien sobreviva al impacto tiene -1 a Agilidad hasta que gaste una Acción en limpiarse." }
   ],
   "gear": [
+    { "name": "Fiera", "page": 64, "text": "Solo Domadores, hasta 2 cada uno. Va en su propia peana de 40 mm con garras y dientes y Bestia, y cuenta para el máximo de miniaturas." },
     { "name": "Cañón lanzador", "cost": 10, "page": 70, "text": "Se despliega en tu zona (peana de 40 mm). Un Pachacho o Acróbata en contacto gasta 1 Acción en dispararse hasta 90 cm con su Precisión (sin rangos ni Apuntar). Si impacta: F7, Pen 10, queda trabado con el objetivo y cae salvo que saque un 1. Si falla, sale de la mesa Abatido. Uno por banda." },
     { "name": "Chismeciclo", "cost": 8, "page": 70, "text": "Para un Pachacho: una vez por activación, en Terreno chachi, Raudo durante un Movimiento. Gana Montada y pierde Zapatones." },
     { "name": "Coche de Pachachos", "cost": 25, "page": 70, "text": "Antes de desplegar, colócalo fuera de las zonas de despliegue. Cada Pachacho puede intentar desplegar pegado al coche con una tirada según la distancia a tu zona (0-10 cm 2+, hasta 20 cm 4+, 30 cm 6+, 40 cm 7+, 50 cm 8+, 60 cm 9+). Al primer fallo, el resto despliega normal. Luego es escenografía de tamaño 1 y protección pesada. Uno por banda." }

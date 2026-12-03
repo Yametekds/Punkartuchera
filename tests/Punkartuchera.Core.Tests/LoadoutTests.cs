@@ -7,6 +7,7 @@ public class LoadoutTests
 {
     private static readonly Rulebook Book = RulebookLoader.LoadEmbedded();
     private readonly RosterBuilder _builder = new(Book, new RulebookCatalog(Book));
+    private readonly UnitCostCalculator _costs = new(Book);
     private readonly LoadoutAdvisor _advisor = new(Book, new GearLookup(Book), new UnitCostCalculator(Book));
 
     private Miniature Recruit(string factionId, string troop) =>
@@ -308,5 +309,73 @@ public class LoadoutTests
         Assert.NotNull(Option(loadout, "Felino").Blocked);
         Assert.Null(Option(loadout, "Velocista").Blocked);
         Assert.Equal("Ya lleva 2 de Habilidades de Sonda", Option(_advisor.Advise(sonda, "chatarreros", "carroneros"), "Acusica").Blocked);
+    }
+    [Fact]
+    public void Burned_ones_can_buy_one_fuel_can()
+    {
+        var quemado = Buy(Recruit("sangre-negra", "Quemado"), "sangre-negra", "Bonzo (bidón de gasofa)");
+
+        var option = Option(_advisor.Advise(quemado, "sangre-negra"), "Bonzo (bidón de gasofa)");
+        Assert.Equal(15, option.Cost);
+        Assert.Equal("Ya lo lleva", option.Blocked);
+        Assert.DoesNotContain(_advisor.Advise(Recruit("sangre-negra", "Ceniza"), "sangre-negra").Gear, o => o.Name.StartsWith("Bonzo", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Mutants_of_the_mutant_dawn_buy_the_thug_weapons_at_double_cost_and_scarce()
+    {
+        var loadout = _advisor.Advise(Recruit("mutardos", "Mutante"), "mutardos", "amanecer-mutante");
+
+        Assert.Equal(10, Option(loadout, "Pistola").Cost);
+        Assert.Equal(12, Option(loadout, "Escopeta").Cost);
+        Assert.Equal(16, Option(loadout, "Ballesta").Cost);
+        Assert.Equal(20, Option(loadout, "Arco").Cost);
+        Assert.Equal(LoadoutSlot.Weapon, Option(loadout, "Pistola").Slot);
+        Assert.DoesNotContain(_advisor.Advise(Recruit("mutardos", "Mutante"), "mutardos").Gear, o => o.Name == "Pistola");
+
+        var band = Enumerable.Range(0, 3).Select(_ =>
+        {
+            var m = Recruit("mutardos", "Mutante");
+            m.Gear.Add(new Equipment { Name = "Pistola" });
+            return m;
+        }).ToList();
+        var fourth = Recruit("mutardos", "Mutante");
+        var blocked = _advisor.Advise(fourth, "mutardos", "amanecer-mutante", band);
+        Assert.Equal("Escasa: ya hay 3 en la banda", Option(blocked, "Pistola").Blocked);
+        Assert.Null(Option(blocked, "Filo medio").Blocked);
+    }
+    [Fact]
+    public void Tamers_can_take_up_to_two_beasts()
+    {
+        var domador = Recruit("troupe", "Domador");
+        Buy(domador, "troupe", "Fiera");
+        Buy(domador, "troupe", "Fiera");
+
+        var option = Option(_advisor.Advise(domador, "troupe"), "Fiera");
+        Assert.Equal(12, option.Cost);
+        Assert.Equal(2, option.Owned);
+        Assert.Equal("Como máximo 2", option.Blocked);
+        Assert.Equal(22 + 24, _costs.Apply(domador, "troupe").Total);
+        Assert.DoesNotContain(_advisor.Advise(Recruit("troupe", "Acróbata"), "troupe").Gear, o => o.Name == "Fiera");
+    }
+
+    [Fact]
+    public void A_sidekick_costs_half_of_the_equipped_mutant_rounded_up()
+    {
+        var mutante = Recruit("mutardos", "Mutante");
+        mutante.Gear.Add(new Equipment { Name = "Maza" });
+        var equipped = _costs.Calculate(mutante, "mutardos", "fuerza-m").Total;
+
+        var option = Option(_advisor.Advise(mutante, "mutardos", "fuerza-m"), "Sidekick");
+        Assert.Equal((equipped + 1) / 2, option.Cost);
+
+        Buy(mutante, "mutardos", "Sidekick", "fuerza-m");
+        Assert.Equal(equipped + ((equipped + 1) / 2), _costs.Apply(mutante, "mutardos", "fuerza-m").Total);
+        Assert.Equal("Ya lo lleva", Option(_advisor.Advise(mutante, "mutardos", "fuerza-m"), "Sidekick").Blocked);
+
+        // Si se le compra más equipo, el Sidekick sube con él.
+        mutante.Gear.Add(new Equipment { Name = "Filo medio" });
+        Assert.Equal(equipped + 10 + ((equipped + 10 + 1) / 2), _costs.Calculate(mutante, "mutardos", "fuerza-m").Total);
+        Assert.DoesNotContain(_advisor.Advise(Recruit("mutardos", "Mutante"), "mutardos").Gear, o => o.Name == "Sidekick");
     }
 }

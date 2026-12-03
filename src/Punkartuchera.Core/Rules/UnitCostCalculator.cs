@@ -72,6 +72,14 @@ public sealed partial class UnitCostCalculator(Rulebook book)
             lines.Add(new CostLine("Balas", CostLineKind.Ammo, member.Ammo * bullet, member.Ammo));
         }
 
+        // Lo que cuesta la mitad de la miniatura equipada se calcula al final, sobre todo lo demás.
+        var half = lines.FindIndex(l => l.Kind == CostLineKind.Unpriced && HalfOfCarrier(troop, l.Label));
+        if (half >= 0)
+        {
+            var rest = lines.Where((_, i) => i != half).Sum(l => l.Points);
+            lines[half] = new CostLine(lines[half].Label, CostLineKind.Purchase, HalfUp(rest));
+        }
+
         return new UnitCost(lines, bullet);
     }
 
@@ -103,6 +111,13 @@ public sealed partial class UnitCostCalculator(Rulebook book)
         member.BaseCost = baseCost;
         member.Included = [.. included];
     }
+
+    /// <summary>La mitad redondeando hacia arriba.</summary>
+    public static int HalfUp(int points) => (points + 1) / 2;
+
+    /// <summary>Si la tropa compra esto por la mitad de lo que vale ella equipada.</summary>
+    public static bool HalfOfCarrier(Troop? troop, string name) =>
+        troop is not null && troop.EquipmentOptions.Any(o => o.HalfOfCarrier && SameItem(o.Name, Parse(name).Name));
 
     /// <summary>Precio de una compra por su nombre, o nulo si el reglamento no le pone precio.</summary>
     public int? PriceOf(string name, string? factionId, string? subfactionId = null, string? troopName = null) =>

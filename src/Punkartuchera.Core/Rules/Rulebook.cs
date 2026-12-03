@@ -57,7 +57,7 @@ public sealed class Rulebook
         {
             if (!_subfactionTroops.TryGetValue((subfaction.Id, troop.Name), out var merged))
             {
-                merged = troop.WithOptions(extra, subfaction.Weapons);
+                merged = troop.WithOptions(extra, subfaction.Weapons.Concat(Weapons));
                 _subfactionTroops[(subfaction.Id, troop.Name)] = merged;
             }
 
@@ -403,6 +403,20 @@ public sealed class PriceOption
     /// ("La honda sustituye a los cuchillos arrojadizos").
     /// </summary>
     public string? Replaces { get; set; }
+
+    /// <summary>
+    /// Se compra con la regla Escasa aunque el arma no la tenga ("cuestan el doble y ganan Escasa").
+    /// </summary>
+    public bool Scarce { get; set; }
+
+    /// <summary>Cuántas puede llevar cada miniatura si se compra por unidades ("hasta 2 fieras").</summary>
+    public int? Max { get; set; }
+
+    /// <summary>
+    /// No tiene precio fijo: cuesta la mitad de la miniatura con todo lo demás que lleva, redondeando
+    /// hacia arriba (el Sidekick de Fuerza M).
+    /// </summary>
+    public bool HalfOfCarrier { get; set; }
 }
 
 public sealed class NamedText
