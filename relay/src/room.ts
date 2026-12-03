@@ -158,7 +158,7 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     // Lo que no cumpla se descarta sin más: la app ya valida lo que manda.
-    if (typeof message !== "string" || byteLength(message) > MAX_MESSAGE_BYTES || !this.withinLimit(ws)) {
+    if (typeof message !== "string" || byteLength(message, MAX_MESSAGE_BYTES) > MAX_MESSAGE_BYTES || !withinLimit(ws)) {
       return;
     }
 
@@ -228,32 +228,38 @@ export class MatchRoom extends DurableObject<Env> {
     const isGuest = sameHash(hash, record.guestHash);
     return isHost ? record.hostId : isGuest ? record.guestId! : null;
   }
-
-  /** Ventana fija de un minuto por conexión. */
-  private withinLimit(ws: WebSocket): boolean {
-    const state = ws.deserializeAttachment() as SocketState;
-    const now = Date.now();
-    if (now - state.windowStart >= 60_000) {
-      state.windowStart = now;
-      state.count = 0;
-    }
-
-    state.count++;
-    ws.serializeAttachment(state);
-    return state.count <= MESSAGES_PER_MINUTE;
-  }
 }
 
 function opponentOf(record: MatchRecord, playerId: string): string | undefined {
   return playerId === record.hostId ? record.guestId : playerId === record.guestId ? record.hostId : undefined;
 }
 
-function byteLength(text: string): number {
-  // Un carácter UTF-16 ocupa como mucho 3 bytes en UTF-8: si así ya cabe, no hace falta codificar.
-  return text.length * 3 <= MAX_MESSAGE_BYTES ? text.length : new TextEncoder().encode(text).length;
+/** Lo que va pegado a cada WebSocket para contar sus mensajes por minuto. */
+export interface RateState {
+  windowStart: number;
+  count: number;
 }
 
-function trySend(ws: WebSocket, message: string): void {
+/** Ventana fija de un minuto por conexión. */
+export function withinLimit(ws: WebSocket): boolean {
+  const state = ws.deserializeAttachment() as RateState;
+  const now = Date.now();
+  if (now - state.windowStart >= 60_000) {
+    state.windowStart = now;
+    state.count = 0;
+  }
+
+  state.count++;
+  ws.serializeAttachment(state);
+  return state.count <= MESSAGES_PER_MINUTE;
+}
+
+export function byteLength(text: string, limit: number): number {
+  // Un carácter UTF-16 ocupa como mucho 3 bytes en UTF-8: si así ya cabe, no hace falta codificar.
+  return text.length * 3 <= limit ? text.length : new TextEncoder().encode(text).length;
+}
+
+export function trySend(ws: WebSocket, message: string): void {
   try {
     ws.send(message);
   } catch {
@@ -261,7 +267,7 @@ function trySend(ws: WebSocket, message: string): void {
   }
 }
 
-function tryClose(ws: WebSocket, code: number, reason: string): void {
+export function tryClose(ws: WebSocket, code: number, reason: string): void {
   try {
     ws.close(code, reason);
   } catch {

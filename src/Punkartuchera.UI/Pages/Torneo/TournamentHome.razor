@@ -1,6 +1,9 @@
 @page "/torneo"
 @using Punkartuchera.Core.Tournaments
+@using Punkartuchera.Core.Matches
+@using Punkartuchera.Core.Sharing
 @inject TournamentService Tournaments
+@inject OnlineTournamentService Online
 @inject BandService Bands
 @inject IRulesCatalog Rules
 @inject NavigationManager Navigation
@@ -29,22 +32,25 @@ else
                 <li class="card match-saved__item">
                     <div class="match-saved__info">
                         <strong class="match-saved__title">@t.Name</strong>
-                        <span class="match-saved__meta">
-                            @(t.Finished ? "Acabado" : $"Ronda {t.Rounds.Count} de {t.PlannedRounds}") · @t.Players.Count bandas
-                        </span>
+                        <span class="match-saved__meta">@Meta(t)</span>
                     </div>
                     <div class="match-saved__actions">
                         <a class="btn btn--blood" href="torneo/@t.Id">@(t.Finished ? "Ver" : "Seguir")</a>
-                        <ConfirmButton Text="Borrar" ConfirmText="Sí, borrar" OnConfirm="() => Delete(t.Id)" />
+                        <ConfirmButton Text="Borrar" ConfirmText="Sí, borrar" OnConfirm="() => Delete(t)" />
                     </div>
                 </li>
             }
         </ul>
     }
 
-    <h2 class="section-title">Torneo nuevo</h2>
+    @if (_error is not null)
+    {
+        <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+    }
+
+    <h2 class="section-title">Organizar un torneo</h2>
     <div class="paper tourney-setup">
-        <p>Este móvil lleva el torneo. Cada mesa juega en su propio móvil y, al acabar, te enseña un QR con el resultado.</p>
+        <p>Este móvil lleva el torneo. Abres la inscripción, pasas el código y cada jugador se apunta desde su móvil con su banda. Emparejamientos, resultados y clasificación les llegan al momento.</p>
         <p class="sheet__small">Se juega con las reglas oficiales del POTS: clasificación, tope de PV, Arrasamiento y TQM. <a href="torneo/reglas">Échales un ojo</a>.</p>
 
         <label class="field">
@@ -52,139 +58,103 @@ else
             <input class="field__input" @bind="_name" @bind:event="oninput" maxlength="@Tournament.MaxNameLength" placeholder="Torneo del garaje" />
         </label>
 
-        @if (_bands.Count == 0)
+        @if (!Online.IsAvailable)
         {
-            <p class="notice"><span>No hay bandas en el móvil. Monta la tuya y carga las de los demás desde <a href="">Bandas</a>.</span></p>
-        }
-        else
-        {
-            @BandGroup(("Mis bandas", _bands.Where(b => !b.IsReadOnly).ToList()))
-            @BandGroup(("Bandas cargadas de otros", _bands.Where(b => b.IsReadOnly).ToList()))
-            <p class="sheet__small">¿Falta alguien? Carga su banda desde <a href="">Bandas › Cargar rival</a> y vuelve. Llega con su nickname.</p>
-        }
-
-        @if (_entries.Count > 0)
-        {
-            <h3 class="tourney-setup__subtitle">Jugadores (@_entries.Count)</h3>
-            <ul class="tourney-entries">
-                @foreach (var entry in _entries)
-                {
-                    var band = _bands.First(b => b.Id == entry.BandId);
-                    <li class="tourney-entry">
-                        <label class="field tourney-entry__field">
-                            <span class="field__label">@band.Name</span>
-                            <input class="field__input" @bind="entry.PlayerName" @bind:event="oninput" maxlength="@Tournament.MaxNameLength"
-                                   aria-label="@($"Jugador de {band.Name}")" />
-                        </label>
-                        <button type="button" class="btn btn--icon" aria-label="@($"Quitar {band.Name}")" @onclick="() => Toggle(band)"><Icon Path="@Icons.Close" /></button>
-                    </li>
-                }
-            </ul>
-
-            @if (_entries.Count >= Tournament.MinPlayers)
-            {
-                <Stepper Label="@($"Rondas (recomendadas: {Tournament.RecommendedRounds(_entries.Count)})")" Value="Rounds" Min="1" Max="MaxRounds" ValueChanged="v => _rounds = v" />
-                <Stepper Label="Tope de Puntos de victoria por partida (POTS: entre 15 y 20)" Value="_scoreCap" Min="Tournament.MinScoreCap" Max="Tournament.MaxScoreCap" ValueChanged="v => _scoreCap = v" />
-            }
-        }
-
-        @if (_error is not null)
-        {
-            <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+            <p class="notice notice--warning"><span>Esta versión no tiene torneos con código: solo podrás meter bandas de este móvil.</span></p>
         }
 
         <div class="actions">
-            <button type="button" class="btn btn--primary" disabled="@(_busy || _entries.Count < Tournament.MinPlayers)" @onclick="Create">
-                <Icon Path="@Icons.Dice" /> Sortear la primera ronda
+            <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="Open">
+                <Icon Path="@Icons.Dice" /> Abrir inscripción
             </button>
         </div>
-        @if (_entries.Count < Tournament.MinPlayers)
-        {
-            <p class="sheet__small">Elige al menos dos bandas.</p>
-        }
     </div>
+
+    @if (Online.IsAvailable)
+    {
+        <h2 class="section-title">Jugar un torneo</h2>
+        <div class="paper tourney-setup">
+            <p>Mete el código que te pase la organización y elige con qué banda vas. Verás tu mesa, los resultados y la clasificación al momento, y al acabar marcas tu resultado desde aquí.</p>
+            @{
+                var own = _bands.Where(b => !b.IsReadOnly).ToList();
+            }
+            @if (own.Count == 0)
+            {
+                <p class="notice"><span>No tienes ninguna banda. Monta la tuya en <a href="">Bandas</a> y vuelve.</span></p>
+            }
+            else
+            {
+                <div class="faction-grid">
+                    @foreach (var band in own)
+                    {
+                        var selected = _bandId == band.Id;
+                        <button type="button" class="faction-tile tourney-band @(selected ? "is-selected" : null)"
+                                aria-pressed="@(selected ? "true" : "false")" @onclick="() => _bandId = band.Id">
+                            <span class="tourney-band__name">@band.Name</span>
+                            <span class="tourney-band__meta">@(Rules.FindFaction(band.FactionId)?.Name ?? band.FactionId)</span>
+                        </button>
+                    }
+                </div>
+                <form class="match-join" @onsubmit="Join" @onsubmit:preventDefault>
+                    <label class="field">
+                        <span class="field__label">Código del torneo</span>
+                        <input class="field__input match-join__code" @bind="_code" @bind:event="oninput" maxlength="10" autocomplete="off"
+                               autocapitalize="characters" spellcheck="false" placeholder="K7Q2XM" />
+                    </label>
+                    <button type="submit" class="btn btn--primary" disabled="@(_busy || _bandId is null || string.IsNullOrWhiteSpace(_code))">Entrar</button>
+                </form>
+            }
+        </div>
+    }
 }
 
 @code {
-    private sealed class Entry
-    {
-        public Guid BandId { get; init; }
-        public string PlayerName { get; set; } = string.Empty;
-    }
-
     private bool _loading = true;
     private bool _busy;
     private string? _error;
     private string _name = string.Empty;
-    private int? _rounds;
-    private int _scoreCap = Tournament.DefaultScoreCap;
+    private string? _code;
+    private Guid? _bandId;
     private List<Tournament> _tournaments = [];
     private List<Band> _bands = [];
-    private readonly List<Entry> _entries = [];
 
-    private int MaxRounds => Math.Max(1, Math.Min(Tournament.MaxRounds, _entries.Count - 1));
-
-    private int Rounds => Math.Clamp(_rounds ?? Tournament.RecommendedRounds(_entries.Count), 1, MaxRounds);
-
-    private RenderFragment BandGroup((string Title, List<Band> Bands) group) => __builder =>
+    private static string Meta(Tournament t)
     {
-        if (group.Bands.Count == 0)
-        {
-            return;
-        }
-
-        <h3 class="tourney-setup__subtitle">@group.Title</h3>
-        <div class="faction-grid">
-            @foreach (var band in group.Bands)
-            {
-                var selected = _entries.Any(e => e.BandId == band.Id);
-                <button type="button" class="faction-tile tourney-band @(selected ? "is-selected" : null) @(band.IsReadOnly ? "tourney-band--rival" : null)"
-                        aria-pressed="@(selected ? "true" : "false")" @onclick="() => Toggle(band)">
-                    <span class="tourney-band__name">@band.Name</span>
-                    <span class="tourney-band__meta">
-                        @(Rules.FindFaction(band.FactionId)?.Name ?? band.FactionId)
-                        @if (band.IsReadOnly && band.PlayerName is { } player)
-                        {
-                            <text> · de @player</text>
-                        }
-                    </span>
-                </button>
-            }
-        </div>
-    };
+        var state = !t.Started
+            ? "Inscripción abierta"
+            : t.Finished ? "Acabado" : $"Ronda {t.Rounds.Count} de {t.PlannedRounds}";
+        var who = t.IsGuestCopy ? " · juegas tú" : $" · {t.Players.Count} bandas";
+        var code = t.Online is { Closed: false } link ? $" · código {link.Code}" : "";
+        return state + who + code;
+    }
 
     protected override async Task OnInitializedAsync()
     {
         _tournaments = (await Tournaments.GetAllAsync()).ToList();
         _bands = (await Bands.GetAllAsync()).OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        _bandId = _bands.FirstOrDefault(b => !b.IsReadOnly)?.Id;
         _loading = false;
     }
 
-    private async Task Toggle(Band band)
-    {
-        var existing = _entries.FirstOrDefault(e => e.BandId == band.Id);
-        if (existing is not null)
-        {
-            _entries.Remove(existing);
-            return;
-        }
-
-        if (_entries.Count >= Tournament.MaxPlayers)
-        {
-            _error = $"Como mucho caben {Tournament.MaxPlayers} bandas.";
-            return;
-        }
-
-        _entries.Add(new Entry { BandId = band.Id, PlayerName = await Tournaments.SuggestPlayerNameAsync(band) });
-    }
-
-    private async Task Create()
+    private async Task Open()
     {
         _busy = true;
         _error = null;
         try
         {
-            var t = await Tournaments.CreateAsync(_name, _entries.Select(e => new TournamentEntry(e.BandId, e.PlayerName)).ToList(), Rounds, _scoreCap);
+            var t = await Tournaments.OpenAsync(_name);
+            if (Online.IsAvailable)
+            {
+                try
+                {
+                    await Online.GoOnlineAsync(t.Id);
+                }
+                catch (RelayException)
+                {
+                    // Sin red: el torneo queda abierto en el móvil y el código se pide desde su página.
+                }
+            }
+
             Navigation.NavigateTo($"torneo/{t.Id}");
         }
         catch (TournamentException ex)
@@ -197,9 +167,33 @@ else
         }
     }
 
-    private async Task Delete(Guid id)
+    private async Task Join()
     {
-        await Tournaments.DeleteAsync(id);
-        _tournaments.RemoveAll(t => t.Id == id);
+        _busy = true;
+        _error = null;
+        try
+        {
+            var copy = await Online.JoinAsync(_code ?? string.Empty, _bandId!.Value);
+            Navigation.NavigateTo($"torneo/{copy.Id}");
+        }
+        catch (Exception ex) when (ex is TournamentException or RelayException or BandExchangeException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete(Tournament t)
+    {
+        if (t.Online is { Closed: false })
+        {
+            await Online.CloseAsync(t.Id);
+        }
+
+        await Tournaments.DeleteAsync(t.Id);
+        _tournaments.RemoveAll(x => x.Id == t.Id);
     }
 }

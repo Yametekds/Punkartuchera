@@ -25,6 +25,9 @@ public static class RelayProtocol
     /// </summary>
     public const int MaxMessageBytes = 32 * 1024;
 
+    /// <summary>Tamaño máximo del estado de un torneo que manda el organizador a los jugadores.</summary>
+    public const int MaxStateBytes = 256 * 1024;
+
     /// <summary>Subprotocolo del WebSocket. La llave del jugador va como segundo subprotocolo.</summary>
     public const string SubProtocol = "punkartuchera";
 
@@ -45,13 +48,32 @@ public static class RelayProtocol
     /// <summary>La partida se ha cerrado o ha caducado.</summary>
     public const int CloseEnded = 4410;
 
-    public static string CreatePath => "api/partidas";
+    public static string CreatePath => RelayRoutes.Matches.CreatePath;
 
-    public static string JoinPath(string code) => $"api/partidas/{code}/entrar";
+    public static string JoinPath(string code) => RelayRoutes.Matches.JoinPath(code);
 
-    public static string ConnectPath(string code) => $"api/partidas/{code}/conexion";
+    public static string ConnectPath(string code) => RelayRoutes.Matches.ConnectPath(code);
 
-    public static string LeavePath(string code) => $"api/partidas/{code}/salir";
+    public static string LeavePath(string code) => RelayRoutes.Matches.LeavePath(code);
+}
+
+/// <summary>
+/// Rutas de un tipo de sala del relé: partidas (dos jugadores) o torneos (un organizador y sus jugadores).
+/// <see cref="MaxIncomingBytes"/> es lo más grande que puede llegar por el WebSocket.
+/// </summary>
+public sealed record RelayRoutes(string Prefix, int MaxIncomingBytes)
+{
+    public static RelayRoutes Matches { get; } = new("api/partidas", RelayProtocol.MaxMessageBytes);
+
+    public static RelayRoutes Tournaments { get; } = new("api/torneos", RelayProtocol.MaxStateBytes);
+
+    public string CreatePath => Prefix;
+
+    public string JoinPath(string code) => $"{Prefix}/{code}/entrar";
+
+    public string ConnectPath(string code) => $"{Prefix}/{code}/conexion";
+
+    public string LeavePath(string code) => $"{Prefix}/{code}/salir";
 }
 
 public static class MessageTypes
@@ -62,6 +84,16 @@ public static class MessageTypes
     public const string Photo = "photo";
     public const string Mission = "mission";
     public const string Ready = "ready";
+    public const string Bye = "bye";
+}
+
+/// <summary>Mensajes de un torneo en línea. <c>left</c> y <c>bye</c> solo los manda el relé.</summary>
+public static class TournamentMessageTypes
+{
+    public const string State = "state";
+    public const string Join = "join";
+    public const string Report = "report";
+    public const string Left = "left";
     public const string Bye = "bye";
 }
 

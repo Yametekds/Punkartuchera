@@ -75,12 +75,12 @@ Protocolo, seguridad, coste y despliegue en [PARTIDAS-EN-LINEA.md](PARTIDAS-EN-L
 
 ## Torneos
 
-`TournamentService` (Core/Tournaments) lleva torneos por sistema suizo desde un solo móvil; cada mesa juega en el suyo.
+`TournamentService` (Core/Tournaments) lleva torneos por sistema suizo desde el móvil del organizador; cada mesa juega en el suyo. Con relé, `OnlineTournamentService` lo lleva en línea (ver [Partidas en línea](PARTIDAS-EN-LINEA.md#torneos)).
 
-- Inscripción: bandas propias y cargadas, cada una con su jugador (`TournamentPlayer`). El nombre se propone desde `Band.PlayerName` (o el nickname del móvil en las propias) y se puede cambiar. Rondas previstas: log2 del número de jugadores, redondeado hacia arriba.
+- Inscripción: el torneo se abre sin jugadores (`OpenAsync`) y se cierra al sortear la primera ronda (`StartAsync`). Los jugadores entran con el código desde su móvil y su banda llega como banda cargada; el organizador también puede meter bandas propias. Cada una con su jugador (`TournamentPlayer`). El nombre se propone desde `Band.PlayerName` (o el nickname del móvil en las propias) y se puede cambiar. Rondas previstas: log2 del número de jugadores, redondeado hacia arriba.
 - Primera ronda por sorteo (`SwissPairing.Shuffle`, Fisher-Yates con `SeededRandom` y semilla de `RandomNumberGenerator`, guardada en `Tournament.Seed`). Las siguientes, suizo: por puntos (barajando dentro de cada grupo), con vuelta atrás para no repetir rival ni cruzar dos bandas del mismo jugador; si no hay forma, se relajan primero lo del mismo jugador y luego las revanchas. Con jugadores impares descansa el peor clasificado que no haya descansado.
 - Clasificación (`TournamentStandings`): victoria 3, empate 1, derrota 0, descanso 3 (cuando la ronda se ha jugado entera). Desempates: Buchholz, puntos anotados y diferencia.
-- Resultados: el móvil de la mesa, con la partida acabada, enseña un QR (`MatchResultCode`): `PKR1:{banda propia}:{banda rival}:{puntos}:{puntos}:{G|P|E}:{crc32}`. Las bandas van por su identificador de origen (`TournamentService.OriginOf`: el `Id` en las propias y el `SourceId` en las cargadas), así el organizador encuentra la mesa (`Locate`) sin preparar nada en la mesa, y no viajan balas ni equipo. El organizador lo repasa antes de apuntarlo; si falla la cámara, lo apunta a mano.
+- Resultados: el móvil de la mesa, con la partida acabada, enseña un QR (`MatchResultCode`): `PKR1:{banda propia}:{banda rival}:{puntos}:{puntos}:{G|P|E}:{crc32}`. Las bandas van por su identificador de origen (`TournamentService.OriginOf`: el `Id` en las propias y el `SourceId` en las cargadas), así el organizador encuentra la mesa (`Locate`) sin preparar nada en la mesa, y no viajan balas ni equipo. El organizador lo repasa antes de apuntarlo; si falla la cámara, lo apunta a mano. En línea, cada jugador marca el resultado de su mesa y se apunta solo cuando los dos coinciden (`ResultSource.Players`); si no coinciden, el organizador elige cuál vale o lo apunta a mano.
 
 ## Usuario y copia de seguridad
 

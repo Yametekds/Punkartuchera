@@ -25,6 +25,7 @@ public abstract class UiTestContext : BunitContext, IAsyncLifetime
         Services.AddSingleton<ITournamentStore, InMemoryTournamentStore>();
         Services.AddSingleton<IUserProfileStore, InMemoryUserProfileStore>();
         Services.AddSingleton<IMatchRelay, DisabledMatchRelay>();
+        Services.AddSingleton<ITournamentRelay, DisabledTournamentRelay>();
     }
 
     // Varios servicios de la app solo se liberan de forma asíncrona.

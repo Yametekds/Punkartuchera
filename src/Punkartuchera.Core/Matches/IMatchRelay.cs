@@ -94,8 +94,17 @@ public sealed class InMemorySavedMatchStore : ISavedMatchStore
         System.Text.Json.JsonSerializer.Deserialize(json, MatchJsonContext.Default.ActiveMatch)!;
 }
 
+/// <summary>
+/// Cliente del relé para torneos: las mismas operaciones que el de partidas, con otras rutas.
+/// Lo que manda el organizador llega a todos los jugadores, y lo de un jugador solo al organizador.
+/// </summary>
+public interface ITournamentRelay : IMatchRelay;
+
+/// <summary>Relé sin configurar para torneos: solo se pueden llevar en un móvil.</summary>
+public sealed class DisabledTournamentRelay : DisabledMatchRelay, ITournamentRelay;
+
 /// <summary>Relé sin configurar: la app solo ofrece partidas en un móvil.</summary>
-public sealed class DisabledMatchRelay : IMatchRelay
+public class DisabledMatchRelay : IMatchRelay
 {
     public bool IsConfigured => false;
 

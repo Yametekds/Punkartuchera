@@ -66,6 +66,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<BackupService>();
         services.AddScoped<Punkartuchera.Core.Tournaments.ITournamentStore, IndexedDbTournamentStore>();
         services.AddScoped<Punkartuchera.Core.Tournaments.TournamentService>();
+        services.AddScoped<ITournamentRelay>(sp => RelayUrl(sp.GetService<IConfiguration>()) is { } url
+            ? new WebSocketTournamentRelay(new HttpClient { BaseAddress = url, Timeout = TimeSpan.FromSeconds(20) })
+            : new DisabledTournamentRelay());
+        services.AddScoped<Punkartuchera.Core.Tournaments.OnlineTournamentService>();
         return services;
     }
 

@@ -23,6 +23,9 @@ public sealed record ScannedResult(int Round, TournamentPairing Pairing, MatchOu
 /// </summary>
 public sealed class TournamentService(ITournamentStore store, IBandRepository bands, IUserProfileStore profiles)
 {
+    /// <summary>Cada vez que se guarda un torneo. El torneo en línea lo usa para mandar el estado a los jugadores.</summary>
+    public event Func<Tournament, Task>? Saved;
+
     public async Task<IReadOnlyList<Tournament>> GetAllAsync(CancellationToken cancellationToken = default) =>
         (await store.GetAllAsync(cancellationToken)).OrderByDescending(t => t.UpdatedAt).ToList();
 
@@ -79,26 +82,120 @@ public sealed class TournamentService(ITournamentStore store, IBandRepository ba
         {
             var band = await bands.GetAsync(entry.BandId, cancellationToken)
                 ?? throw new TournamentException("Una de las bandas ya no está en el móvil.");
-            tournament.Players.Add(new TournamentPlayer
-            {
-                Name = CleanName(entry.PlayerName) ?? await SuggestPlayerNameAsync(band, cancellationToken),
-                BandId = band.Id,
-                BandOriginId = OriginOf(band),
-                BandName = band.Name,
-                FactionId = band.FactionId,
-                BandCost = band.Cost,
-            });
+            AddPlayer(tournament, band, CleanName(entry.PlayerName) ?? await SuggestPlayerNameAsync(band, cancellationToken));
         }
 
-        tournament.PlannedRounds = Math.Clamp(
-            plannedRounds ?? Tournament.RecommendedRounds(entries.Count),
-            1,
-            Math.Min(Tournament.MaxRounds, entries.Count - 1));
-        tournament.Seed = NewSeed();
-        tournament.Rounds.Add(new TournamentRound { Number = 1, Pairings = SwissPairing.Pair(tournament, tournament.Seed) });
-
+        Start(tournament, plannedRounds, NewSeed());
         await SaveAsync(tournament, cancellationToken);
         return tournament;
+    }
+
+    /// <summary>Abre la inscripción de un torneo: sin jugadores ni rondas todavía.</summary>
+    public async Task<Tournament> OpenAsync(string name, int? scoreCap = Tournament.DefaultScoreCap, CancellationToken cancellationToken = default)
+    {
+        var tournament = new Tournament
+        {
+            Name = CleanName(name) ?? $"Torneo {DateTime.Now:dd/MM}",
+            ScoreCap = scoreCap is { } cap ? Math.Clamp(cap, Tournament.MinScoreCap, Tournament.MaxScoreCap) : null,
+        };
+        await SaveAsync(tournament, cancellationToken);
+        return tournament;
+    }
+
+    /// <summary>Mete una banda de este móvil mientras la inscripción está abierta.</summary>
+    public async Task<Tournament> AddPlayerAsync(Guid tournamentId, Guid bandId, string? playerName = null, CancellationToken cancellationToken = default)
+    {
+        var tournament = await LoadAsync(tournamentId, cancellationToken);
+        var band = await bands.GetAsync(bandId, cancellationToken) ?? throw new TournamentException("Esa banda ya no está en el móvil.");
+        AddPlayer(tournament, band, CleanName(playerName) ?? await SuggestPlayerNameAsync(band, cancellationToken));
+        await SaveAsync(tournament, cancellationToken);
+        return tournament;
+    }
+
+    /// <summary>Apunta un jugador antes del sorteo.</summary>
+    /// <exception cref="TournamentException">Si ya ha empezado, está lleno o la banda ya está dentro.</exception>
+    public static TournamentPlayer AddPlayer(Tournament tournament, Band band, string playerName)
+    {
+        if (tournament.Started)
+        {
+            throw new TournamentException("El torneo ya ha empezado: no entra nadie más.");
+        }
+
+        if (tournament.Players.Count >= Tournament.MaxPlayers)
+        {
+            throw new TournamentException($"Como mucho caben {Tournament.MaxPlayers} bandas.");
+        }
+
+        if (tournament.Players.Any(p => p.BandId == band.Id))
+        {
+            throw new TournamentException("La misma banda no puede entrar dos veces.");
+        }
+
+        var player = new TournamentPlayer
+        {
+            Name = CleanName(playerName) ?? UserProfile.DefaultNickname,
+            BandId = band.Id,
+            BandOriginId = OriginOf(band),
+            BandName = band.Name,
+            FactionId = band.FactionId,
+            BandCost = band.Cost,
+        };
+        tournament.Players.Add(player);
+        return player;
+    }
+
+    /// <summary>Saca a un jugador antes del sorteo. Después ya solo se le puede retirar.</summary>
+    public async Task<Tournament> RemovePlayerAsync(Guid tournamentId, Guid playerId, CancellationToken cancellationToken = default)
+    {
+        var tournament = await LoadAsync(tournamentId, cancellationToken);
+        RemovePlayer(tournament, playerId);
+        await SaveAsync(tournament, cancellationToken);
+        return tournament;
+    }
+
+    public static void RemovePlayer(Tournament tournament, Guid playerId)
+    {
+        if (tournament.Started)
+        {
+            throw new TournamentException("Con el torneo empezado solo se puede retirar a un jugador.");
+        }
+
+        tournament.Players.RemoveAll(p => p.Id == playerId);
+        if (tournament.Online is { } link)
+        {
+            foreach (var seat in link.Seats.Where(s => s.Value == playerId).ToList())
+            {
+                link.Seats.Remove(seat.Key);
+            }
+        }
+    }
+
+    /// <summary>Cierra la inscripción y sortea la primera ronda.</summary>
+    public async Task<Tournament> StartAsync(Guid tournamentId, int? plannedRounds = null, int? scoreCap = Tournament.DefaultScoreCap, CancellationToken cancellationToken = default)
+    {
+        var tournament = await LoadAsync(tournamentId, cancellationToken);
+        tournament.ScoreCap = scoreCap is { } cap ? Math.Clamp(cap, Tournament.MinScoreCap, Tournament.MaxScoreCap) : null;
+        Start(tournament, plannedRounds, NewSeed());
+        await SaveAsync(tournament, cancellationToken);
+        return tournament;
+    }
+
+    public static void Start(Tournament tournament, int? plannedRounds, uint seed)
+    {
+        if (tournament.Started)
+        {
+            throw new TournamentException("El torneo ya ha empezado.");
+        }
+
+        var count = tournament.Players.Count;
+        if (count < Tournament.MinPlayers)
+        {
+            throw new TournamentException("Un torneo necesita al menos dos bandas.");
+        }
+
+        tournament.PlannedRounds = Math.Clamp(plannedRounds ?? Tournament.RecommendedRounds(count), 1, Math.Min(Tournament.MaxRounds, count - 1));
+        tournament.Seed = seed;
+        tournament.Rounds.Add(new TournamentRound { Number = 1, Pairings = SwissPairing.Pair(tournament, seed) });
     }
 
     /// <summary>Identificador con el que la mesa nombra a la banda en su QR de resultado.</summary>
@@ -176,6 +273,9 @@ public sealed class TournamentService(ITournamentStore store, IBandRepository ba
             WipeoutB = x.WipeoutB,
             Source = source,
         };
+
+        // Con el resultado apuntado, lo que hubieran marcado los jugadores ya no hace falta.
+        tournament.Online?.Reports.RemoveAll(r => r.Round == round && r.Table == table);
     }
 
     public async Task<Tournament> ClearResultAsync(Guid tournamentId, int round, int table, CancellationToken cancellationToken = default)
@@ -260,6 +360,7 @@ public sealed class TournamentService(ITournamentStore store, IBandRepository ba
         var number = tournament.Rounds.Count + 1;
         tournament.Rounds.Add(new TournamentRound { Number = number, Pairings = SwissPairing.Pair(tournament, seed) });
         tournament.PlannedRounds = Math.Max(tournament.PlannedRounds, number);
+        tournament.Online?.Reports.Clear();
     }
 
     /// <summary>Deshace la última ronda si aún no tiene resultados (por ejemplo, para retirar a alguien antes de emparejar).</summary>
@@ -290,18 +391,31 @@ public sealed class TournamentService(ITournamentStore store, IBandRepository ba
         return tournament;
     }
 
-    private async Task<Tournament> LoadAsync(Guid id, CancellationToken cancellationToken) =>
-        await store.GetAsync(id, cancellationToken) ?? throw new TournamentException("El torneo ya no existe.");
+    private async Task<Tournament> LoadAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var tournament = await store.GetAsync(id, cancellationToken) ?? throw new TournamentException("El torneo ya no existe.");
+        if (tournament.IsGuestCopy)
+        {
+            throw new TournamentException("Este torneo lo lleva el organizador desde su móvil.");
+        }
 
-    private Task SaveAsync(Tournament tournament, CancellationToken cancellationToken)
+        return tournament;
+    }
+
+    /// <summary>Guarda un torneo que se ha cambiado fuera de este servicio (el torneo en línea).</summary>
+    public async Task SaveAsync(Tournament tournament, CancellationToken cancellationToken = default)
     {
         tournament.UpdatedAt = DateTimeOffset.UtcNow;
-        return store.SaveAsync(tournament, cancellationToken);
+        await store.SaveAsync(tournament, cancellationToken);
+        if (Saved is { } saved)
+        {
+            await saved(tournament);
+        }
     }
 
     private static uint NewSeed() => (uint)RandomNumberGenerator.GetInt32(int.MaxValue);
 
-    private static string? CleanName(string? value)
+    internal static string? CleanName(string? value)
     {
         var clean = UserProfile.CleanNickname(value);
         return clean is { Length: > Tournament.MaxNameLength } ? clean[..Tournament.MaxNameLength].TrimEnd() : clean;
