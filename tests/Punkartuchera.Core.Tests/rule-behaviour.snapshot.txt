@@ -379,6 +379,7 @@ base: Bl 0 () · dist: -
 - Maza ligera [Weapon] Bl 0 () · dist: -
 - Filo pequeño [Weapon] Bl 0 () · dist: -
 - Maza [Weapon] Bl 0 () · dist: -
+- Bonzo (bidón de gasofa) [Gear] Bl 0 () · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: -
 ## sangre-negra · Guardián de la Llama
@@ -892,6 +893,7 @@ límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Látigo [Weapon] Bl 0 () · dist: -
 - Maza [Weapon] Bl 0 () · dist: -
+- Fiera [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.

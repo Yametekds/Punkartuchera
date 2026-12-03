@@ -89,7 +89,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
         if (!closed)
         {
             var seen = new List<string>();
-            foreach (var candidate in Candidates(troop, factionId, subfactionId))
+            foreach (var candidate in Candidates(troop, factionId, subfactionId, member))
             {
                 if (seen.Any(name => UnitCostCalculator.SameItem(name, candidate.Name)))
                 {
@@ -172,7 +172,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
         }
     }
 
-    private IEnumerable<Candidate> Candidates(Troop? troop, string? factionId, string? subfactionId)
+    private IEnumerable<Candidate> Candidates(Troop? troop, string? factionId, string? subfactionId, Miniature member)
     {
         var faction = book.FindFaction(factionId);
         var subfaction = faction?.Subfactions.FirstOrDefault(s => s.Id == subfactionId);
@@ -206,7 +206,12 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             {
                 foreach (var o in troop.WeaponOptions.Concat(troop.ArmorOptions).Concat(troop.EquipmentOptions).Where(o => o.Cost is not null))
                 {
-                    yield return new Candidate(o.Name, o.Cost!.Value, o.Each, null, null, PerBandOf(o.Name));
+                    yield return new Candidate(o.Name, o.Cost!.Value, o.Each, null, null, PerBandOf(o.Name), o.Scarce, o.Max);
+                }
+
+                foreach (var o in troop.EquipmentOptions.Where(o => o.HalfOfCarrier))
+                {
+                    yield return new Candidate(o.Name, HalfOfMember(o.Name), false, null, null, null);
                 }
             }
             else
@@ -253,6 +258,21 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             }
         }
 
+        // Lo que costaría con la miniatura tal como va ahora, sin contar lo que ya lleve de esto.
+        int HalfOfMember(string name)
+        {
+            var rest = new Miniature
+            {
+                Role = member.Role,
+                Skills = member.Skills,
+                Gear = [.. member.Gear.Where(g => !UnitCostCalculator.SameItem(UnitCostCalculator.Parse(g.Name).Name, name))],
+                Ammo = member.Ammo,
+                BaseCost = member.BaseCost,
+                Included = member.Included,
+            };
+            return UnitCostCalculator.HalfUp(costs.Calculate(rest, factionId, subfactionId).Total);
+        }
+
         int? PerBandOf(string name) =>
             book.Gear.Concat(faction?.Gear ?? []).Concat(subfaction?.Gear ?? [])
                 .FirstOrDefault(g => UnitCostCalculator.SameItem(g.Name, name))?.PerBand;
@@ -288,9 +308,9 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 return slot == LoadoutSlot.Skill ? "Ya la tiene" : "Ya lo lleva";
             }
 
-            if (candidate.Each && owned >= MaxEach)
+            if (candidate.Each && owned >= (candidate.Max ?? MaxEach))
             {
-                return $"Como máximo {MaxEach}";
+                return $"Como máximo {candidate.Max ?? MaxEach}";
             }
 
             if (owned == 0 && restrictions.FirstOrDefault(r => !UnitCostCalculator.SameItem(r.Rule.Name, candidate.Name)
@@ -328,7 +348,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 return perBand == 1 ? "Única en la banda: ya está en otra miniatura" : $"Como máximo {perBand} en la banda";
             }
 
-            if (owned == 0 && item.Scarce && carriers >= ScarceLimit)
+            if (owned == 0 && (item.Scarce || candidate.Scarce) && carriers >= ScarceLimit)
             {
                 return $"Escasa: ya hay {ScarceLimit} en la banda";
             }
@@ -671,7 +691,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
         _ => "Equipo",
     };
 
-    private sealed record Candidate(string Name, int Cost, bool Each, ExtraGroup? Group, ExtraBuyer? Buyer, int? PerBand);
+    private sealed record Candidate(string Name, int Cost, bool Each, ExtraGroup? Group, ExtraBuyer? Buyer, int? PerBand, bool Scarce = false, int? Max = null);
 
     private sealed record Item(string Name, GearInfo? Info, LoadoutSlot Slot, GearInfoKind? Kind, bool TwoHanded, bool Alone, bool Scarce, bool Bulky, bool Bomb);
 

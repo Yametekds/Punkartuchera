@@ -183,4 +183,15 @@ public class UnitCostTests
         Assert.Equal(100, rival.Cost);
         Assert.Equal(0, rival.Members[0].Ammo);
     }
+    [Fact]
+    public void The_starter_burned_one_with_the_fuel_can_keeps_its_official_cost()
+    {
+        var list = Book.Lists.Single(l => l.Id == "sangre-negra-starter");
+        var quemado = _builder.FromPreset(list, list.Members.Single(m => m.Troop == "Quemado" && m.Gear.Count > 0));
+
+        var cost = _costs.Calculate(quemado, "sangre-negra");
+
+        Assert.Equal(30, cost.Total);
+        Assert.Contains(cost.Lines, l => l.Label.StartsWith("Bonzo", StringComparison.Ordinal) && l.Kind == CostLineKind.Purchase && l.Points == 15);
+    }
 }

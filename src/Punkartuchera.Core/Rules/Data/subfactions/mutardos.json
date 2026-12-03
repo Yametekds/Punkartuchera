@@ -2,6 +2,12 @@
   {
     "id": "amanecer-mutante",
     "baseTroops": ["Mutante", "Perromorfo", "Bestia del pozo", "Cabezón"],
+    "troopOptions": {
+      "Mutante": [
+        { "name": "Pistola", "cost": 10, "scarce": true }, { "name": "Escopeta", "cost": 12, "scarce": true },
+        { "name": "Ballesta", "cost": 16, "scarce": true }, { "name": "Arco", "cost": 20, "scarce": true }
+      ]
+    },
     "name": "Amanecer Mutante",
     "summary": "El culto de Kim en los Gemelos: los Mutardos como siguiente paso de la evolución y los humanos como estorbo. Cabezones con el cerebro frito y una guardia pretoriana fanática.",
     "playstyle": "Mutardos de élite: sin Pochos, con Pretorianos fanáticos y Cabezones que solo tienen un poder pero cuestan 60 puntos. Los Mutantes pueden comprar las armas de un Machaca de los Pandilleros, pagando el doble las que normalmente no tendrían.",
@@ -69,6 +75,12 @@
   {
     "id": "fuerza-m",
     "baseTroops": ["Mutante", "Bestia del pozo", "Cabezón"],
+    "troopOptions": {
+      "Mutante": [{ "name": "Sidekick", "halfOfCarrier": true }]
+    },
+    "gear": [
+      { "name": "Sidekick", "text": "Uno por Mutante. Cuesta la mitad del Mutante equipado, redondeando hacia arriba, y no necesita miniatura. Cuando el Mutante fuera a caer, cae el Sidekick en su lugar (una vez). Ese Mutante cuenta como 2 para el máximo de miniaturas." }
+    ],
     "name": "Fuerza M",
     "summary": "Supergrupo mutardo del misterioso Cabezón X: mallas chillonas, nombres molones y ganas de dar caña por los desvalidos del Páramo.",
     "playstyle": "Supergrupo de Mutantes: cada uno puede llevar un Sidekick que cae en su lugar una vez, y se potencian entre ellos con Súper equipo cuando están a 5 cm. Sin Pochos ni Perromorfos.",

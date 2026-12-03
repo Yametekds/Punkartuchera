@@ -33,6 +33,7 @@
       "weaponRule": "Puede llevar una", "weaponMin": 0, "weaponMax": 1,
       "weaponOptions": [{ "name": "Maza ligera", "cost": 3 }, { "name": "Filo pequeño", "cost": 4 }, { "name": "Maza", "cost": 5 }],
       "armor": "Ninguno",
+      "equipmentOptions": [{ "name": "Bonzo (bidón de gasofa)", "cost": 15 }],
       "specialRules": ["Mónguer"],
       "rules": [
         { "name": "¡Por la Sangre Negra!", "text": "Si un aliado a 5 cm o menos es Impactado, el Quemado se pone en contacto con él y hace la tirada de Fuerza contra Dureza en su lugar (y cae él si pierde). No vale contra Plantillas ni impactos automáticos. Si era cuerpo a cuerpo y sobrevive, queda trabado con el atacante como si le hubiera Asaltado." },
@@ -97,6 +98,9 @@
         { "name": "Chorrazo", "text": "Sierra con Combustible (5): F+2 y Pen 5 gastando 1 carga por Acción encendida. Sin cargas es un filo pequeño." }
       ]
     }
+  ],
+  "gear": [
+    { "name": "Bonzo (bidón de gasofa)", "page": 14, "text": "Solo Quemados. Si queda en contacto con un enemigo se inmola: queda Abatido y causa un impacto de F5 y Pen 5 a todos los implicados." }
   ],
   "weapons": [
     { "name": "Motosierra", "kind": "Melee", "cost": 10, "combat": "+0", "strength": "+5", "penetration": "8", "rules": ["A dos manos", "Armatoste", "Combustible (X)", "Escasa"], "page": 20, "notes": "Combustible (5): gasta 1 carga por Acción encendida. Sin cargas es una maza pesada." },
