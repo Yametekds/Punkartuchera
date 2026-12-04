@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject MatchAidCatalog AidCatalog
 @inject GearLookup Lookup
+@inject LoadoutModifiers Loadout
 
 <PageTitle>Partida · Punkartuchera</PageTitle>
 
@@ -397,13 +398,17 @@ else
             }
 
             <ul class="match-members">
-                @for (var i = 0; i < side.Members.Count; i++)
+                @{
+                    var agilities = side.Members.Select((m, i) => Agility(band, Mini(band, m, i))).ToList();
+                }
+                @foreach (var index in AgilityOrder.Sort(agilities))
                 {
-                    var index = i;
-                    var member = side.Members[i];
+                    var member = side.Members[index];
                     var mini = Mini(band, member, index);
                     var memberAids = aids.Of(index);
+                    var agility = agilities[index];
                     <li class="match-member @(member.Down ? "is-down" : null) @(member.Activated ? "is-activated" : null)">
+                        <span class="match-member__ag" title="Agilidad">AG <b>@(agility?.ToString() ?? "–")</b></span>
                         <button type="button" class="match-member__open" aria-label="Ver la ficha de @member.Name" @onclick="() => _sheet = (side.Side, index)">
                             <MiniPortrait Photo="mini?.Photo" Alt="@member.Name" Size="sm" />
                             <span class="match-member__name">
@@ -517,6 +522,9 @@ else
 
     private static Miniature? Mini(Band? band, MatchMember member, int index) =>
         member.MemberId is { } id ? band?.FindMember(id) : band?.Members.ElementAtOrDefault(index);
+
+    private int? Agility(Band? band, Miniature? mini) =>
+        mini is null ? null : AgilityOrder.Of(mini, Loadout.For(mini, band?.FactionId, band?.SubfactionId).GetValueOrDefault(AgilityOrder.StatKey));
 
     private MatchMember? SheetMember((MatchSide Side, int Index) open) =>
         Matches.Current?.MembersOf(open.Side).ElementAtOrDefault(open.Index);

@@ -58,6 +58,19 @@
     background-image: var(--punk-tex-metal);
     border-left: 4px solid var(--punk-accent);
 }
+.match-member { position: relative; padding-top: 26px; }
+/* Chapa de Agilidad en la esquina: la hoja va de la más rápida a la más lenta */
+.match-member__ag {
+    position: absolute; top: 0; right: 0;
+    display: inline-flex; align-items: baseline; gap: 4px;
+    padding: 2px 8px 3px;
+    background: rgba(0, 0, 0, .6);
+    border: 2px solid var(--punk-black); border-top: 0; border-right: 0;
+    box-shadow: inset 0 0 0 1px rgba(236, 194, 140, .25);
+    font-family: var(--punk-font-display); font-size: .68rem; letter-spacing: .08em; color: var(--punk-accent);
+    pointer-events: none;
+}
+.match-member__ag b { font-weight: 400; font-size: 1.05rem; line-height: 1; color: var(--punk-text); font-variant-numeric: tabular-nums; }
 .match-member.is-activated { border-left-color: var(--punk-steel); }
 /* Caído: foto en gris y una X de pintura roja encima del retrato y el nombre */
 .match-member.is-down { border-left-color: var(--punk-rust); }
@@ -185,7 +198,7 @@
 .match-pool {
     display: grid; gap: 10px; margin-bottom: 12px; padding: 10px 12px;
     background-color: var(--punk-surface-2);
-    background-image: var(--punk-tex-metal);
+    background-image: var(--punk-tex-metal-rust);
 }
 .match-pool__refill { justify-self: start; }
 
