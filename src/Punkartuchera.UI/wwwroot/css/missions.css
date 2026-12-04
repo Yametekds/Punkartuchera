@@ -9,7 +9,7 @@
 /* ---------- Ficha de misión ---------- */
 
 .mission-card {
-    display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-content: start;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-content: start;
 }
 .mission-card > :not(.mission-card__number) { grid-column: 2; }
 /* Foto de cabecera del PDF oficial: a sangre arriba de la hoja, como una foto pegada */
@@ -60,11 +60,16 @@
 .mission-card.has-sticker { position: relative; }
 .mission-card__sticker {
     position: absolute; z-index: 1; top: 6px; right: 8px;
-    width: 132px; height: 132px; rotate: -7deg;
+    /* Proporcional a la foto (misma proporción en cualquier móvil), como mucho 132px */
+    width: min(132px, 30vw); height: min(132px, 30vw); rotate: -7deg;
 }
-.mission-card.has-sticker--paper .mission-card__sticker { top: 10px; right: 10px; width: 116px; height: 116px; rotate: 6deg; }
-.mission-card.has-sticker--paper .mission-card__title,
-.mission-card.has-sticker--paper:not(:has(.mission-card__title)) .mission-card__summary { padding-right: 104px; }
+/* Sin foto: en la columna del número, debajo de él, para no quitarle ancho al nombre */
+.mission-card.has-sticker--paper .mission-card__number { grid-row: 1; }
+.mission-card.has-sticker--paper .mission-card__sticker {
+    position: static; grid-column: 1; grid-row: 2 / span 5; align-self: start; justify-self: start;
+    width: 88px; height: 88px; margin: 2px 0 0 -6px; rotate: -6deg;
+}
+.mission-card.has-sticker--paper:not(:has(.mission-card__number)) .mission-card__sticker { grid-row: 1 / span 5; }
 
 /* ---------- Selector ---------- */
 
@@ -72,7 +77,7 @@
 .mission-picker__chosen { display: flex; flex-direction: column; gap: 4px; }
 .mission-picker__chosen.has-sticker { position: relative; }
 .mission-picker__sticker { position: absolute; z-index: 1; top: -4px; left: calc(min(100%, 34rem) - 122px); width: 120px; height: 120px; rotate: -7deg; }
-.mission-picker__chosen.has-sticker:not(:has(.mission-picker__photo)) { padding-right: 110px; min-height: 100px; }
+.mission-picker__chosen.has-sticker:not(:has(.mission-picker__photo)) .mission-picker__sticker { position: static; order: -1; width: 96px; height: 96px; rotate: -6deg; }
 .mission-picker__name {
     font-family: var(--punk-font-display); font-size: 1.3rem; line-height: 1.1;
     text-transform: uppercase; color: var(--punk-ink);
