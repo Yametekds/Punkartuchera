@@ -60,7 +60,8 @@
 .mission-card.has-sticker { position: relative; }
 .mission-card__sticker {
     position: absolute; z-index: 1; top: 6px; right: 8px;
-    width: 132px; height: 132px; rotate: -7deg;
+    /* Proporcional a la foto (misma proporción en cualquier móvil), como mucho 132px */
+    width: min(132px, 30vw); height: min(132px, 30vw); rotate: -7deg;
 }
 /* Sin foto: en la columna del número, debajo de él, para no quitarle ancho al nombre */
 .mission-card.has-sticker--paper .mission-card__number { grid-row: 1; }
