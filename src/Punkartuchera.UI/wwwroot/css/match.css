@@ -58,6 +58,19 @@
     background-image: var(--punk-tex-metal);
     border-left: 4px solid var(--punk-accent);
 }
+.match-member { grid-template-columns: 1fr auto auto auto; }
+/* Placa de Agilidad arriba a la derecha, como las de la ficha: la hoja va de la más rápida a la más lenta */
+.match-member__ag {
+    grid-row: 1; grid-column: -2; align-self: start; justify-self: end;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 44px; height: 48px;
+    background: rgba(0, 0, 0, .55);
+    border: 2px solid var(--punk-black); box-shadow: inset 0 0 0 1px rgba(236, 194, 140, .25);
+    font-family: var(--punk-font-display); line-height: 1;
+}
+.match-member__ag small { font-size: .62rem; letter-spacing: .08em; color: var(--punk-accent); }
+.match-member__ag b { margin-top: 3px; font-weight: 400; font-size: 1.35rem; color: var(--punk-text); font-variant-numeric: tabular-nums; }
+.match-member__open { grid-row: 1; }
 .match-member.is-activated { border-left-color: var(--punk-steel); }
 /* Caído: foto en gris y una X de pintura roja encima del retrato y el nombre */
 .match-member.is-down { border-left-color: var(--punk-rust); }
@@ -103,7 +116,7 @@
 
 @media (max-width: 420px) {
     .match-member { grid-template-columns: 1fr 1fr; }
-    .match-member__open { grid-column: 1 / -1; }
+    .match-member__open { grid-column: 1 / -1; padding-right: 54px; }
 }
 
 /* Tocar la foto o el nombre abre la ficha entera. */
@@ -185,7 +198,7 @@
 .match-pool {
     display: grid; gap: 10px; margin-bottom: 12px; padding: 10px 12px;
     background-color: var(--punk-surface-2);
-    background-image: var(--punk-tex-metal);
+    background-image: var(--punk-tex-metal-rust);
 }
 .match-pool__refill { justify-self: start; }
 
