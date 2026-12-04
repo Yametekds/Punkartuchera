@@ -408,7 +408,7 @@ else
                     var memberAids = aids.Of(index);
                     var agility = agilities[index];
                     <li class="match-member @(member.Down ? "is-down" : null) @(member.Activated ? "is-activated" : null)">
-                        <span class="match-member__ag" title="Agilidad">AG <b>@(agility?.ToString() ?? "–")</b></span>
+                        <span class="match-member__ag" title="Agilidad @(agility?.ToString() ?? "desconocida")"><small>AG</small><b>@(agility?.ToString() ?? "–")</b></span>
                         <button type="button" class="match-member__open" aria-label="Ver la ficha de @member.Name" @onclick="() => _sheet = (side.Side, index)">
                             <MiniPortrait Photo="mini?.Photo" Alt="@member.Name" Size="sm" />
                             <span class="match-member__name">
