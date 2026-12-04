@@ -393,6 +393,11 @@ h1:focus { outline: none; }
 .page-kicker {
     font-family: var(--punk-font-scribble); color: var(--punk-accent);
     font-size: 1.05rem; transform: rotate(-2deg); display: inline-block;
+    /* solo el ancho del texto: estirado a toda la cabecera, el giro lo bajaba encima del título */
+    align-self: flex-start;
+}
+@media (min-width: 640px) {
+    .page-kicker { margin-bottom: -10px; }
 }
 .section-title {
     font-family: var(--punk-font-display); letter-spacing: .04em;
