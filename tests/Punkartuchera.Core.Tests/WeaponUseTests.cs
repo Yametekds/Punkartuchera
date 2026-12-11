@@ -140,7 +140,7 @@ public class WeaponUseTests
 
         var modifiers = _modifiers.For(mutante, "mutardos");
         Assert.Equal(2, modifiers["f"].Pending);
-        Assert.Single(modifiers);
+        Assert.Single(modifiers, m => m.Value.Delta != 0);
     }
 
     [Fact]

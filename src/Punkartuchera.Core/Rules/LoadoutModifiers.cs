@@ -38,6 +38,9 @@ public sealed record StatAdjustment(int Delta, int Pending, IReadOnlyList<string
 /// </summary>
 public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, UnitCostCalculator costs)
 {
+    private static readonly string[] Ranges = ["corta", "media", "larga"];
+    private readonly CloseCombat _closeCombat = new(book, lookup);
+
     private const string Armatoste = "Armatoste";
 
     /// <summary>Cada cambio, fijo o condicional, con la pieza que lo da.</summary>
@@ -84,7 +87,89 @@ public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, U
             }
         }
 
+        result.AddRange(WeaponModifiers(member, factionId));
         return result;
+    }
+
+    /// <summary>
+    /// Lo que cada arma suma o resta al usarla: el Combate y la Fuerza de las armas cuerpo a cuerpo
+    /// (también las de disparo que pelean como maza) y la Fuerza por distancia de las que se lanzan ("F+1/F/F-1").
+    /// </summary>
+    private IEnumerable<StatModifier> WeaponModifiers(Miniature member, string? factionId)
+    {
+        var included = IncludedNames(member);
+        foreach (var gear in member.Gear)
+        {
+            var isIncluded = included.Remove(RulesText.Fold(gear.Name));
+            var name = UnitCostCalculator.Parse(gear.Name).Name;
+            if (FindWeapon(name, factionId) is not { } weapon)
+            {
+                continue;
+            }
+
+            if (weapon.Kind == WeaponKind.Melee)
+            {
+                foreach (var modifier in Melee(weapon, gear.Name.Trim(), isIncluded, "en cuerpo a cuerpo"))
+                {
+                    yield return modifier;
+                }
+
+                continue;
+            }
+
+            var bands = (weapon.Strength ?? string.Empty).Split('/');
+            for (var i = 0; i < bands.Length && i < Ranges.Length; i++)
+            {
+                if (ThrownStrength().Match(bands[i].Trim()) is { Success: true } match && match.Groups[1].Success)
+                {
+                    var delta = int.Parse(match.Groups[1].Value.Replace("−", "-", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+                    if (delta != 0)
+                    {
+                        yield return new StatModifier("f", delta, gear.Name.Trim(), isIncluded, $"a distancia {Ranges[i]}");
+                    }
+                }
+            }
+        }
+
+        foreach (var fallback in _closeCombat.For(member, factionId))
+        {
+            var source = fallback.From is null ? fallback.Profile.Name : $"{fallback.From} (como {fallback.Profile.Name.ToLowerInvariant()})";
+            var when = fallback.From is null ? "en cuerpo a cuerpo, sin armas" : "en cuerpo a cuerpo";
+            foreach (var modifier in Melee(fallback.Profile, source, false, when))
+            {
+                yield return modifier;
+            }
+        }
+    }
+
+    private static IEnumerable<StatModifier> Melee(Weapon weapon, string source, bool included, string when)
+    {
+        foreach (var (stat, text) in new[] { ("c", weapon.Combat), ("f", weapon.Strength) })
+        {
+            if (SignedNumber().Match(text?.Trim() ?? string.Empty) is { Success: true } match)
+            {
+                var delta = int.Parse(match.Value.Replace("−", "-", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+                if (delta != 0)
+                {
+                    yield return new StatModifier(stat, delta, source, included, when);
+                }
+            }
+        }
+    }
+
+    private Weapon? FindWeapon(string name, string? factionId)
+    {
+        var info = lookup.Find(name, factionId);
+        if (info?.Kind is not (GearInfoKind.MeleeWeapon or GearInfoKind.RangedWeapon))
+        {
+            return null;
+        }
+
+        var kind = info.Kind == GearInfoKind.MeleeWeapon ? WeaponKind.Melee : WeaponKind.Ranged;
+        return book.Weapons
+            .Where(w => w.Kind == kind && w.Name == info.Name)
+            .OrderBy(w => w.FactionId is null || w.FactionId == factionId ? 0 : 1)
+            .FirstOrDefault();
     }
 
     /// <summary>Lo que el miembro hace sufrir a quien se enfrenta a él, por su equipo, compras y reglas.</summary>
@@ -224,6 +309,12 @@ public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, U
 
     [GeneratedRegex(@"^([+\-−])(\d+)\s+(?:a\s+(?:la\s+)?)?((?:Acciones|Combate|Precisión|Agilidad|Fuerza|Dureza|Técnica)(?:\s*(?:,|y)\s*(?:Acciones|Combate|Precisión|Agilidad|Fuerza|Dureza|Técnica))*)\.?$")]
     private static partial Regex FlatBonus();
+
+    [GeneratedRegex(@"^[+\-−]\d+$")]
+    private static partial Regex SignedNumber();
+
+    [GeneratedRegex(@"^F([+\-−]\d+)?$")]
+    private static partial Regex ThrownStrength();
 
     [GeneratedRegex(@"(\d+)")]
     private static partial Regex FirstNumber();
