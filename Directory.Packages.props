@@ -3,7 +3,7 @@
   <!-- Versiones de los paquetes NuGet, en un solo sitio. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
+    <AspNetCoreVersion>10.0.16</AspNetCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="Web">
