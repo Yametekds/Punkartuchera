@@ -25,6 +25,9 @@ public sealed class Rulebook
 
     public List<GearItem> Gear { get; set; } = [];
 
+    /// <summary>Lo que cambia los Atributos y no se puede leer tal cual del texto de la regla o del objeto.</summary>
+    public List<ModifierEntry> Modifiers { get; set; } = [];
+
     [JsonIgnore]
     public List<FactionRules> Factions { get; } = [];
 
@@ -417,6 +420,27 @@ public sealed class PriceOption
     /// hacia arriba (el Sidekick de Fuerza M).
     /// </summary>
     public bool HalfOfCarrier { get; set; }
+}
+
+/// <summary>
+/// Un cambio a un Atributo que da un objeto, una compra o una regla, por su nombre. Sin <see cref="When"/>
+/// cuenta siempre; con él solo en esa situación ("{item}" es el objeto que lleva la regla).
+/// Con <see cref="Rival"/> no toca al miembro: es lo que sufre quien se enfrenta a él.
+/// </summary>
+public sealed class ModifierEntry
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string? Stat { get; set; }
+
+    public int Delta { get; set; }
+
+    public string? When { get; set; }
+
+    public string? Rival { get; set; }
+
+    /// <summary>Reglas del miembro que anulan este cambio ("Jinete experto" con Montada).</summary>
+    public List<string> IgnoredBy { get; set; } = [];
 }
 
 public sealed class NamedText

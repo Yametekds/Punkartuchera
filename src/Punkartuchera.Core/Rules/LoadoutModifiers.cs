@@ -4,40 +4,60 @@ using Punkartuchera.Core.Models;
 
 namespace Punkartuchera.Core.Rules;
 
-/// <summary>Un cambio fijo a un Atributo por algo que lleva el miembro ("Pura chapa", Armatoste: −1 a Agilidad).</summary>
-public sealed record StatModifier(string StatKey, int Delta, string Source, bool Included);
+/// <summary>
+/// Un cambio a un Atributo por algo que lleva el miembro ("Pura chapa", Armatoste: −1 a Agilidad).
+/// Con <see cref="Condition"/> solo vale en esa situación y no cambia el número de la ficha.
+/// </summary>
+public sealed record StatModifier(string StatKey, int Delta, string Source, bool Included, string? Condition = null)
+{
+    public bool IsConditional => Condition is not null;
+}
+
+/// <summary>Lo que sufre el rival por algo que lleva el miembro ("Mata de pelos": −1 a Combate a quien combata con él).</summary>
+public sealed record RivalEffect(string Source, string Text);
 
 /// <summary>
 /// Cómo queda un Atributo en la hoja de partida por lo que lleva el miembro.
 /// <see cref="Delta"/> es lo que se marca encima del número; <see cref="Pending"/> es lo que aún hay
 /// que sumar a la ficha guardada (lo que ya venía restado en el perfil oficial no se resta dos veces).
 /// </summary>
-public sealed record StatAdjustment(int Delta, int Pending, IReadOnlyList<string> Sources);
+public sealed record StatAdjustment(int Delta, int Pending, IReadOnlyList<string> Sources)
+{
+    /// <summary>Cada cambio fijo, con su pieza.</summary>
+    public IReadOnlyList<StatModifier> Fixed { get; init; } = [];
+
+    /// <summary>Lo que solo cuenta en una situación concreta; no entra en <see cref="Delta"/>.</summary>
+    public IReadOnlyList<StatModifier> Conditional { get; init; } = [];
+}
 
 /// <summary>
 /// Saca del equipo, las mutaciones y las mejoras de un miembro los cambios de Atributos que duran
 /// toda la partida: Armatoste (−1 a Agilidad, Reglas pág. 23) y las compras cuyo texto es solo un
-/// bonificador ("Cachas: +2 a Fuerza"). Lo que depende de la situación (la Fuerza de un arma al
-/// disparar, "hasta el final del Turno", "contra…") no cambia la hoja.
+/// bonificador ("Cachas: +2 a Fuerza"), más la tabla de modificadores del reglamento. Lo que depende de
+/// la situación (un arma concreta, "hasta el final del Turno", "contra…") va aparte y no cambia la hoja.
 /// </summary>
 public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, UnitCostCalculator costs)
 {
     private const string Armatoste = "Armatoste";
 
-    /// <summary>Cada cambio fijo con la pieza que lo da.</summary>
+    /// <summary>Cada cambio, fijo o condicional, con la pieza que lo da.</summary>
     public IReadOnlyList<StatModifier> Of(Miniature member, string? factionId, string? subfactionId = null)
     {
         var troop = costs.FindTroop(member.Role, factionId, subfactionId);
-        var included = member.BaseCost is null
-            ? member.Gear.Select(g => g.Name).Concat(member.Skills).Select(RulesText.Fold).ToList()
-            : member.Included.Select(RulesText.Fold).ToList();
         var ignoresArmatoste = troop?.Rules.Any(r => IgnoresArmatoste(r.Text)) == true;
         var result = new List<StatModifier>();
-
-        foreach (var name in member.Gear.Select(g => g.Name).Concat(member.Skills))
+        foreach (var (entry, source, fromProfile) in Entries(member, factionId, troop))
         {
-            var key = RulesText.Fold(name);
-            var isIncluded = included.Remove(key);
+            if (entry.Stat is { } stat && entry.Delta != 0)
+            {
+                result.Add(new StatModifier(stat, entry.Delta, source.Text, fromProfile, source.Condition(entry.When)));
+            }
+        }
+
+        var included = IncludedNames(member);
+        foreach (var name in Owned(member))
+        {
+            var isIncluded = included.Remove(RulesText.Fold(name));
             var info = lookup.Find(name, factionId);
             if (info is null)
             {
@@ -55,7 +75,7 @@ public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, U
                 continue;
             }
 
-            if (info.Kind is GearInfoKind.Extra or GearInfoKind.Gear)
+            if (info.Kind is GearInfoKind.Extra or GearInfoKind.Gear && !InTable(name))
             {
                 foreach (var (stat, delta) in FlatBonuses(info.Summary))
                 {
@@ -67,15 +87,86 @@ public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, U
         return result;
     }
 
+    /// <summary>Lo que el miembro hace sufrir a quien se enfrenta a él, por su equipo, compras y reglas.</summary>
+    public IReadOnlyList<RivalEffect> Rival(Miniature member, string? factionId, string? subfactionId = null)
+    {
+        var troop = costs.FindTroop(member.Role, factionId, subfactionId);
+        return Entries(member, factionId, troop)
+            .Where(e => e.Entry.Rival is not null)
+            .Select(e => new RivalEffect(e.Source.Text, e.Entry.Rival!))
+            .Distinct()
+            .ToList();
+    }
+
+    private sealed record EntrySource(string Text, string? Item)
+    {
+        public string? Condition(string? when) => when?.Replace("{item}", Item ?? Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Las entradas de la tabla que tocan al miembro: por el nombre de lo que lleva, por las reglas especiales
+    /// de sus objetos ("Arco (Difícil de usar)") y por las reglas de su tropa.
+    /// </summary>
+    private IEnumerable<(ModifierEntry Entry, EntrySource Source, bool Included)> Entries(Miniature member, string? factionId, Troop? troop)
+    {
+        var owned = Owned(member).ToList();
+        var troopRules = troop?.Rules.Select(r => r.Name).ToList() ?? [];
+        var all = owned.Concat(troopRules).Select(RulesText.Fold).ToHashSet(StringComparer.Ordinal);
+        bool Applies(ModifierEntry entry) => !entry.IgnoredBy.Any(n => all.Contains(RulesText.Fold(n)));
+
+        var included = IncludedNames(member);
+        foreach (var name in owned)
+        {
+            var isIncluded = included.Remove(RulesText.Fold(name));
+            foreach (var entry in Table(name).Where(Applies))
+            {
+                yield return (entry, new EntrySource(name.Trim(), null), isIncluded);
+            }
+
+            foreach (var rule in lookup.Find(name, factionId)?.SpecialRules ?? [])
+            {
+                foreach (var entry in Table(rule).Where(Applies))
+                {
+                    yield return (entry, new EntrySource($"{name.Trim()} ({rule})", name.Trim()), isIncluded);
+                }
+            }
+        }
+
+        // Las reglas de la tropa vienen con el perfil: cuentan como incluidas.
+        foreach (var rule in troopRules)
+        {
+            foreach (var entry in Table(rule).Where(Applies))
+            {
+                yield return (entry, new EntrySource(rule, null), true);
+            }
+        }
+    }
+
+    private static IEnumerable<string> Owned(Miniature member) =>
+        member.Gear.Select(g => g.Name).Concat(member.Skills).Where(n => !string.IsNullOrWhiteSpace(n));
+
+    private static List<string> IncludedNames(Miniature member) => member.BaseCost is null
+        ? Owned(member).Select(RulesText.Fold).ToList()
+        : member.Included.Select(RulesText.Fold).ToList();
+
+    private IEnumerable<ModifierEntry> Table(string name)
+    {
+        var key = RulesText.Fold(name.Trim());
+        return book.Modifiers.Where(m => RulesText.Fold(m.Name) == key);
+    }
+
+    private bool InTable(string name) => Table(name).Any();
+
     /// <summary>
     /// Los cambios por Atributo. Lo que trae de serie (o venía en la ficha de control) ya suele estar
     /// en el perfil oficial entre paréntesis: si el valor guardado ya no es el de base, se da por aplicado.
     /// </summary>
     public IReadOnlyDictionary<string, StatAdjustment> For(Miniature member, string? factionId, string? subfactionId = null)
     {
-        var modifiers = Of(member, factionId, subfactionId);
+        var all = Of(member, factionId, subfactionId);
+        var modifiers = all.Where(m => !m.IsConditional).ToList();
         var result = new Dictionary<string, StatAdjustment>(StringComparer.OrdinalIgnoreCase);
-        if (modifiers.Count == 0)
+        if (all.Count == 0)
         {
             return result;
         }
@@ -93,8 +184,14 @@ public sealed partial class LoadoutModifiers(Rulebook book, GearLookup lookup, U
             var pending = bought + (alreadyApplied ? 0 : included);
             if (delta != 0)
             {
-                result[group.Key] = new StatAdjustment(delta, pending, group.Select(m => m.Source).ToList());
+                result[group.Key] = new StatAdjustment(delta, pending, group.Select(m => m.Source).ToList()) { Fixed = group.ToList() };
             }
+        }
+
+        foreach (var group in all.Where(m => m.IsConditional).GroupBy(m => m.StatKey))
+        {
+            var current = result.GetValueOrDefault(group.Key) ?? new StatAdjustment(0, 0, []);
+            result[group.Key] = current with { Conditional = group.ToList() };
         }
 
         return result;
