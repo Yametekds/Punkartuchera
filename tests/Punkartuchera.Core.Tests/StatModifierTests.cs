@@ -73,6 +73,40 @@ public class StatModifierTests
     }
 
     [Fact]
+    public void Melee_weapons_add_combat_and_strength_only_in_close_combat()
+    {
+        var member = new Miniature { Name = "Prueba", Role = "Prueba", Gear = [new Equipment { Name = "Filo medio" }, new Equipment { Name = "Maza pesada" }] };
+
+        var sheet = _modifiers.For(member, null);
+        Assert.Equal(0, sheet["c"].Delta);
+        Assert.Equal(0, sheet["f"].Delta);
+        Assert.Contains(sheet["c"].Conditional, m => m.Source == "Filo medio" && m.Delta == 1 && m.Condition == "en cuerpo a cuerpo");
+        Assert.Contains(sheet["c"].Conditional, m => m.Source == "Maza pesada" && m.Delta == -1);
+        Assert.Contains(sheet["f"].Conditional, m => m.Source == "Maza pesada" && m.Delta == 4);
+    }
+
+    [Fact]
+    public void Ranged_weapons_that_fight_as_a_mace_show_its_strength()
+    {
+        var member = new Miniature { Name = "Prueba", Role = "Prueba", Gear = [new Equipment { Name = "Arco" }] };
+
+        var strength = Assert.Single(_modifiers.For(member, null)["f"].Conditional);
+        Assert.Equal(1, strength.Delta);
+        Assert.Equal("Arco (como maza ligera)", strength.Source);
+    }
+
+    [Fact]
+    public void Thrown_weapons_change_strength_by_range()
+    {
+        var thrown = Book.Weapons.First(w => w.Kind == WeaponKind.Ranged && w.Strength == "F+1/F/F-1");
+        var member = new Miniature { Name = "Prueba", Role = "Prueba", Gear = [new Equipment { Name = thrown.Name }] };
+
+        var strength = _modifiers.For(member, thrown.FactionId)["f"].Conditional;
+        Assert.Contains(strength, m => m.Delta == 1 && m.Condition!.EndsWith("a distancia corta", StringComparison.Ordinal));
+        Assert.Contains(strength, m => m.Delta == -1 && m.Condition!.EndsWith("a distancia larga", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Troop_rules_with_a_situation_are_conditional()
     {
         var chispa = Troop("sangre-negra", "Chispa");
