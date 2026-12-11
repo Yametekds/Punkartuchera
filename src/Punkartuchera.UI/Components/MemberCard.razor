@@ -33,12 +33,22 @@
                 var change = StatChanges?.GetValueOrDefault(stat.Key) ?? 0;
                 var gear = _modifiers?.GetValueOrDefault(stat.Key);
                 var mark = change + (gear?.Delta ?? 0);
-                <div class="statbox @(change != 0 ? "statbox--changed" : null)" title="@StatTitle(stat, change, gear)">
+                var conditional = gear?.Conditional ?? [];
+                <div class="statbox @(change != 0 ? "statbox--changed" : null) @(_openStat == stat.Key ? "statbox--open" : null)" title="@StatTitle(stat, change, gear)">
                     <dt>@stat.Abbreviation</dt>
-                    <dd>@Math.Max(0, Member.GetStat(stat.Key, stat.Default) + change + (gear?.Pending ?? 0))</dd>
+                    <dd>@StatValue(stat, change, gear)</dd>
                     @if (mark != 0)
                     {
                         <span class="statbox__mod statbox__mod--@(mark > 0 ? "up" : "down")" aria-hidden="true">@Signed(mark)</span>
+                    }
+                    @if (conditional.Count > 0)
+                    {
+                        <span class="statbox__mod statbox__mod--cond" aria-hidden="true">@ConditionalMark(conditional)</span>
+                    }
+                    @if (mark != 0 || conditional.Count > 0)
+                    {
+                        <button type="button" class="statbox__tap" aria-expanded="@(_openStat == stat.Key ? "true" : "false")"
+                                aria-label="De dónde salen los modificadores de @stat.Name" @onclick="() => ToggleStat(stat.Key)"></button>
                     }
                 </div>
             }
@@ -54,9 +64,49 @@
                 </div>
             }
         </dl>
+        @if (_openStat is { } openKey && Rules.Stats.FirstOrDefault(st => st.Key == openKey) is { } open)
+        {
+            var openChange = StatChanges?.GetValueOrDefault(open.Key) ?? 0;
+            var openGear = _modifiers?.GetValueOrDefault(open.Key);
+            <button type="button" class="statpop__shade" aria-label="Cerrar" @onclick="() => _openStat = null"></button>
+            <div class="statpop" role="dialog" aria-label="Modificadores de @open.Name">
+                <p class="statpop__title">@open.Name @Member.GetStat(open.Key, open.Default) → @StatValue(open, openChange, openGear)</p>
+                <ul class="statpop__list">
+                    @foreach (var fixedMod in openGear?.Fixed ?? [])
+                    {
+                        <li><span class="modchip modchip--@(fixedMod.Delta > 0 ? "up" : "down")">@Signed(fixedMod.Delta)</span><span>@fixedMod.Source<small>Siempre.</small></span></li>
+                    }
+                    @if (openChange != 0)
+                    {
+                        <li><span class="modchip modchip--@(openChange > 0 ? "up" : "down")">@Signed(openChange)</span><span>Apuntado en esta partida</span></li>
+                    }
+                    @foreach (var cond in openGear?.Conditional ?? [])
+                    {
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition)</small></span></li>
+                    }
+                </ul>
+            </div>
+        }
     </header>
 
     <div class="datacard__body">
+        @if (_situational.Count > 0 || _rival.Count > 0)
+        {
+            <div class="datacard__situ">
+                <span class="datacard__label">Según situación</span>
+                <ul>
+                    @foreach (var cond in _situational)
+                    {
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta) @StatAbbreviation(cond.StatKey)*</span><span>@cond.Source: @cond.Condition</span></li>
+                    }
+                    @foreach (var effect in _rival)
+                    {
+                        <li><span class="modchip modchip--rival">Al rival</span><span>@effect.Text (@effect.Source)</span></li>
+                    }
+                </ul>
+            </div>
+        }
+
         @if (_armor.Situational.Count > 0)
         {
             <p class="datacard__armor">
@@ -225,6 +275,22 @@
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : $"−{-value}";
 
+    private int StatValue(StatDefinition stat, int change, StatAdjustment? gear) =>
+        Math.Max(0, Member.GetStat(stat.Key, stat.Default) + change + (gear?.Pending ?? 0));
+
+    /// <summary>"+2*" si todos los condicionales dan lo mismo; "*" si no.</summary>
+    private static string ConditionalMark(IReadOnlyList<StatModifier> conditional) =>
+        conditional.Select(m => m.Delta).Distinct().Count() == 1 ? $"{Signed(conditional[0].Delta)}*" : "*";
+
+    private static string Sentence(string? text) =>
+        string.IsNullOrEmpty(text) ? string.Empty : $"{char.ToUpperInvariant(text[0])}{text[1..]}.";
+
+    private string StatAbbreviation(string key) => Rules.Stats.FirstOrDefault(s => s.Key == key)?.Abbreviation ?? key.ToUpperInvariant();
+
+    private string? _openStat;
+
+    private void ToggleStat(string key) => _openStat = _openStat == key ? null : key;
+
     /// <summary>"Agilidad: −1 por Pura chapa (Armatoste)".</summary>
     private static string StatTitle(StatDefinition stat, int change, StatAdjustment? gear)
     {
@@ -237,6 +303,11 @@
         if (change != 0)
         {
             parts.Add($"{Signed(change)} en esta partida");
+        }
+
+        foreach (var cond in gear?.Conditional ?? [])
+        {
+            parts.Add($"{Signed(cond.Delta)} {cond.Condition} ({cond.Source})");
         }
 
         return parts.Count == 0 ? stat.Name : $"{stat.Name}: {string.Join("; ", parts)}";
@@ -252,6 +323,8 @@
     private IReadOnlyList<MeleeFallback> _melee = [];
     private IReadOnlyDictionary<string, StatAdjustment>? _modifiers;
     private ArmorRating _armor = ArmorRating.None;
+    private IReadOnlyList<StatModifier> _situational = [];
+    private IReadOnlyList<RivalEffect> _rival = [];
 
     protected override void OnParametersSet()
     {
@@ -259,6 +332,8 @@
         _melee = CloseCombat.For(Member, FactionId);
         _modifiers = Modifiers ?? LoadoutModifiers.For(Member, FactionId, SubfactionId);
         _armor = MemberArmor.For(Member, FactionId, SubfactionId);
+        _situational = Rules.Stats.SelectMany(st => _modifiers.GetValueOrDefault(st.Key)?.Conditional ?? []).ToList();
+        _rival = LoadoutModifiers.Rival(Member, FactionId, SubfactionId);
     }
 
     /// <summary>"Blindaje 5 por Pura chapa".</summary>

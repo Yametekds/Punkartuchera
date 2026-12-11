@@ -235,6 +235,37 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, .6); pointer-events: none;
 }
 .statbox__mod--up { background: var(--punk-toxic); color: var(--punk-ink); }
+/* Condicional: solo en una situación, no cambia el número. Abajo, para no tapar la marca fija. */
+.statbox__mod--cond { top: auto; bottom: -9px; background: var(--punk-ochre); color: var(--punk-ink); border-style: dashed; }
+.statbox__tap { position: absolute; inset: 0; z-index: 2; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.statbox__tap:focus-visible { outline: 2px solid var(--punk-accent); outline-offset: 2px; }
+.statbox--open { outline: 2px solid var(--punk-accent); outline-offset: 1px; }
+
+/* Bocadillo al tocar un Atributo con modificadores: de dónde sale cada uno y cuándo cuenta. */
+.datacard:has(.statpop) { z-index: 3; }
+.statpop__shade { position: fixed; inset: 0; z-index: 4; padding: 0; background: transparent; border: 0; cursor: default; }
+.statpop {
+    position: absolute; z-index: 5; top: calc(100% - 6px); left: 10px; right: 10px;
+    padding: 10px 12px; color: var(--punk-text); background: var(--punk-black);
+    border: 2px solid var(--punk-black); box-shadow: 0 6px 18px rgba(0, 0, 0, .6);
+    font-size: .88rem; line-height: 1.35;
+}
+.statpop__title { margin: 0 0 6px; font-family: var(--punk-font-display); letter-spacing: .04em; color: var(--punk-accent); }
+.statpop__list, .datacard__situ ul { margin: 0; padding: 0; list-style: none; }
+.statpop__list li, .datacard__situ li { display: flex; gap: 8px; align-items: baseline; margin: 4px 0; }
+.statpop__list small { display: block; opacity: .75; }
+.datacard__situ { margin: 0 0 10px; font-size: .9rem; line-height: 1.35; }
+
+/* Fichas de color de cada modificador: verde suma, rojo resta, ocre discontinuo condicional. */
+.modchip {
+    flex: none; padding: 1px 5px; white-space: nowrap;
+    font: 700 .72rem/1.15 var(--punk-font-body);
+    border: 1px solid var(--punk-black); border-radius: var(--punk-radius);
+}
+.modchip--up { background: var(--punk-toxic); color: var(--punk-ink); }
+.modchip--down { background: var(--punk-blood); color: var(--punk-text); }
+.modchip--cond { background: var(--punk-ochre); color: var(--punk-ink); border-style: dashed; }
+.modchip--rival { background: transparent; color: inherit; border-style: dashed; }
 .stat--changed { color: var(--punk-blood); font-weight: 700; }
 .aid__readonly strong { font-family: var(--punk-font-display); }
 

@@ -396,7 +396,8 @@
         IReadOnlyList<UnitRule> Rules,
         IReadOnlyList<MeleeFallback> Melee,
         IReadOnlyDictionary<string, StatAdjustment> Modifiers,
-        ArmorRating Armor);
+        ArmorRating Armor,
+        IReadOnlyList<RivalEffect> Rival);
 
     /// <summary>Facciones con emblema en img/facciones (sacados de los PDF oficiales de cada facción).</summary>
     private static readonly HashSet<string> FactionLogos =
@@ -418,8 +419,12 @@
     private List<string> ProfileNotes(MemberSheet sheet)
     {
         var notes = sheet.Modifiers
+            .Where(m => m.Value.Delta != 0)
             .Select(m => $"{StatName(m.Key)} {Signed(m.Value.Delta)} por {string.Join(", ", m.Value.Sources)}")
             .ToList();
+        notes.AddRange(Rules.Stats.SelectMany(s => sheet.Modifiers.GetValueOrDefault(s.Key)?.Conditional ?? [])
+            .Select(c => $"{StatName(c.StatKey)} {Signed(c.Delta)} por {c.Source}, {c.Condition}"));
+        notes.AddRange(sheet.Rival.Select(r => $"Al rival por {r.Source}: {r.Text}"));
         if (sheet.Armor.Sources.Count > 0)
         {
             notes.Add($"Blindaje {sheet.Armor.Value} por {string.Join(", ", sheet.Armor.Sources)}");
@@ -444,7 +449,8 @@
                     UnitRules.For(member, _band.FactionId, _band.SubfactionId),
                     CloseCombat.For(member, _band.FactionId),
                     LoadoutModifiers.For(member, _band.FactionId, _band.SubfactionId),
-                    MemberArmor.For(member, _band.FactionId, _band.SubfactionId)));
+                    MemberArmor.For(member, _band.FactionId, _band.SubfactionId),
+                    LoadoutModifiers.Rival(member, _band.FactionId, _band.SubfactionId)));
             }
 
             _sheets = sheets;
