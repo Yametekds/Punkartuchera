@@ -17,9 +17,12 @@
 </header>
 
 <p class="mission-lead">
-    Los @MissionCatalog.All.Count escenarios oficiales (los del PDF de Escenarios y los sueltos de la web), mascados para que no te líes.
+    Los @OfficialCount escenarios oficiales (los del PDF de Escenarios y los sueltos de la web), mascados para que no te líes.
     Todos duran 6 Turnos, se despliega como siempre y se lleva la gloria el que más puntos rasque. La letra pequeña, en su página del PDF.
+    Detrás van @CommunityCount de la Punkomunidad, hechos por jugadores y con sus propias movidas: esos, mejor leerlos enteros antes de jugar.
 </p>
+
+<MissionPoolSelect @bind-Value="_pool" Class="mission-pool--page" />
 
 @if (_error is not null)
 {
@@ -75,7 +78,11 @@ else
 }
 
 @code {
+    private static readonly int OfficialCount = MissionCatalog.All.Count(m => !m.IsCommunity);
+    private static readonly int CommunityCount = MissionCatalog.All.Count(m => m.IsCommunity);
+
     private string? _random;
+    private MissionPool _pool = MissionPool.Official;
     private string _query = string.Empty;
     private string? _error;
     private bool _busy;
@@ -119,7 +126,7 @@ else
 
     private static int Number(Mission mission) => Numbers[mission.Id];
 
-    private void PickRandom() => _random = MissionCatalog.Random(Random.Shared, _random).Id;
+    private void PickRandom() => _random = MissionCatalog.Random(Random.Shared, _random, _pool).Id;
 
     private async Task Anchor(string id)
     {

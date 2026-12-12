@@ -19,7 +19,7 @@ public class MissionCatalogTests
         });
         Assert.All(MissionCatalog.All, m =>
         {
-            Assert.InRange(m.Page, 1, 23);
+            Assert.InRange(m.Page, 1, 65);
             Assert.False(string.IsNullOrWhiteSpace(m.Summary));
             Assert.False(string.IsNullOrWhiteSpace(m.Scoring));
             Assert.Matches("^[a-z0-9-]+$", m.Id);
@@ -102,9 +102,67 @@ public class MissionCatalogTests
         Assert.All(MissionCatalog.All.Where(m => m.HasArt), m =>
         {
             Assert.True(File.Exists(Path.Combine(folder, $"{m.Id}.webp")), m.Id);
-            Assert.True(File.Exists(Path.Combine(folder, $"{m.Id}-mapa.webp")), m.Id);
+            Assert.Equal(m.ShowsMap, File.Exists(Path.Combine(folder, $"{m.Id}-mapa.webp")));
         });
         Assert.All(MissionCatalog.All.Select(m => m.Source).OfType<MissionSource>().Distinct(), s =>
             Assert.True(File.Exists(Path.Combine(folder, $"pegatina-{s.Id}.webp")), s.Id));
+    }
+
+    [Fact]
+    public void Community_scenarios_go_last_with_their_page_author_and_source()
+    {
+        var community = MissionCatalog.All.Where(m => m.IsCommunity).ToList();
+
+        Assert.NotEmpty(community);
+        Assert.Equal(community, MissionCatalog.All.TakeLast(community.Count));
+        Assert.Equal(community.OrderBy(m => m.Page).Select(m => m.Id), community.Select(m => m.Id));
+        Assert.All(community, m =>
+        {
+            Assert.Same(MissionCatalog.Punkomunidad, m.Source);
+            Assert.InRange(m.Page, 6, 65);
+            Assert.False(string.IsNullOrWhiteSpace(m.Author), m.Id);
+            Assert.True(m.HasArt);
+        });
+        Assert.All(MissionCatalog.All.Where(m => !m.IsCommunity), m => Assert.Null(m.Author));
+
+        var furgon = MissionCatalog.Find("asalto-al-furgon-del-colacao")!;
+        Assert.Equal(9, furgon.Page);
+        Assert.Equal("Alex Rata, Flautaman, Álvaro Unami y Miguelo", furgon.Author);
+        Assert.True(furgon.ShowsMap);
+        Assert.False(MissionCatalog.Find("cazafantasmones")!.ShowsMap);
+        Assert.Equal(4, MissionCatalog.Find("barritas-energeticas")!.ContaminatedZones);
+    }
+
+    [Fact]
+    public void Punkomunidad_is_a_community_source_without_web_pdf()
+    {
+        var marrano = MissionCatalog.Find("a-la-caza-del-marrano-mecanico")!;
+
+        Assert.True(MissionCatalog.Punkomunidad.Community);
+        Assert.False(MissionCatalog.Punkachopo2026.Community);
+        Assert.Null(MissionCatalog.PdfLink(marrano));
+        Assert.Equal("Punkomunidad 2025", MissionCatalog.PdfLabel(marrano));
+    }
+
+    [Theory]
+    [InlineData(MissionPool.Official, false)]
+    [InlineData(MissionPool.Community, true)]
+    public void Random_only_draws_from_the_chosen_pool(MissionPool pool, bool community)
+    {
+        var random = new Random(3);
+        for (var i = 0; i < 300; i++)
+        {
+            Assert.Equal(community, MissionCatalog.Random(random, pool: pool).IsCommunity);
+        }
+    }
+
+    [Fact]
+    public void Random_from_every_mission_reaches_both_kinds()
+    {
+        var random = new Random(5);
+        var drawn = Enumerable.Range(0, 400).Select(_ => MissionCatalog.Random(random, pool: MissionPool.All)).ToList();
+
+        Assert.Contains(drawn, m => m.IsCommunity);
+        Assert.Contains(drawn, m => !m.IsCommunity);
     }
 }

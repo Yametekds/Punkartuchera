@@ -17,6 +17,19 @@ public sealed class DeviceFlags(IJSRuntime js) : JsModule(js, "punkPrefs.js")
         await module.InvokeVoidAsync("setFlag", name);
     }
 
+    /// <summary>Texto guardado con <see cref="SetValueAsync"/>, o null si no hay ninguno.</summary>
+    public async Task<string?> GetValueAsync(string name)
+    {
+        var module = await Module;
+        return await module.InvokeAsync<string?>("getValue", name);
+    }
+
+    public async Task SetValueAsync(string name, string value)
+    {
+        var module = await Module;
+        await module.InvokeVoidAsync("setValue", name, value);
+    }
+
     /// <summary>Fecha guardada con <see cref="SetDateAsync"/>, o null si no hay ninguna.</summary>
     public async Task<DateTimeOffset?> GetDateAsync(string name)
     {

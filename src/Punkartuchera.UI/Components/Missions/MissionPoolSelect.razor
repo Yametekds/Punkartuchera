@@ -1,0 +1,53 @@
+@* De qué misiones tira el azar: oficiales, de la comunidad o todas. El navegador recuerda la elección. *@
+@inject DeviceFlags Flags
+
+<div class="mission-pool @Class" role="group" aria-label="La misión al azar sale de">
+    <span class="mission-pool__label" aria-hidden="true">Al azar entre</span>
+    @foreach (var (pool, label) in Options)
+    {
+        <button type="button" class="chip mission-pool__option" aria-pressed="@(Value == pool ? "true" : "false")"
+                disabled="@Disabled" @onclick="() => Choose(pool)">@label</button>
+    }
+</div>
+
+@code {
+    /// <summary>Nombre con el que se guarda la elección en el navegador.</summary>
+    public const string FlagName = "misiones-azar";
+
+    private static readonly (MissionPool Pool, string Label)[] Options =
+    [
+        (MissionPool.Official, "Oficiales"),
+        (MissionPool.Community, "Comunidad"),
+        (MissionPool.All, "Todas"),
+    ];
+
+    [Parameter] public MissionPool Value { get; set; } = MissionPool.Official;
+
+    [Parameter] public EventCallback<MissionPool> ValueChanged { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        if (Enum.TryParse<MissionPool>(await Flags.GetValueAsync(FlagName), out var saved) && saved != Value)
+        {
+            Value = saved;
+            await ValueChanged.InvokeAsync(saved);
+            StateHasChanged();
+        }
+    }
+
+    private async Task Choose(MissionPool pool)
+    {
+        Value = pool;
+        await ValueChanged.InvokeAsync(pool);
+        await Flags.SetValueAsync(FlagName, pool.ToString());
+    }
+}

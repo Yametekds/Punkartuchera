@@ -43,4 +43,13 @@ public class MissionSearchTests
     [Fact]
     public void Finds_real_missions_of_the_catalog() =>
         Assert.Contains(MissionSearch.Filter(MissionCatalog.All, "agua pura"), m => m.Id == "agua-pura");
+
+    [Fact]
+    public void Finds_community_scenarios_by_author()
+    {
+        var found = MissionSearch.Filter(MissionCatalog.All, "delkampo");
+
+        Assert.Contains(found, m => m.Id == "cazafantasmones");
+        Assert.All(found, m => Assert.Equal("delKampo", m.Author));
+    }
 }
