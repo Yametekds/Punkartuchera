@@ -131,6 +131,9 @@ public class MissionCatalogTests
         Assert.True(furgon.ShowsMap);
         Assert.False(MissionCatalog.Find("cazafantasmones")!.ShowsMap);
         Assert.Equal(4, MissionCatalog.Find("barritas-energeticas")!.ContaminatedZones);
+        Assert.Equal(0, MissionCatalog.Find("el-libro-de-las-pesadillas")!.ContaminatedZones);
+        Assert.Equal(32, MissionCatalog.Find("huelete-las-manos")!.Page);
+        Assert.True(MissionCatalog.Find("la-cabana-del-tio-pum")!.ShowsMap);
     }
 
     [Fact]

@@ -35,6 +35,7 @@
         @(Mission.ContaminatedZones switch
         {
             null => "Zonas tóxicas: las que ponga la organización",
+            0 => "Sin zonas contaminadas",
             1 => "1 zona contaminada",
             var zones => $"{zones} zonas contaminadas",
         })
