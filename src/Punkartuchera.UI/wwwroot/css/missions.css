@@ -43,6 +43,11 @@
     font-size: .78rem; color: var(--punk-ink-muted);
 }
 .mission-card__meta a { color: inherit; }
+.mission-card__campaign {
+    margin: 0; width: fit-content;
+    font-family: var(--punk-font-heading); text-transform: uppercase; letter-spacing: 1px;
+    font-size: .78rem; color: var(--punk-rust);
+}
 .mission-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 /* El nombre lleva a la página de la misión sin parecer un enlace */
 .mission-card__title a { color: inherit; text-decoration: none; }

@@ -17,6 +17,10 @@
     {
         <h3 class="mission-card__title"><a href="@($"misiones/{Mission.Id}")">@Mission.Name</a></h3>
     }
+    @if (MissionCatalog.CampaignLabel(Mission) is { } campaign)
+    {
+        <p class="mission-card__campaign">@campaign</p>
+    }
     <p class="mission-card__summary">@Mission.Summary</p>
     <p class="mission-card__scoring"><strong>Puntos:</strong> @Mission.Scoring</p>
     @if (Mission.ShowsMap)

@@ -48,6 +48,7 @@ public class MissionsPageTests : UiTestContext
         Assert.Empty(ghosts.QuerySelectorAll(".mission-card__map"));
         Assert.NotEmpty(page.Find("#mision-barrio-sesico").QuerySelectorAll(".mission-card__map"));
         Assert.Contains("Sin zonas contaminadas", page.Find("#mision-la-fosa").TextContent, StringComparison.Ordinal);
+        Assert.Equal("Minicampaña El día de todos tus muertos · 3 de 3", page.Find("#mision-la-rave-de-todos-tus-muertos .mission-card__campaign").TextContent);
     }
 
     [Fact]

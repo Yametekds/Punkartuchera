@@ -14,6 +14,10 @@
             }
             <span class="datacard__label">Misión</span>
             <strong class="mission-picker__name">@chosen.Name</strong>
+            @if (MissionCatalog.CampaignLabel(chosen) is { } campaign)
+            {
+                <span class="mission-card__campaign">@campaign</span>
+            }
             <span class="mission-picker__summary">@chosen.Summary</span>
             <span class="mission-picker__scoring"><strong>Puntos:</strong> @chosen.Scoring</span>
             @if (chosen.Author is { } author)

@@ -135,7 +135,7 @@ public class MissionCatalogTests
         Assert.Equal(32, MissionCatalog.Find("huelete-las-manos")!.Page);
         Assert.True(MissionCatalog.Find("la-cabana-del-tio-pum")!.ShowsMap);
         Assert.Equal(56, MissionCatalog.Find("ya-tocaba-bano")!.Page);
-        Assert.Equal(46, community.Count);
+        Assert.Equal(52, community.Count);
     }
 
     [Fact]
@@ -169,5 +169,18 @@ public class MissionCatalogTests
 
         Assert.Contains(drawn, m => m.IsCommunity);
         Assert.Contains(drawn, m => !m.IsCommunity);
+    }
+
+    [Fact]
+    public void Minicampaign_scenarios_say_their_campaign_and_step()
+    {
+        var summer = MissionCatalog.All.Where(m => m.Campaign == MissionCatalog.SummerCampaign).ToList();
+        var dead = MissionCatalog.All.Where(m => m.Campaign == MissionCatalog.DeadCampaign).ToList();
+
+        Assert.Equal(["birra-helada", "el-camion-de-los-polos-de-uranio", "guirismog-y-la-piscina-radiactiva"], summer.Select(m => m.Id));
+        Assert.Equal([1, 2, 3], dead.Select(m => m.CampaignStep!.Value));
+        Assert.Equal("Minicampaña veraniega del Páramo · 2 de 3", MissionCatalog.CampaignLabel(summer[1]));
+        Assert.Null(MissionCatalog.CampaignLabel(MissionCatalog.Find("la-fosa")!));
+        Assert.All(MissionCatalog.All.Where(m => m.Campaign is not null), m => Assert.True(m.IsCommunity));
     }
 }
