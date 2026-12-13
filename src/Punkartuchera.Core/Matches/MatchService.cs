@@ -453,6 +453,19 @@ public sealed class MatchService(
             match.Notes = string.IsNullOrEmpty(notes) ? null : notes[..Math.Min(notes.Length, ActiveMatch.MaxNotes)];
         }, cancellationToken);
 
+    public Task SetCreatureWoundsAsync(string key, int wounds, CancellationToken cancellationToken = default) =>
+        ChangeLocalAsync(match =>
+        {
+            if (wounds <= 0)
+            {
+                match.CreatureWounds.Remove(key);
+            }
+            else
+            {
+                match.CreatureWounds[key] = Math.Min(wounds, ActiveMatch.MaxCount);
+            }
+        }, cancellationToken);
+
     public async Task<string> AddPhotoAsync(byte[] jpeg, CancellationToken cancellationToken = default)
     {
         if (Current is not { } current)

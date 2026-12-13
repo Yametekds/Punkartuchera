@@ -23,6 +23,14 @@
     }
     <p class="mission-card__summary">@Mission.Summary</p>
     <p class="mission-card__scoring"><strong>Puntos:</strong> @Mission.Scoring</p>
+    @if (MissionDetails.ScoresPotObjective(Mission))
+    {
+        <p class="mission-card__pot">Y 2 por el objetivo de torneo (POT): mira las <a href="torneo/reglas">reglas del torneo</a>.</p>
+    }
+    @if (MissionDetails.CreaturesOf(Mission) is { Count: > 0 } creatures)
+    {
+        <p class="mission-card__creatures"><strong>Bichos:</strong> @string.Join(", ", creatures.Select(c => c.Count > 1 ? $"{c.Name} ×{c.Count}" : c.Name)). Sus fichas salen en la partida.</p>
+    }
     @if (Mission.ShowsMap)
     {
         <details class="mission-card__map" open="@Standalone">
@@ -51,6 +59,10 @@
         else
         {
             <span>@MissionCatalog.PdfLabel(Mission), p. @Mission.Page</span>
+        }
+        @if (MissionDetails.VersionOf(Mission) is { } version)
+        {
+            <text> · </text><span class="mission-card__version">v@(version)</span>
         }
     </p>
     @if (ChildContent is not null)
