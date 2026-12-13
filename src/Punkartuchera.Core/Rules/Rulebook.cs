@@ -95,6 +95,24 @@ public sealed class Rulebook
     }
 
     /// <summary>
+    /// Facciones y subfacciones que pueden usar un arma propia de facción: la dueña y las que la toman
+    /// prestada. Una subfacción solo sale si su facción madre no está ya en la lista.
+    /// </summary>
+    public IReadOnlyList<FactionRules> WeaponUsers(Weapon weapon)
+    {
+        if (FindFaction(weapon.FactionId) is not { } owner)
+        {
+            return [];
+        }
+
+        var users = new List<FactionRules> { owner };
+        users.AddRange(Factions.Where(f => f != owner && f.SharedWeapons.Contains(weapon.Name)));
+        users.AddRange(Factions.SelectMany(f => f.Subfactions)
+            .Where(s => s.SharedWeapons.Contains(weapon.Name) && !users.Any(u => u.Id == s.ParentId)));
+        return users;
+    }
+
+    /// <summary>
     /// Armas de una facción o subfacción: las genéricas, las de la facción madre sin las
     /// exclusivas de otras subfacciones, y las prestadas de otras facciones.
     /// </summary>

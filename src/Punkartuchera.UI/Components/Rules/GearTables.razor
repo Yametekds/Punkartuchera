@@ -14,12 +14,12 @@
                     @foreach (var weapon in Melee)
                     {
                         <tr id="@weapon.Slug" class="rules-anchor">
-                            <th scope="row">@weapon.Name @FactionStamp(weapon.FactionId)</th>
+                            <th scope="row">@weapon.Name @WeaponStamps(weapon)</th>
                             <td data-label="Ptos">@Cost(weapon.Cost)</td>
                             <td data-label="C">@weapon.Combat</td>
                             <td data-label="F">@weapon.Strength</td>
                             <td data-label="Pen">@weapon.Penetration</td>
-                            <td data-label="Reglas"><SpecialRuleTags Names="weapon.Rules" />@Notes(weapon.Notes)</td>
+                            <td data-label="Reglas"><SpecialRuleTags Names="weapon.Rules" />@Notes(weapon.Notes)<SourceRef Source="@weapon.Source" Page="weapon.Page" /></td>
                         </tr>
                     }
                 </tbody>
@@ -41,12 +41,12 @@
                     @foreach (var weapon in Ranged)
                     {
                         <tr id="@weapon.Slug" class="rules-anchor">
-                            <th scope="row">@weapon.Name @FactionStamp(weapon.FactionId)</th>
+                            <th scope="row">@weapon.Name @WeaponStamps(weapon)</th>
                             <td data-label="Ptos">@Cost(weapon.Cost)</td>
                             <td data-label="Alcance">@weapon.Range</td>
                             <td data-label="F">@weapon.Strength</td>
                             <td data-label="Pen">@weapon.Penetration</td>
-                            <td data-label="Reglas"><SpecialRuleTags Names="weapon.Rules" />@Notes(weapon.Notes)</td>
+                            <td data-label="Reglas"><SpecialRuleTags Names="weapon.Rules" />@Notes(weapon.Notes)<SourceRef Source="@weapon.Source" Page="weapon.Page" /></td>
                         </tr>
                     }
                 </tbody>
@@ -71,7 +71,7 @@
                             <th scope="row">@armor.Name @FactionStamp(armor.FactionId)</th>
                             <td data-label="Ptos">@Cost(armor.Cost)</td>
                             <td data-label="Valor">@armor.Armor</td>
-                            <td data-label="Reglas"><SpecialRuleTags Names="armor.Rules" />@Notes(armor.Notes)</td>
+                            <td data-label="Reglas"><SpecialRuleTags Names="armor.Rules" />@Notes(armor.Notes)<SourceRef Source="@armor.Source" Page="armor.Page" /></td>
                         </tr>
                     }
                 </tbody>
@@ -121,6 +121,16 @@
 
     private RenderFragment? FactionStamp(string? factionId) => !ShowFaction || factionId is null ? null :
         @<a class="rules-owner" href="@($"reglas/faccion/{factionId}")">@(Book.FindFaction(factionId)?.Name)</a>;
+
+    private RenderFragment? WeaponStamps(Weapon weapon) => !ShowFaction ? null :
+        @<span class="rules-owners">@foreach (var user in Book.WeaponUsers(weapon))
+        {
+            <a class="rules-owner" href="@OwnerHref(user)">@OwnerName(user)</a>
+        }</span>;
+
+    private string OwnerHref(FactionRules user) => user.ParentId is null ? $"reglas/faccion/{user.Id}" : $"reglas/faccion/{user.ParentId}/subfaccion/{user.Id}";
+
+    private string OwnerName(FactionRules user) => user.ParentId is null ? user.Name : $"{user.Name} ({Book.FindFaction(user.ParentId)?.Name})";
 
     private static RenderFragment? Notes(string? notes) => string.IsNullOrWhiteSpace(notes) ? null :
         @<RuleProse Text="@notes" Class="rules-note" Inline="true" Explain="false" />;

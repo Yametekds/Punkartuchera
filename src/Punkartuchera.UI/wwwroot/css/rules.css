@@ -138,6 +138,7 @@
         content: attr(data-label); display: block;
         font-family: var(--punk-font-display); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--punk-ink-muted);
     }
+    .rules-gear tbody td:nth-child(n) { white-space: normal; overflow-wrap: break-word; }
     .rules-gear tbody td[data-label="Reglas"] { grid-column: 1 / -1; margin-top: 4px; }
     .rules-gear tbody td[data-label="Reglas"]:empty, .rules-gear tbody td[data-label="Reglas"]:not(:has(*)) { display: none; }
 }
@@ -147,6 +148,10 @@
     font-family: var(--punk-font-heading); font-size: .72rem; letter-spacing: 1px; text-transform: uppercase;
     color: var(--punk-rust); text-decoration: none; white-space: normal;
 }
+
+.rules-owners { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 2px; }
+.rules-owners .rules-owner { margin-top: 0; }
+.rules-gear .source-ref { display: block; margin-top: 4px; }
 
 /* ---------- Facción ---------- */
 
