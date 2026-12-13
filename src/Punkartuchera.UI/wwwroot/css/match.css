@@ -542,7 +542,30 @@
     .match-sides .match-side > .section-title { display: none; }
 }
 @media (min-width: 900px) {
-    .match-tabs { display: none; }
+    .match-tabs:not(.match-tabs--creatures) { display: none; }
+    /* Con bichos en la misión van tres pestañas también en escritorio: una sola columna. */
+    .match-sides--creatures { grid-template-columns: 1fr; }
+    .match-sides--creatures .match-side > .section-title { display: none; }
+}
+.match-sides:not([data-tab="creatures"]) > .match-side--creatures { display: none; }
+.match-sides--creatures[data-tab="own"] > .match-side--rival,
+.match-sides--creatures[data-tab="rival"] > .match-side--own,
+.match-sides--creatures[data-tab="creatures"] > .match-side--own,
+.match-sides--creatures[data-tab="creatures"] > .match-side--rival { display: none; }
+
+/* Bichos de la misión */
+.creature-list { display: grid; gap: 14px; }
+@media (min-width: 900px) {
+    .creature-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); }
+}
+.creature-card__weapon, .creature-card__rules, .creature-card__note { margin: 0 0 8px; font-size: .95rem; line-height: 1.5; }
+.creature-card__note { font-style: italic; color: var(--punk-ink-muted); }
+.creature-card__copies { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.creature-card__copies li { display: flex; align-items: center; gap: 8px; }
+.creature-card__copies li.is-down { opacity: .7; }
+.creature-card__down {
+    font-family: var(--punk-font-display); text-transform: uppercase; letter-spacing: .08em;
+    font-size: .75rem; color: var(--punk-blood);
 }
 @media (max-width: 899px) {
     .match-side__pending { display: none; }

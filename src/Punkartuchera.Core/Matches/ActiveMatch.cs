@@ -89,6 +89,9 @@ public sealed class ActiveMatch
     /// <summary>Fotos de la mesa para recordar dónde estaba cada miniatura. Solo en este dispositivo.</summary>
     public List<MatchPhoto> Photos { get; set; } = [];
 
+    /// <summary>Heridas de los bichos de la misión, por clave de <see cref="Missions.MissionCreature.WoundKey"/>. Solo en este dispositivo.</summary>
+    public Dictionary<string, int> CreatureWounds { get; set; } = [];
+
     /// <summary>Notas libres de la partida. Solo en este dispositivo.</summary>
     public string? Notes { get; set; }
 

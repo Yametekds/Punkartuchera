@@ -90,6 +90,9 @@ public interface IMatchService
 
     Task SetNotesAsync(string? notes, CancellationToken cancellationToken = default);
 
+    /// <summary>Apunta las heridas de un bicho de la misión (0 las borra). Solo en este dispositivo.</summary>
+    Task SetCreatureWoundsAsync(string key, int wounds, CancellationToken cancellationToken = default);
+
     /// <summary>Guarda una foto de la mesa (JPEG ya reducido) y devuelve su clave en el almacén de fotos.</summary>
     Task<string> AddPhotoAsync(byte[] jpeg, CancellationToken cancellationToken = default);
 
