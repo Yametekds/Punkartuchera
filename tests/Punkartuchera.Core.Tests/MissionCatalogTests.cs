@@ -134,6 +134,8 @@ public class MissionCatalogTests
         Assert.Equal(0, MissionCatalog.Find("el-libro-de-las-pesadillas")!.ContaminatedZones);
         Assert.Equal(32, MissionCatalog.Find("huelete-las-manos")!.Page);
         Assert.True(MissionCatalog.Find("la-cabana-del-tio-pum")!.ShowsMap);
+        Assert.Equal(56, MissionCatalog.Find("ya-tocaba-bano")!.Page);
+        Assert.Equal(46, community.Count);
     }
 
     [Fact]
