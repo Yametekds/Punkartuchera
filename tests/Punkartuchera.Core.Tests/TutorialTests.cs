@@ -13,7 +13,7 @@ public class TutorialTests
     [Fact]
     public void Has_the_five_guides_with_unique_ids()
     {
-        Assert.Equal(["app", "jugar", "banda", "terreno", "misiones-torneos"], TutorialCatalog.All.Select(t => t.Id));
+        Assert.Equal(["app", "jugar", "banda", "terreno", "misiones-torneos", "misiones-con-normas"], TutorialCatalog.All.Select(t => t.Id));
         Assert.All(TutorialCatalog.All, t => Assert.NotEmpty(t.Steps));
     }
 

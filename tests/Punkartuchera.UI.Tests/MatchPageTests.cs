@@ -107,4 +107,29 @@ public class MatchPageTests : UiTestContext
         page.Find("#match-creatures .stepper button").Click();
         page.WaitForAssertion(() => Assert.Equal(1, matches.Current!.CreatureWounds.Values.Sum()));
     }
+
+    [Fact]
+    public async Task A_mission_with_rules_is_checked_against_the_chosen_band()
+    {
+        var band = await CreateBandAsync("Los Míos", "pandilleros-1");
+        Get<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("partida?mision=mata-mutila-quema");
+        var page = Render<MatchPage>();
+
+        page.WaitForAssertion(() => page.Find(".mission-condition"));
+        var notice = page.Find(".mission-condition").TextContent;
+        Assert.Contains("400 puntos", notice, StringComparison.Ordinal);
+        Assert.Contains($"Tu banda vale {band.Cost} puntos", notice, StringComparison.Ordinal);
+        Assert.Equal("tutoriales/misiones-con-normas", page.Find(".mission-condition__help").GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task A_mission_without_rules_shows_no_notice()
+    {
+        await CreateBandAsync("Los Míos", "pandilleros-1");
+        Get<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("partida?mision=semillas-espaciales");
+        var page = Render<MatchPage>();
+
+        page.WaitForAssertion(() => page.Find("button.btn--primary"));
+        Assert.Empty(page.FindAll(".mission-condition"));
+    }
 }

@@ -13,6 +13,7 @@ public static class TutorialCatalog
         Band(),
         Terrain(),
         MissionsAndTournaments(),
+        MissionsWithRules(),
     ];
 
     public static Tutorial? Find(string? id) => All.FirstOrDefault(t => t.Id == id);
@@ -620,6 +621,33 @@ public static class TutorialCatalog
             ])
             {
                 Link = new("torneo/reglas", "Ver las reglas de torneo"),
+            },
+        ]);
+
+    private static Tutorial MissionsWithRules() => new(
+        "misiones-con-normas",
+        "Misiones con sus normas",
+        "Aquí no vale cualquier banda",
+        "Algunos escenarios de la Punkomunidad piden montar la banda de una manera concreta. La app te lo chiva al crear la partida.",
+        [
+            new("Qué misiones piden algo",
+            [
+                "Casi todas se juegan con la banda que traigas. Estas no:",
+                "• **Mata, mutila, quema**: se juega **a 400 puntos**, sí o sí.",
+                "• **Como alma que lleva el diablo**: con dos bandas, **12 minis como mucho y 400 puntos**. Y nadie corre con **Raudo**, **Todoterreno** ni **Protección contra la contaminación**: quien la tenga, la pierde en esta carrera.",
+            ])
+            {
+                Link = new("misiones", "Ver las misiones"),
+            },
+            new("El aviso al crear la partida",
+            [
+                "En **Partida**, al elegir una de estas misiones sale un aviso con sus normas, ya **comprobadas contra tu banda**:",
+                "• En **rojo**, lo que **no cumple**: te pasas de puntos o llevas minis de más. Arréglalo en **Bandas** antes de empezar.",
+                "• Lo demás son **avisos**: los puntos que te quedan por gastar o qué minis **pierden** Raudo, Todoterreno o la protección.",
+                "Si pone que tu banda **cumple**, a pelear.",
+            ])
+            {
+                Link = new("partida", "Ir a la partida"),
             },
         ]);
 }

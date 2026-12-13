@@ -2,6 +2,12 @@
 
 .match-setup { display: grid; gap: 14px; margin-bottom: 18px; }
 .match-setup p { margin: 0; }
+.mission-condition { margin: 0; }
+.mission-condition__body { display: grid; gap: 6px; }
+.mission-condition__list { margin: 0; padding-left: 1.2em; }
+.mission-condition__problem { color: var(--punk-blood); font-weight: 700; }
+.mission-condition__ok { font-weight: 700; }
+.mission-condition__help { justify-self: start; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .match-pick__title {
     margin: 0;
     font-family: var(--punk-font-display); font-size: 1rem; text-transform: uppercase; letter-spacing: .08em;
