@@ -47,6 +47,7 @@ public class MissionsPageTests : UiTestContext
         Assert.Contains("Punkomunidad 2025", ghosts.TextContent, StringComparison.Ordinal);
         Assert.Empty(ghosts.QuerySelectorAll(".mission-card__map"));
         Assert.NotEmpty(page.Find("#mision-barrio-sesico").QuerySelectorAll(".mission-card__map"));
+        Assert.Contains("Sin zonas contaminadas", page.Find("#mision-la-fosa").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
