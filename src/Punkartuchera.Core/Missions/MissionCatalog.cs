@@ -37,6 +37,8 @@ public enum MissionPool
 /// <param name="HasArt">Si hay foto en <c>img/misiones/</c>.</param>
 /// <param name="HasMap">Si además de la foto hay plano de colocación.</param>
 /// <param name="Author">Quién firma el escenario, en los de la comunidad.</param>
+/// <param name="Campaign">Minicampaña a la que pertenece, si es de una. Se puede jugar suelta igual.</param>
+/// <param name="CampaignStep">Posición dentro de la minicampaña, empezando por 1.</param>
 public sealed record Mission(
     string Id,
     string Name,
@@ -47,7 +49,9 @@ public sealed record Mission(
     MissionSource? Source = null,
     bool HasArt = true,
     bool HasMap = true,
-    string? Author = null)
+    string? Author = null,
+    string? Campaign = null,
+    int? CampaignStep = null)
 {
     /// <summary>Si se puede enseñar el plano.</summary>
     public bool ShowsMap => HasArt && HasMap;
@@ -332,11 +336,47 @@ public static class MissionCatalog
             "Cuatro tinas mugrientas para quitarse la roña de olvifante muerto, y nadie respeta la cola. Métete en una, sal más fuerte y parte la cara al que te pille en pelotas dentro del agua.",
             "2 por cada baño y 1 por cada rival que abatas mientras se baña.", 2,
             Punkomunidad, Author: "delKampo"),
+        new("birra-helada", "Birra helada", 59,
+            "Sajarratas se dejó tirada en mitad del Páramo una nevera industrial llena de birras frías. Revienta el cierre con Técnica o Fuerza, y desde el Turno 3 ponte a cubierto, que el sol de justicia te fríe. En la minicampaña todo lo que pilles o sufras se arrastra a las siguientes.",
+            "2 por cada saqueo con éxito a la nevera; 3 a quien tenga más minis en pie a 15 cm de ella al acabar.", 2,
+            Punkomunidad, HasMap: false, Author: "Keko y Miguelo", Campaign: SummerCampaign, CampaignStep: 1),
+        new("el-camion-de-los-polos-de-uranio", "El camión de los polos de uranio", 60,
+            "Luis Frigo ha plantado tres carritos de polos de uranio en la línea central. Chupa uno y te sube la Fuerza y la Agilidad ese Turno, pero ojo con la congelación cerebral radiactiva.",
+            "2 por carrito que controles o hayas saqueado al final de cada Turno y 2 más por baja rival en el Turno en que te comes un polo.", 2,
+            Punkomunidad, HasMap: false, Author: "Keko y Miguelo", Campaign: SummerCampaign, CampaignStep: 2),
+        new("guirismog-y-la-piscina-radiactiva", "Guirismog y la piscina radiactiva", 61,
+            "Una piscina fosforito en un antiguo complejo vacacional y medio Páramo a hostias por ella. Te quita los males de las misiones anteriores si pasas dentro toda la activación, aunque resbala y alguna vez te pega un chute de radiación.",
+            "1 por Turno que controles la piscina; 2 más si tu líder o tu mini más cara acaba en remojo.", 0,
+            Punkomunidad, HasMap: false, Author: "Keko y Miguelo", Campaign: SummerCampaign, CampaignStep: 3),
+        new("el-dia-que-me-cago-en-todos-tus-muertos", "El día que me cago en todos tus muertos", 63,
+            "Toca honrar a los muertos, que en el Páramo es darse de hostias y profanar las tumbas del rival a gapos, grafitis y bolas de barro. Cada banda pone cuatro tumbas y se desecran con Técnica en la mitad del rival.",
+            "1 por cada desecración, salga bien o mal; si fallas, esa tumba ya no da más.", 0,
+            Punkomunidad, Author: "Barón", Campaign: DeadCampaign, CampaignStep: 1),
+        new("la-carabasera", "La Carabasera", 64,
+            "Una mutarda con la cabeza hinchada como una calabaza pasea por Puentechatarra y la única cura es reventársela a palos. Atízale con Fuerza para que suelte carabasas y róbaselas al rival en los asaltos.",
+            "1 por carabasa en tu mitad que no tenga el rival y 1d3 más por cada mini tuya que sujete una.", 0,
+            Punkomunidad, HasMap: false, Author: "Barón", Campaign: DeadCampaign, CampaignStep: 2),
+        new("la-rave-de-todos-tus-muertos", "La rave de todos tus muertos", 65,
+            "Rave con pogo y orquesta verbenera en la noche de los muertos. Cada uno elige una mini del rival como estrella de la verbena; súbete al escenario, menéate en la pista o rompe el equipo de sonido como un buen aguafiestas.",
+            "Cada Turno, 2 por mini en el escenario, 1 en la pista, 2 por la mesa de mezclas y 1 por pieza de equipo rota. Si se rompe todo, solo cuenta lo roto.", 0,
+            Punkomunidad, Author: "Barón", Campaign: DeadCampaign, CampaignStep: 3),
     ];
 
     private static readonly Dictionary<string, Mission> ById = All.ToDictionary(m => m.Id, StringComparer.Ordinal);
 
     public static Mission? Find(string? id) => id is not null && ById.TryGetValue(id, out var mission) ? mission : null;
+
+    /// <summary>Minicampaña veraniega del Páramo (Punkomunidad).</summary>
+    public const string SummerCampaign = "Minicampaña veraniega del Páramo";
+
+    /// <summary>Minicampaña El día de todos tus muertos (Punkomunidad).</summary>
+    public const string DeadCampaign = "Minicampaña El día de todos tus muertos";
+
+    /// <summary>"Minicampaña … · 2 de 3", o null si la misión no es de ninguna.</summary>
+    public static string? CampaignLabel(Mission mission) =>
+        mission is { Campaign: { } campaign, CampaignStep: { } step }
+            ? $"{campaign} · {step} de {All.Count(m => m.Campaign == campaign)}"
+            : null;
 
     /// <summary>Si la misión entra en ese grupo.</summary>
     public static bool InPool(Mission mission, MissionPool pool) => pool switch
