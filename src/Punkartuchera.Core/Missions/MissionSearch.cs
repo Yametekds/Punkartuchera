@@ -2,7 +2,7 @@ using Punkartuchera.Core.Rules;
 
 namespace Punkartuchera.Core.Missions;
 
-/// <summary>Filtro del buscador de misiones: por nombre, resumen y puntuación, sin tildes ni mayúsculas.</summary>
+/// <summary>Filtro del buscador de misiones: por nombre, resumen, puntuación y autor, sin tildes ni mayúsculas.</summary>
 public static class MissionSearch
 {
     /// <summary>
@@ -20,7 +20,7 @@ public static class MissionSearch
         return missions
             .Where(m =>
             {
-                var text = RulesText.Fold($"{m.Name} {m.Summary} {m.Scoring}");
+                var text = RulesText.Fold($"{m.Name} {m.Summary} {m.Scoring} {m.Author}");
                 return words.All(w => text.Contains(w, StringComparison.Ordinal));
             })
             .ToList();

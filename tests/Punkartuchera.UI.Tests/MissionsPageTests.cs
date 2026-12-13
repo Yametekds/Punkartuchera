@@ -36,4 +36,39 @@ public class MissionsPageTests : UiTestContext
         Assert.Empty(page.FindAll(".mission-grid"));
         Assert.Contains("Ni rastro de esa misión", page.Find(".rules-search__empty").TextContent, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Community_card_shows_its_author_and_no_map_when_it_has_none()
+    {
+        var page = Render<MissionsPage>();
+
+        var ghosts = page.Find("#mision-cazafantasmones");
+        Assert.Contains("Escenario de delKampo", ghosts.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Punkomunidad 2025", ghosts.TextContent, StringComparison.Ordinal);
+        Assert.Empty(ghosts.QuerySelectorAll(".mission-card__map"));
+        Assert.NotEmpty(page.Find("#mision-barrio-sesico").QuerySelectorAll(".mission-card__map"));
+    }
+
+    [Fact]
+    public void Random_starts_with_the_official_ones_and_follows_the_selector()
+    {
+        var page = Render<MissionsPage>();
+        var options = page.FindAll(".mission-pool__option");
+        Assert.Equal(["Oficiales", "Comunidad", "Todas"], options.Select(o => o.TextContent.Trim()));
+        Assert.Equal("true", options[0].GetAttribute("aria-pressed"));
+
+        for (var i = 0; i < 20; i++)
+        {
+            page.Find(".page-header .btn--blood").Click();
+            Assert.Empty(page.FindAll(".mission-lucky .mission-card__author"));
+        }
+
+        page.FindAll(".mission-pool__option")[1].Click();
+        Assert.Equal("true", page.FindAll(".mission-pool__option")[1].GetAttribute("aria-pressed"));
+        for (var i = 0; i < 20; i++)
+        {
+            page.Find(".page-header .btn--blood").Click();
+            Assert.NotEmpty(page.FindAll(".mission-lucky .mission-card__author"));
+        }
+    }
 }

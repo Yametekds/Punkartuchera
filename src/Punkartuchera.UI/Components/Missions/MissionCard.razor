@@ -1,4 +1,4 @@
-@* Ficha de una misión: resumen propio, cómo se puntúa y la página del PDF oficial. *@
+@* Ficha de una misión: resumen propio, cómo se puntúa, quién la firma si es de la comunidad y la página del PDF. *@
 
 <article class="paper mission-card @(Highlighted ? "is-highlighted" : null) @(Mission.Source is null ? null : Mission.HasArt ? "has-sticker" : "has-sticker has-sticker--paper")" id="@($"mision-{Mission.Id}")">
     @if (Mission.Source is { } source)
@@ -19,7 +19,7 @@
     }
     <p class="mission-card__summary">@Mission.Summary</p>
     <p class="mission-card__scoring"><strong>Puntos:</strong> @Mission.Scoring</p>
-    @if (Mission.HasArt)
+    @if (Mission.ShowsMap)
     {
         <details class="mission-card__map" open="@Standalone">
             <summary>Ver el plano</summary>
@@ -27,6 +27,11 @@
         </details>
     }
     <p class="mission-card__meta">
+        @if (Mission.Author is { } author)
+        {
+            <span class="mission-card__author">Escenario de @author</span>
+            <text> · </text>
+        }
         @(Mission.ContaminatedZones switch
         {
             null => "Zonas tóxicas: las que ponga la organización",

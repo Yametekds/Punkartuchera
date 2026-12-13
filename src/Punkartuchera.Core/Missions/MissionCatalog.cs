@@ -8,7 +8,21 @@ namespace Punkartuchera.Core.Missions;
 /// <param name="Name">Nombre tal como sale en la pegatina y en la ficha.</param>
 /// <param name="Year">Año en que salió.</param>
 /// <param name="Pdf">PDF público de la web oficial, si lo hay.</param>
-public sealed record MissionSource(string Id, string Name, int Year, string? Pdf);
+/// <param name="Community">Escenarios no oficiales hechos por la comunidad de jugadores.</param>
+public sealed record MissionSource(string Id, string Name, int Year, string? Pdf, bool Community = false);
+
+/// <summary>De qué misiones sale la misión al azar.</summary>
+public enum MissionPool
+{
+    /// <summary>Las oficiales: el PDF de Escenarios, torneos y escenarios sueltos de la web.</summary>
+    Official,
+
+    /// <summary>Solo las de la comunidad.</summary>
+    Community,
+
+    /// <summary>Todas.</summary>
+    All,
+}
 
 /// <summary>
 /// Misión (escenario). Solo lleva un resumen propio y la página: las reglas completas se leen en el PDF.
@@ -20,12 +34,32 @@ public sealed record MissionSource(string Id, string Name, int Year, string? Pdf
 /// <param name="Scoring">Cómo se consiguen los puntos, resumido.</param>
 /// <param name="ContaminatedZones">Zonas de Terreno contaminado que se colocan; null si las pone la organización.</param>
 /// <param name="Source">De dónde sale si no es del PDF de Escenarios.</param>
-/// <param name="HasArt">Si hay foto y plano en <c>img/misiones/</c>.</param>
-public sealed record Mission(string Id, string Name, int Page, string Summary, string Scoring, int? ContaminatedZones, MissionSource? Source = null, bool HasArt = true);
+/// <param name="HasArt">Si hay foto en <c>img/misiones/</c>.</param>
+/// <param name="HasMap">Si además de la foto hay plano de colocación.</param>
+/// <param name="Author">Quién firma el escenario, en los de la comunidad.</param>
+public sealed record Mission(
+    string Id,
+    string Name,
+    int Page,
+    string Summary,
+    string Scoring,
+    int? ContaminatedZones,
+    MissionSource? Source = null,
+    bool HasArt = true,
+    bool HasMap = true,
+    string? Author = null)
+{
+    /// <summary>Si se puede enseñar el plano.</summary>
+    public bool ShowsMap => HasArt && HasMap;
+
+    /// <summary>Si es de la comunidad y no oficial.</summary>
+    public bool IsCommunity => Source is { Community: true };
+}
 
 /// <summary>
-/// Las 18 misiones del PDF oficial de Escenarios, en el orden del PDF, y detrás las de otras
-/// publicaciones (torneos y escenarios sueltos), por fecha. Todas duran 6 Turnos, usan el despliegue normal y gana quien tenga más puntos.
+/// Las 18 misiones del PDF oficial de Escenarios, en el orden del PDF; detrás las de otras
+/// publicaciones oficiales (torneos y escenarios sueltos), por fecha, y al final las de la comunidad,
+/// en el orden de su recopilatorio. Las oficiales duran 6 Turnos, usan el despliegue normal y gana quien tenga más puntos.
 /// </summary>
 public static class MissionCatalog
 {
@@ -38,6 +72,9 @@ public static class MissionCatalog
     /// <summary>Escenario suelto de Halloween (el mismo que la fuente "punkalabazas" de core.json).</summary>
     public static MissionSource Punkalabazas { get; } =
         new("punkalabazas", "Punkalabazas", 2026, "https://punkapocalyptic.com/descargasweb/Punkalabazas.pdf");
+
+    /// <summary>Recopilatorio «Escenarios de la Punkomunidad» (v1.5, 2025): escenarios no oficiales de la comunidad.</summary>
+    public static MissionSource Punkomunidad { get; } = new("punkomunidad", "Punkomunidad", 2025, null, Community: true);
 
     public static IReadOnlyList<Mission> All { get; } =
     [
@@ -111,17 +148,77 @@ public static class MissionCatalog
             "Unos granjeros de Puentechatarra abonaron el huerto con un bidón de «complejo vitamínico» y ahora las calabazas muerden. Dos Punkalabazas se pasean a su bola, escupen pinchos y te atrapan con raíces: trinca una y que no se te escape, que la élite las paga a precio de oro.",
             "4 por cada Punkalabaza que tenga tu peña al acabar; 6 si quien la lleva está en tu zona de despliegue.", 2,
             Punkalabazas, HasArt: false),
+        new("a-la-caza-del-marrano-mecanico", "A la caza del marrano mecánico", 6,
+            "Cochinillo, un cerdo de tuberías con motor de cortacésped que tira de aceite de freír, se ha escapado y va dando tumbos por el centro. Échale el cable de remolque con Técnica o Fuerza y arrástralo a tu lado antes de que te lo suelte el rival.",
+            "1 cada vez que una mini tuya se haga con el marrano y 3 si lo tienes al acabar.", 2,
+            Punkomunidad, HasMap: false, Author: "Frayleon"),
+        new("a-que-te-mato", "A que te mato", 7,
+            "Al jefe se le ha antojado Der Polliter, un pollo pendenciero que se mide el lomo con cualquiera. Zúrrale hasta tumbarlo, arrástralo del pescuezo a casa y, de paso, vigila las cuatro posiciones alrededor del centro.",
+            "1 por posición vigilada cada Turno; al final, 5 si tienes al Pollito y 3 más si está en tu despliegue.", 2,
+            Punkomunidad, HasMap: false, Author: "Pavo & Polliter"),
+        new("al-rico-chisporrotazo", "Al rico chisporrotazo", 8,
+            "Tres torretas de alta tensión que todavía escupen rayos al empezar cada ronda. Pégate a la base, hackea el panel con Técnica o Fuerza y llévate la pieza antes de acabar frito.",
+            "1 por pieza saqueada que conserves al acabar y 2 más si está en tu despliegue. El PDF también da puntos por bañarse, a saber por qué.", 2,
+            Punkomunidad, HasMap: false, Author: "Frayleon"),
+        new("asalto-al-furgon-del-colacao", "Asalto al furgón del Colacao", 9,
+            "La Banda de Zed sube una cuesta con un furgón cargado de Cola-Cao y Carlos, el chatarrero que conduce, no para de calarlo. Súbete al remolque en marcha con Agilidad, trinca una caja y que no te atropelle la tartana.",
+            "3 por caja que saques del furgón, 1 por cada una rapiñada y −1 por cada mini tuya atropellada.", 2,
+            Punkomunidad, Author: "Alex Rata, Flautaman, Álvaro Unami y Miguelo"),
+        new("barrio-sesico", "Barrio Sésico", 11,
+            "Llega una tormenta corrosiva y alguien ha perdido la imagen de don Teleñusco. Registra las cuatro casas de la placita con Técnica y sácalo en procesión antes de que la lluvia, que avanza desde los bordes, te deshaga.",
+            "1 por encontrarlo; cada Turno, 2 si lo llevas en procesión y 1 por cada 10 cm que lo pasees.", 2,
+            Punkomunidad, Author: "Miguelo & Flautaman"),
+        new("barritas-energeticas", "Barritas energéticas", 12,
+            "Tres de tus minis llevan en secreto una barrita de uraño empobrecido que se paga a buenas balas. Crúzalas hasta el despliegue rival sin que el otro se pispe de quién las lleva.",
+            "Al acabar, 1 por mini con barrita y 3 si está en el despliegue rival. Salir por el borde del fondo rival también da 3, y esos ya no te los quita nadie.", 4,
+            Punkomunidad, HasMap: false, Author: "Pavo & Polliter"),
+        new("carino-he-mutado-a-los-ninos", "Cariño, he mutado a los niños", 13,
+            "Escenario acuático: el chatarrero Guaytrapa ha mutado a sus críos con agua contaminada y hay que sacarlos antes de que llegue la parienta. Bucea en las zonas hondas con Dureza para pillar mutaciones; si fallas, la porquería del agua te tumba.",
+            "3 por niño llevado a tierra firme y 1 por cada mutación que pillen tus minis.", 2,
+            Punkomunidad, Author: "Miguelo & Keko"),
+        new("cazafantasmones", "Cazafantasmones", 14,
+            "Ocho fantasmones macarras revolotean por el centro. Pégate a uno y tira 1d10 con tu mochila de protones: puede que lo atrapes, que te posea o que te reviente en la espalda.",
+            "1 por fantasmón que tengas al acabar, 2 si era de los gordos.", 2,
+            Punkomunidad, HasMap: false, Author: "delKampo"),
+        new("chaman-fermin", "Chamán Fermín", 15,
+            "Tradición Unami: un recorrido en el centro con tres pisoteadores sueltos. Métete, cítalos y pasa Agilidad para recortar o Fuerza para cogerlos por los cuernos. Si fallas, cornada y al suelo.",
+            "1 por mini bendecida que siga en pie al acabar; 5 más si hay masacre.", 2,
+            Punkomunidad, Author: "Pavo & Polliter"),
+        new("chiqui-una-cerveza", "Chiqui, una cerveza", 16,
+            "Un calor del demonio y dos parguelas del V Reich paseando cerveza Miau por el centro. Pídeles una: pierdes una Acción para toda la partida y cuesta más darte, pero vas como un piojo.",
+            "Al acabar, 1 por mini borracha que siga viva, 2 si se ha tomado dos.", 2,
+            Punkomunidad, HasMap: false, Author: "Pavo & Polliter"),
+        new("cometas-energeticas", "Cometas energéticas", 17,
+            "Dos de tus minis, una la elige el rival, solo pueden volar cometas con hilo metálico en plena tormenta eléctrica. Plántalas en la franja central y aguanta, que cada Turno un rayo puede dejarlas hechas hollín.",
+            "Cada Turno, por cometa viva en la franja central, tantos puntos como el número del Turno.", 4,
+            Punkomunidad, HasMap: false, Author: "Pavo & Polliter"),
+        new("como-alma-que-lleva-el-diablo", "Como alma que lleva el diablo", 18,
+            "Carrera por el barrio más chungo de Puentechatarra, de dos a cinco bandas y sin despliegue. Corre y solo corre, que cualquier otra cosa te gana un tiro desde las ventanas, y en la meta trágate el fresisuis de la Manola sin palmar.",
+            "Sin puntos ni Turnos fijos: gana la primera mini que llegue a la meta y supere Dureza ×2 al beberse el fresisuis.", 2,
+            Punkomunidad, Author: "Miguelo, Caronte y Álvaro Unami"),
+        new("cria-pavos-y-me-cagontusmuertos", "Cría pavos y me cagontusmuertos", 20,
+            "Cuatro pavos parameños vuelan a su bola cagando ácido sobre quien pillan, y hay tres nidos en la línea central. Roba huevos para la tortilla, que los pavos acuden a defender a su prole.",
+            "1 por huevo que conserve tu banda al acabar; como mucho 2 por mini.", 2,
+            Punkomunidad, HasMap: false, Author: "Pavo & Polliter"),
     ];
 
     private static readonly Dictionary<string, Mission> ById = All.ToDictionary(m => m.Id, StringComparer.Ordinal);
 
     public static Mission? Find(string? id) => id is not null && ById.TryGetValue(id, out var mission) ? mission : null;
 
-    /// <summary>Misión al azar. Si se pasa la actual, nunca repite esa.</summary>
-    public static Mission Random(Random random, string? exceptId = null)
+    /// <summary>Si la misión entra en ese grupo.</summary>
+    public static bool InPool(Mission mission, MissionPool pool) => pool switch
     {
-        var pool = All.Where(m => m.Id != exceptId).ToList();
-        return pool[random.Next(pool.Count)];
+        MissionPool.Official => !mission.IsCommunity,
+        MissionPool.Community => mission.IsCommunity,
+        _ => true,
+    };
+
+    /// <summary>Misión al azar del grupo elegido. Si se pasa la actual, nunca repite esa.</summary>
+    public static Mission Random(Random random, string? exceptId = null, MissionPool pool = MissionPool.All)
+    {
+        var candidates = All.Where(m => m.Id != exceptId && InPool(m, pool)).ToList();
+        return candidates[random.Next(candidates.Count)];
     }
 
     /// <summary>Enlace al PDF abierto por la página de la misión; null si su PDF no está en la web.</summary>
