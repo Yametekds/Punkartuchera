@@ -334,7 +334,7 @@ else
 
     <MatchRecord Match="match" />
 
-    <DiceRoller />
+    <DiceRoller Mission="MissionCatalog.Find(match.MissionId)" />
 
     <div class="actions match-end">
         <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="Pause">

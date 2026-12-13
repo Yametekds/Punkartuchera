@@ -435,6 +435,47 @@
 .dice-kind:disabled { cursor: progress; }
 .dice-kind:focus-visible { outline: 2px solid var(--punk-blood); outline-offset: 2px; }
 
+/* «Suerte»: secciones, tablas de la misión y rosa de direcciones. */
+.luck-sections { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.luck-section {
+    flex: 1 1 auto; min-height: 40px; padding: 6px 10px;
+    border: 0; cursor: pointer;
+    font-family: var(--punk-font-display); font-size: .9rem; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--punk-ink); background: rgba(29, 23, 18, .08);
+    box-shadow: inset 0 0 0 2px var(--punk-ink);
+}
+.luck-section[aria-selected="true"] { color: var(--punk-text); background: var(--punk-blood); box-shadow: inset 0 0 0 2px var(--punk-black); }
+.luck-section:focus-visible { outline: 2px solid var(--punk-blood); outline-offset: 2px; }
+.luck-table + .luck-table { margin-top: 18px; padding-top: 14px; border-top: 2px dashed rgba(29, 23, 18, .35); }
+.luck-table__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.luck-table__title { margin: 0; font-size: 1rem; line-height: 1.25; }
+.luck-roll { flex: none; min-height: 40px; padding: 6px 14px; }
+.luck-result { margin: 8px 0 0; text-align: center; min-height: 1.5em; }
+.luck-table .luck-result { text-align: left; }
+.luck-result strong { font-family: var(--punk-font-display); font-size: 1.4rem; color: var(--punk-blood); }
+.luck-table__rows { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.luck-table__rows li {
+    display: grid; grid-template-columns: 3.6em minmax(0, 1fr); gap: 8px; align-items: baseline;
+    padding: 6px 8px; font-size: .95rem; line-height: 1.35;
+    box-shadow: inset 0 0 0 1px rgba(29, 23, 18, .25);
+    transition: background-color .2s, color .2s;
+}
+.luck-table__label { font-family: var(--punk-font-display); letter-spacing: .03em; }
+.luck-table__rows li.is-hit { color: var(--punk-text); background: var(--punk-blood); box-shadow: inset 0 0 0 2px var(--punk-black); }
+.luck-direction__who { margin: 0 0 8px; }
+.luck-compass {
+    display: block; width: min(260px, 70vw); margin: 0 auto; padding: 0;
+    border: 0; background: none; cursor: pointer;
+}
+.luck-compass svg { display: block; width: 100%; height: auto; }
+.luck-compass:focus-visible { outline: 2px solid var(--punk-blood); outline-offset: 4px; }
+.luck-compass__arrow path { fill: rgba(29, 23, 18, .55); stroke: var(--punk-ink); stroke-width: 2; transition: fill .2s; }
+.luck-compass__arrow text {
+    fill: var(--punk-accent); font-family: var(--punk-font-display); font-size: 15px; text-anchor: middle; dominant-baseline: middle;
+}
+.luck-compass__arrow.is-hit path { fill: var(--punk-blood); stroke: var(--punk-black); }
+.luck-compass__hub { fill: var(--punk-ink); }
+
 .dice-tray.is-rolling .die { animation: die-tumble .34s linear infinite; animation-delay: calc(var(--i) * -70ms); }
 .dice-tray.is-rolling .die__value { opacity: .75; }
 
