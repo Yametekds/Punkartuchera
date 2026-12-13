@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Punkartuchera.Core.Campaigns;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Rules;
@@ -23,6 +24,7 @@ public abstract class UiTestContext : BunitContext, IAsyncLifetime
         Services.AddSingleton<IPhotoStore, InMemoryPhotoStore>();
         Services.AddSingleton<ISavedMatchStore, InMemorySavedMatchStore>();
         Services.AddSingleton<ITournamentStore, InMemoryTournamentStore>();
+        Services.AddSingleton<ICampaignStore, InMemoryCampaignStore>();
         Services.AddSingleton<IUserProfileStore, InMemoryUserProfileStore>();
         Services.AddSingleton<IMatchRelay, DisabledMatchRelay>();
         Services.AddSingleton<ITournamentRelay, DisabledTournamentRelay>();

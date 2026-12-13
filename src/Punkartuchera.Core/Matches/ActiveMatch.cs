@@ -118,6 +118,9 @@ public sealed class ActiveMatch
     /// <summary>El rival cerró la partida o el relé ya no la reconoce.</summary>
     public bool ClosedByRival { get; set; }
 
+    /// <summary>Campaña a la que va la partida al terminarla. Solo en este dispositivo.</summary>
+    public MatchCampaign? Campaign { get; set; }
+
     public string? Code => Ticket?.Code;
 
     public bool IsOnline => Mode != MatchMode.Local;
@@ -130,6 +133,9 @@ public sealed class ActiveMatch
 
     public int ScoreOf(MatchSide side) => side == MatchSide.Own ? OwnScore : RivalScore;
 }
+
+/// <summary>Campaña de la partida: su nombre y el número que lleva dentro de ella.</summary>
+public sealed record MatchCampaign(Guid Id, string Name, int Number);
 
 /// <summary>
 /// Mapa de la partida: el código que se ve y el resto de la consulta del generador

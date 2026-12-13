@@ -1,0 +1,90 @@
+using Microsoft.AspNetCore.Components;
+using Punkartuchera.Core.Campaigns;
+using Punkartuchera.Core.Matches;
+using Punkartuchera.Core.Missions;
+using Punkartuchera.UI.Pages.Campanas;
+using Punkartuchera.UI.Pages.Partida;
+
+namespace Punkartuchera.UI.Tests;
+
+public class CampaignPagesTests : UiTestContext
+{
+    [Fact]
+    public async Task Creating_a_campaign_opens_it()
+    {
+        var band = await CreateBandAsync("Los Míos", "pandilleros-1");
+        var page = Render<CampaignsHome>();
+        page.WaitForAssertion(() => page.Find("input.field__input"));
+
+        page.Find("input.field__input").Input("Verano chungo");
+        page.Find("select").Change(MissionCatalog.SummerCampaign);
+        page.FindAll("button").Single(b => b.TextContent.Contains("Empezar campaña", StringComparison.Ordinal)).Click();
+
+        var campaign = (await Get<CampaignService>().GetAllAsync()).Single();
+        Assert.Equal(("Verano chungo", band.Id, MissionCatalog.SummerCampaign), (campaign.Name, campaign.BandId, campaign.Minicampaign));
+        page.WaitForAssertion(() => Assert.EndsWith($"campanas/{campaign.Id}", Get<NavigationManager>().Uri, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_match_started_from_a_campaign_is_saved_into_it()
+    {
+        var own = await CreateBandAsync("Los Míos", "pandilleros-1");
+        await CreateBandAsync("Otra mía", "pandilleros-1");
+        await CreateBandAsync("Los Otros", "mutardos-1");
+        var campaign = await Get<CampaignService>().CreateAsync("Verano", own.Id, MissionCatalog.SummerCampaign);
+        Get<NavigationManager>().NavigateTo($"partida?campana={campaign.Id}");
+
+        var page = Render<MatchPage>();
+        page.WaitForAssertion(() => Assert.Contains("Campaña Verano", page.Markup, StringComparison.Ordinal));
+        var ownTiles = page.FindAll(".faction-grid").First().QuerySelectorAll("button");
+        Assert.Equal(["Los Míos"], ownTiles.Select(t => t.TextContent.Trim()));
+        var firstStep = MissionCatalog.All.Single(m => m.Campaign == MissionCatalog.SummerCampaign && m.CampaignStep == 1);
+        Assert.Contains(firstStep.Name, page.Find(".mission-picker__name").TextContent, StringComparison.Ordinal);
+
+        page.FindAll("button.faction-tile").Last(b => b.TextContent.Contains("Los Otros", StringComparison.Ordinal)).Click();
+        page.FindAll("button").Single(b => b.TextContent.Contains("A pelear", StringComparison.Ordinal)).Click();
+
+        var matches = Get<IMatchService>();
+        page.WaitForAssertion(() => Assert.Equal(new MatchCampaign(campaign.Id, "Verano", 1), matches.Current?.Campaign));
+        Assert.Equal(firstStep.Id, matches.Current!.MissionId);
+        Assert.Contains("Partida 1", page.Find(".match-campaign-label").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Terminar y borrar", page.Markup, StringComparison.Ordinal);
+
+        page.FindAll("button").Single(b => b.TextContent.Contains("Guardar en la campaña", StringComparison.Ordinal)).Click();
+        page.FindAll("button").Single(b => b.TextContent.Contains("Sí, se acabó", StringComparison.Ordinal)).Click();
+
+        page.WaitForAssertion(() => Assert.EndsWith($"campanas/{campaign.Id}", Get<NavigationManager>().Uri, StringComparison.Ordinal));
+        Assert.Null(matches.Current);
+        var stored = (await Get<CampaignService>().GetAsync(campaign.Id))!;
+        Assert.Equal("Los Otros", stored.Matches.Single().RivalBandName);
+    }
+
+    [Fact]
+    public async Task The_campaign_page_lists_its_matches_in_order()
+    {
+        var own = await CreateBandAsync("Los Míos", "pandilleros-1");
+        var rival = await CreateBandAsync("Los Otros", "mutardos-1");
+        var campaigns = Get<CampaignService>();
+        var matches = Get<IMatchService>();
+        var campaign = await campaigns.CreateAsync("Verano", own.Id);
+        foreach (var (mine, theirs) in new[] { (5, 2), (1, 3) })
+        {
+            await matches.StartLocalAsync(own.Id, rival.Id);
+            await campaigns.JoinCurrentAsync(campaign.Id);
+            await matches.SetScoreAsync(MatchSide.Own, mine);
+            await matches.SetScoreAsync(MatchSide.Rival, theirs);
+            await matches.SetNotesAsync($"Notas {mine}");
+            await campaigns.SaveCurrentAsync();
+        }
+
+        var page = Render<CampaignPage>(p => p.Add(x => x.Id, campaign.Id));
+
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".campaign-match").Count));
+        Assert.Contains("2 partidas · 1 ganada, 1 perdida", page.Markup, StringComparison.Ordinal);
+        var numbers = page.FindAll(".campaign-match__number").Select(n => n.TextContent.Trim());
+        Assert.Equal(["2", "1"], numbers);
+        Assert.Contains("Perdida", page.FindAll(".campaign-match__result")[0].TextContent, StringComparison.Ordinal);
+        Assert.Contains("Notas 5", page.Markup, StringComparison.Ordinal);
+        Assert.Equal($"partida?campana={campaign.Id}", page.Find("a.btn--primary").GetAttribute("href"));
+    }
+}

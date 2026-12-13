@@ -339,9 +339,15 @@ h1:focus { outline: none; }
     .punk-topbar .punk-brand { flex: none; }
     .topnav { display: flex; flex: 1; justify-content: flex-end; gap: 2px; margin-right: 6px; }
     /* el rótulo y la calavera ocupan su sitio: el menú va sin iconos */
-    .punk-brand__logo { width: clamp(9rem, calc(100vw - 855px), 15rem); }
+    .punk-brand__logo { width: clamp(8rem, calc(100vw - 960px), 15rem); }
     .topnav__item { padding: 6px 6px; font-size: .9rem; }
     .topnav__item .icon { display: none; }
+}
+
+@media (min-width: 1000px) and (max-width: 1139.98px) {
+    /* nueve secciones: en las pantallas justas de ancho, letra un pelo más pequeña */
+    .topnav { gap: 0; }
+    .topnav__item { padding: 6px 5px; font-size: .82rem; }
 }
 
 /* Menú lateral */

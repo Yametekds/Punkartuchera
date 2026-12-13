@@ -1,0 +1,144 @@
+@page "/campanas"
+@using Punkartuchera.Core.Campaigns
+@inject CampaignService Campaigns
+@inject BandService Bands
+@inject NavigationManager Navigation
+
+<PageTitle>Campañas · Punkartuchera</PageTitle>
+
+<header class="page-header">
+    <div class="page-header__title">
+        <span class="page-kicker">Partida tras partida</span>
+        <h1 class="page-title distress">Campañas</h1>
+    </div>
+</header>
+
+@if (_loading)
+{
+    <p class="muted">Desempolvando el diario de guerra…</p>
+}
+else
+{
+    @if (_campaigns.Count > 0)
+    {
+        <h2 class="section-title">Tus campañas</h2>
+        <ul class="match-saved">
+            @foreach (var c in _campaigns)
+            {
+                <li class="card match-saved__item">
+                    <div class="match-saved__info">
+                        <strong class="match-saved__title">@c.Name</strong>
+                        <span class="match-saved__meta">@c.BandName · @CampaignText.Record(c)</span>
+                        @if (c.Minicampaign is not null)
+                        {
+                            <span class="match-saved__meta">@c.Minicampaign</span>
+                        }
+                    </div>
+                    <div class="match-saved__actions">
+                        <a class="btn btn--blood" href="campanas/@c.Id">Abrir</a>
+                        <ConfirmButton Text="Borrar" ConfirmText="Sí, con todo" OnConfirm="() => Delete(c)" />
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    <h2 class="section-title">Campaña nueva</h2>
+    @if (_bands.Count == 0)
+    {
+        <section class="punk-empty">
+            <h2>Sin banda no hay campaña</h2>
+            <p>Monta una banda y luego vuelve a por la gloria.</p>
+            <a class="btn btn--primary" href="bandas/nueva"><Icon Path="@Icons.Plus" /> Montar banda</a>
+        </section>
+    }
+    else
+    {
+        <div class="paper tourney-setup">
+            <p>Una banda, muchas partidas. Cada una que acabes queda apuntada aquí, en orden, con su marcador, su misión, sus notas y sus fotos.</p>
+
+            <label class="field">
+                <span class="field__label">Nombre de la campaña</span>
+                <input class="field__input" @bind="_name" @bind:event="oninput" maxlength="@Campaign.MaxNameLength" placeholder="El verano que nos comimos el Páramo" />
+            </label>
+
+            <h3 class="match-pick__title">Tu banda</h3>
+            <div class="faction-grid">
+                @foreach (var band in _bands)
+                {
+                    <button type="button" class="faction-tile @(band.Id == _bandId ? "is-selected" : null)"
+                            aria-pressed="@(band.Id == _bandId ? "true" : "false")" @onclick="() => _bandId = band.Id">
+                        @band.Name
+                    </button>
+                }
+            </div>
+
+            <label class="field">
+                <span class="field__label">Misiones</span>
+                <select class="field__input" @bind="_minicampaign">
+                    <option value="">Las que os dé la gana en cada partida</option>
+                    @foreach (var mini in CampaignService.Minicampaigns)
+                    {
+                        <option value="@mini">@mini</option>
+                    }
+                </select>
+            </label>
+
+            @if (_error is not null)
+            {
+                <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+            }
+
+            <div class="actions">
+                <button type="button" class="btn btn--primary" disabled="@(_busy || _bandId is null)" @onclick="Create">
+                    <Icon Path="@Icons.Route" /> Empezar campaña
+                </button>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string _name = string.Empty;
+    private string _minicampaign = string.Empty;
+    private Guid? _bandId;
+    private IReadOnlyList<Campaign> _campaigns = [];
+    private List<Band> _bands = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _campaigns = await Campaigns.GetAllAsync();
+        _bands = (await Bands.GetAllAsync()).Where(b => !b.IsReadOnly)
+            .OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        _bandId = _bands.FirstOrDefault()?.Id;
+        _loading = false;
+    }
+
+    private async Task Create()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var campaign = await Campaigns.CreateAsync(_name, _bandId!.Value, _minicampaign.Length == 0 ? null : _minicampaign);
+            Navigation.NavigateTo($"campanas/{campaign.Id}");
+        }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete(Campaign campaign)
+    {
+        await Campaigns.DeleteAsync(campaign.Id);
+        _campaigns = await Campaigns.GetAllAsync();
+    }
+}

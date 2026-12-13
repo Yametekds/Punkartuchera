@@ -604,3 +604,33 @@
     .table-mode .match-bar .match-score__value { font-size: 2.2rem; }
     .table-mode .match-bar .match-score__count .stepper__btn { width: 40px; height: 42px; }
 }
+
+    .table-mode .match-bar .match-score__count .stepper__btn { width: 40px; height: 42px; }
+}
+
+/* Campañas */
+.match-campaign { align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.match-campaign-label { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 10px; font-family: var(--punk-font-display); letter-spacing: .5px; }
+.match-campaign-label a { color: var(--punk-accent); }
+.campaign-head { display: grid; gap: 6px; margin-bottom: 18px; }
+.campaign-head p { margin: 0; }
+.campaign-head a:not(.btn) { color: var(--punk-ink); text-decoration-color: var(--punk-blood); }
+.campaign-head__record { font-family: var(--punk-font-display); font-size: 1.15rem; }
+.campaign-matches { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.campaign-match { padding: 0; }
+.campaign-match__head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.campaign-match__head::-webkit-details-marker { display: none; }
+.campaign-match__number {
+    display: grid; place-items: center; width: 2.2em; height: 2.2em;
+    font-family: var(--punk-font-display); font-size: 1.1rem;
+    background: var(--punk-black); color: var(--punk-accent); transform: rotate(-3deg);
+}
+.campaign-match__info { display: grid; gap: 2px; min-width: 0; }
+.campaign-match__info strong { overflow-wrap: anywhere; }
+.campaign-match__result { display: grid; justify-items: end; font-family: var(--punk-font-display); text-transform: uppercase; }
+.campaign-match__result small { font-family: inherit; font-size: .8em; opacity: .8; text-transform: none; }
+.campaign-match__result--ganada { color: var(--punk-accent); }
+.campaign-match__result--perdida { color: var(--punk-danger); }
+.campaign-match__body { display: grid; gap: 10px; padding: 0 14px 14px; }
+.campaign-match__body p { margin: 0; }
+.campaign-match__notes { white-space: pre-wrap; }
