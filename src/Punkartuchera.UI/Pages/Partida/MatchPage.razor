@@ -107,6 +107,10 @@ else if (Matches.Current is not { } match)
         <h2 class="section-title">Misión</h2>
         <div class="paper match-setup">
             <MissionPicker @bind-Value="_missionId" Disabled="_busy" />
+            @if (MissionConditions.Of(MissionCatalog.Find(_missionId)) is { } condition)
+            {
+                <MissionConditionNotice Condition="condition" Band="_bands.FirstOrDefault(b => b.Id == _ownId)" />
+            }
         </div>
 
         @if (Matches.SupportsOnlineMatches)
