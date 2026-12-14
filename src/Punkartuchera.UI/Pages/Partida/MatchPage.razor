@@ -342,9 +342,11 @@ else
                 {
                     <h2 class="section-title">Bichos y NPC de la campaña</h2>
                     <div class="creature-list">
-                        @foreach (var (creature, photo) in campaignCreatures)
+                        @foreach (var (creature, profile) in campaignCreatures)
                         {
-                            <CreatureCard Creature="creature" MissionId="@CampaignCreatures.WoundScope" Photo="photo" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
+                            <CreatureCard Creature="creature" MissionId="@CampaignCreatures.WoundScope" Photo="profile.Photo"
+                                          Npc="@(profile.Kind == CampaignProfileKind.Npc ? profile.Npc : null)" FactionId="@profile.FactionId"
+                                          Wounds="match.CreatureWounds" OnWounds="SetWounds" />
                         }
                     </div>
                 }
@@ -803,12 +805,12 @@ else
     });
 
     /// <summary>Bichos y NPC de la campaña que salen en el paso de esta partida.</summary>
-    private List<(MissionCreature Creature, PhotoRef? Photo)> CampaignCreaturesOf(ActiveMatch match) =>
+    private List<(MissionCreature Creature, CampaignProfile Profile)> CampaignCreaturesOf(ActiveMatch match) =>
         match.Campaign is { } link && _matchCampaign?.Id == link.Id
             ? _matchCampaign.ProfilesFor(link.Number)
-                .Select(p => (Creature: CampaignCreatures.ToCreature(p, CatalogStats), p.Photo))
+                .Select(p => (Creature: CampaignCreatures.ToCreature(p, CatalogStats), Profile: p))
                 .Where(x => x.Creature is not null)
-                .Select(x => (x.Creature!, x.Photo))
+                .Select(x => (x.Creature!, x.Profile))
                 .ToList()
             : [];
 

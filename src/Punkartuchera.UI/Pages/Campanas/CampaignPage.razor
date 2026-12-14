@@ -82,7 +82,7 @@ else
                 var index = i;
                 var step = campaign.Steps[i];
                 var state = index < campaign.Matches.Count ? "Jugado" : index == campaign.Matches.Count ? "Toca" : null;
-                <li class="card campaign-step @(state == "Jugado" ? "is-done" : null)">
+                <li class="card card--wood campaign-step @(state == "Jugado" ? "is-done" : null)">
                     <span class="campaign-match__number">@(index + 1)</span>
                     <a class="campaign-step__name" href="campanas/@campaign.Id/paso/@step.Id">
                         <strong>@CampaignText.StepName(step)</strong>
@@ -110,7 +110,7 @@ else
         <ul class="campaign-profiles">
             @foreach (var profile in campaign.Profiles)
             {
-                <li class="card campaign-profile">
+                <li class="card card--wood campaign-profile">
                     <MiniPortrait Photo="profile.Photo" Alt="@profile.Name" Size="sm" />
                     <span class="campaign-profile__info">
                         <strong>@profile.Name@(profile.Count > 1 ? $" ×{profile.Count}" : "")</strong>
@@ -144,7 +144,7 @@ else
                 var mission = MissionCatalog.Find(match.MissionId);
                 var number = match.Campaign?.Number ?? campaign.Matches.IndexOf(match) + 1;
                 var stepName = campaign.StepOf(number) is { MissionId: null } handwritten ? handwritten.Title : mission?.Name;
-                <li class="card campaign-match">
+                <li class="card card--wood campaign-match">
                     <details>
                         <summary class="campaign-match__head">
                             <span class="campaign-match__number">@number</span>

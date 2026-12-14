@@ -736,3 +736,16 @@
 /* Sobre el papel, el botón fantasma con fondo de tinta para que no parezca apagado. */
 .campaign-head .btn--ghost, .campaign-share .btn--ghost { background: var(--punk-ink); }
 .campaign-head .btn--ghost:hover:not(:disabled), .campaign-share .btn--ghost:hover:not(:disabled) { background: #2c241c; }
+
+/* Campañas: tablones viejos clavados en vez de chapa */
+.card--wood {
+    background-color: #3a2a1c;
+    background-image:
+        var(--punk-tex-rivet-rust), var(--punk-tex-rivet-rust), var(--punk-tex-rivet-rust), var(--punk-tex-rivet-rust),
+        linear-gradient(rgba(14, 9, 5, .42), rgba(14, 9, 5, .42)), var(--punk-tex-wood);
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-size: 16px, 16px, 16px, 16px, 100% 100%, auto;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .85);
+}
+.card--wood:nth-child(2n) { background-position: left 2px top 2px, right 2px top 2px, left 2px bottom 2px, right 2px bottom 2px, 0 0, -190px -61px; }
+.card--wood:nth-child(3n) { background-position: left 2px top 2px, right 2px top 2px, left 2px bottom 2px, right 2px bottom 2px, 0 0, -330px -140px; }

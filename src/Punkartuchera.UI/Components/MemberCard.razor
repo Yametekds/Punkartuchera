@@ -240,6 +240,8 @@
             <p class="datacard__empty scribble">Ni equipo ni habilidades. Va a pelo.</p>
         }
 
+        @Footer
+
         @if (Href is not null)
         {
             <a class="datacard__edit" href="@Href"><Icon Path="@Icons.Edit" /> Editar ficha</a>
@@ -254,6 +256,9 @@
 
 @code {
     [Parameter, EditorRequired] public Miniature Member { get; set; } = default!;
+
+    /// <summary>Lo que va al pie de la ficha, como la Dureza de un NPC de campaña.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
 
     /// <summary>Destino para editar la ficha; nulo si no es editable.</summary>
     [Parameter] public string? Href { get; set; }

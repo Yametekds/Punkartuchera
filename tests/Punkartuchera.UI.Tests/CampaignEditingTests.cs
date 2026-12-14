@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Punkartuchera.Core.Campaigns;
 using Punkartuchera.Core.Matches;
+using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Missions;
 using Punkartuchera.UI.Pages.Bands;
 using Punkartuchera.UI.Pages.Campanas;
@@ -121,6 +122,11 @@ public class CampaignEditingTests : UiTestContext
         var rival = await CreateBandAsync("Los Otros", "mutardos-1");
         campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Creature, Name = "Rata gorda", Count = 2, Stats = new() { ["d"] = 3 } });
         campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Creature, Name = "Escondida" });
+        campaign.Profiles.Add(new CampaignProfile
+        {
+            Kind = CampaignProfileKind.Npc, FactionId = "chatarreros",
+            Npc = new Miniature { Name = "Sonda", Stats = new() { ["d"] = 3 }, Gear = [new Equipment { Name = "Pistola" }], Ammo = 2 },
+        });
         campaign.Steps.Add(new CampaignStep { Title = "Alcantarilla" });
         await Get<CampaignService>().SaveAsync(campaign);
         campaign = (await StoredAsync(campaign.Id))!;
@@ -135,6 +141,9 @@ public class CampaignEditingTests : UiTestContext
         page.WaitForAssertion(() => Assert.Contains("Bichos y NPC de la campaña", page.Markup, StringComparison.Ordinal));
         Assert.Contains("Rata gorda", page.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Escondida", page.Markup, StringComparison.Ordinal);
-        Assert.Equal(2, page.FindAll(".creature-card__copies li").Count);
+        Assert.Equal(3, page.FindAll(".creature-card__copies li").Count);
+        var npc = page.Find("#bicho-" + campaign.Profiles[2].Id.ToString("N"));
+        Assert.Contains("Pistola", npc.QuerySelector(".gear-item__name")!.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(npc.QuerySelector(".gear-item__data:not(.gear-item__data--missing)"));
     }
 }
