@@ -1,0 +1,45 @@
+@inject UnitRules UnitRules
+
+@* Aviso de las condiciones especiales de la misión, comprobadas contra la banda elegida. *@
+<div class="notice notice--warning mission-condition" role="status">
+    <div class="mission-condition__body">
+        <p class="mission-condition__title"><strong>Ojo, esta misión tiene sus normas.</strong> @Condition.Text</p>
+        @if (_check is { } check)
+        {
+            @if (check.Fits)
+            {
+                <p class="mission-condition__ok">@Band!.Name cumple.</p>
+            }
+            <ul class="mission-condition__list">
+                @foreach (var problem in check.Problems)
+                {
+                    <li class="mission-condition__problem">@problem</li>
+                }
+                @foreach (var note in check.Notes)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        }
+        <a class="mission-condition__help" href="tutoriales/misiones-con-normas">¿Cómo va esto?</a>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MissionCondition Condition { get; set; } = default!;
+
+    /// <summary>La banda propia elegida; sin ella solo se explica la condición.</summary>
+    [Parameter] public Band? Band { get; set; }
+
+    private ConditionCheck? _check;
+
+    protected override void OnParametersSet()
+    {
+        _check = Band is null
+            ? null
+            : MissionConditions.Check(
+                Condition,
+                Band.Cost,
+                [.. Band.Members.Select(m => new MemberRules(m.Name, [.. UnitRules.For(m, Band.FactionId, Band.SubfactionId).Select(r => r.Name)]))]);
+    }
+}

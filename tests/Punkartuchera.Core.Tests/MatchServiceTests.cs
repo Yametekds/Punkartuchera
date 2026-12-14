@@ -529,6 +529,22 @@ public class MatchServiceTests
     }
 
     [Fact]
+    public async Task Creature_wounds_are_saved_capped_and_cleared_at_zero()
+    {
+        var own = await _host.AddBandAsync("Los Oxidados", "Morro");
+        var rival = await _host.AddBandAsync("Las Ratas", "Roedora");
+        var match = await _host.Matches.StartLocalAsync(own.Id, rival.Id);
+
+        await _host.Matches.SetCreatureWoundsAsync("semillas-espaciales/semilla/1", 2);
+        await _host.Matches.SetCreatureWoundsAsync("semillas-espaciales/chuchulo/1", 9999);
+        Assert.Equal(2, (await _host.Store.GetAsync(match.Id))!.CreatureWounds["semillas-espaciales/semilla/1"]);
+        Assert.Equal(ActiveMatch.MaxCount, _host.Matches.Current!.CreatureWounds["semillas-espaciales/chuchulo/1"]);
+
+        await _host.Matches.SetCreatureWoundsAsync("semillas-espaciales/semilla/1", 0);
+        Assert.False(_host.Matches.Current!.CreatureWounds.ContainsKey("semillas-espaciales/semilla/1"));
+    }
+
+    [Fact]
     public async Task Map_photos_and_notes_are_saved_with_the_match_and_deleted_with_it()
     {
         var own = await _host.AddBandAsync("Los Oxidados", "Morro");

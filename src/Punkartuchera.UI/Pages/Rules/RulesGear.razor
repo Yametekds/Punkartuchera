@@ -27,7 +27,7 @@
 </nav>
 
 <div class="stack">
-    <GearTables Weapons="Pick(Book.Weapons, w => w.FactionId)" ArmorItems="Pick(Book.Armors, a => a.FactionId)"
+    <GearTables Weapons="PickWeapons()" ArmorItems="Pick(Book.Armors, a => a.FactionId)"
                 GearItems="Pick(Book.Gear, g => g.FactionId)" ShowFaction="true" />
 </div>
 
@@ -42,6 +42,10 @@
         GenericOnly => items.Where(i => faction(i) is null).ToList(),
         _ => items.Where(i => faction(i) is null || faction(i) == _factionId).ToList(),
     };
+
+    private IReadOnlyList<Weapon> PickWeapons() => _factionId is "" or GenericOnly
+        ? Pick(Book.Weapons, w => w.FactionId)
+        : Book.WeaponsFor(_factionId).ToList();
 
     protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? Scroller.ScrollToCurrentAsync() : Task.CompletedTask;
 }

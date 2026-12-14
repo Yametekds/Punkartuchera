@@ -1,15 +1,97 @@
 @using Punkartuchera.Core.Matches
+@using Punkartuchera.Core.Missions
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@* Dado de la partida: botón flotante, tirada con animación y opción de sacudir el móvil. *@
+@* «Suerte» de la partida: botón flotante con los dados (animación y sacudir el móvil) y, si la misión las usa, sus tablas y la rosa de direcciones. *@
 <button type="button" class="btn btn--blood fab dice-fab" aria-haspopup="dialog" @onclick="Open">
-    <Icon Path="@Icons.Dice" /> Dado
+    <Icon Path="@Icons.Dice" /> Suerte
 </button>
 
 @if (_open)
 {
-    <Sheet Title="@($"Tirar d{_kind}")" Class="dice-sheet" OnClose="Close">
+    <Sheet Title="Suerte" Class="dice-sheet" OnClose="Close">
+
+        @if (Tables.Count > 0 || Direction is not null)
+        {
+            <div class="luck-sections" role="tablist" aria-label="Qué tirar">
+                <button type="button" role="tab" class="luck-section" aria-selected="@(_section == DiceSection ? "true" : "false")" @onclick="() => _section = DiceSection">Dados</button>
+                @if (Tables.Count > 0)
+                {
+                    <button type="button" role="tab" class="luck-section" aria-selected="@(_section == TablesSection ? "true" : "false")" @onclick="() => _section = TablesSection">Tablas de la misión</button>
+                }
+                @if (Direction is not null)
+                {
+                    <button type="button" role="tab" class="luck-section" aria-selected="@(_section == DirectionSection ? "true" : "false")" @onclick="() => _section = DirectionSection">Direcciones</button>
+                }
+            </div>
+        }
+
+        @if (_section == TablesSection && Tables.Count > 0)
+        {
+            @for (var t = 0; t < Tables.Count; t++)
+            {
+                var index = t;
+                var table = Tables[index];
+                var face = _tableRolls.GetValueOrDefault(index);
+                <section class="luck-table" aria-label="@table.Title">
+                    <header class="luck-table__head">
+                        <h3 class="luck-table__title">@table.Title</h3>
+                        <button type="button" class="btn btn--blood luck-roll" @onclick="() => RollTable(index)">
+                            <Icon Path="@Icons.Dice" /> d@(table.Die)
+                        </button>
+                    </header>
+                    @if (face > 0)
+                    {
+                        <p class="luck-result" aria-live="polite">Sale <strong>@face</strong></p>
+                    }
+                    <ul class="luck-table__rows">
+                        @foreach (var row in table.Rows)
+                        {
+                            var hit = face > 0 && row.Faces.Contains(face);
+                            <li class="@(hit ? "is-hit" : null)" aria-current="@(hit ? "true" : null)">
+                                <span class="luck-table__label">@row.Label</span>
+                                <span>@row.Text</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        }
+        else if (_section == DirectionSection && Direction is { } direction)
+        {
+            <p class="luck-direction__who"><strong>Se mueve:</strong> @direction.Who</p>
+            <button type="button" class="luck-compass" aria-label="Tirar dirección" @onclick="RollDirection">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                    @for (var arrow = 1; arrow <= MissionDirection.Arrows; arrow++)
+                    {
+                        var angle = (arrow - 2) * 45;
+                        <g class="luck-compass__arrow @(arrow == _direction ? "is-hit" : null)" transform="rotate(@angle 100 100)">
+                            <path d="M100 6 122 38H108V72H92V38H78Z" />
+                            <text x="100" y="58" transform="rotate(@(-angle) 100 58)">@arrow</text>
+                        </g>
+                    }
+                    <circle class="luck-compass__hub" cx="100" cy="100" r="12" />
+                </svg>
+            </button>
+            <p class="luck-result" aria-live="polite">
+                @if (_direction is 0)
+                {
+                    <span>Toca la rosa para tirar 1d10.</span>
+                }
+                else if (_direction > MissionDirection.Arrows)
+                {
+                    <span>Sale <strong>@_direction</strong>. @direction.HighNote</span>
+                }
+                else
+                {
+                    <span>Sale <strong>@_direction</strong>: hacia la flecha @_direction.</span>
+                }
+            </p>
+            <p class="sheet__small">Antes de empezar, acordad hacia qué lado de la mesa apunta la flecha 2.</p>
+        }
+        else
+        {
 
         <div class="dice-kinds" role="group" aria-label="Tipo de dado">
             @foreach (var kind in DiceRoll.Kinds)
@@ -93,11 +175,27 @@
         {
             <p class="sheet__small dice-history">Antes: @string.Join(" / ", _history.Select(r => $"d{r.Kind} {string.Join("·", r.Values)}"))</p>
         }
+        }
     </Sheet>
 }
 
 @code {
     private const int HistorySize = 5;
+    private const string DiceSection = "dados";
+    private const string TablesSection = "tablas";
+    private const string DirectionSection = "direcciones";
+
+    /// <summary>Misión de la partida: si tiene tablas o direcciones salen en la ventana.</summary>
+    [Parameter] public Mission? Mission { get; set; }
+
+    private IReadOnlyList<MissionTable> Tables => MissionLuck.TablesOf(Mission);
+
+    private MissionDirection? Direction => MissionLuck.DirectionOf(Mission);
+
+    private string _section = DiceSection;
+    private readonly Dictionary<int, int> _tableRolls = [];
+    private int _direction;
+    private string? _missionId;
 
     private IJSObjectReference? _module;
     private DotNetObjectReference<DiceRoller>? _ref;
@@ -159,6 +257,22 @@
             await _module.InvokeVoidAsync("bindToggle", _toggle);
         }
     }
+
+    protected override void OnParametersSet()
+    {
+        // Otra misión: fuera las tiradas de la anterior.
+        if (Mission?.Id != _missionId)
+        {
+            _missionId = Mission?.Id;
+            _tableRolls.Clear();
+            _direction = 0;
+            _section = DiceSection;
+        }
+    }
+
+    private void RollTable(int index) => _tableRolls[index] = MissionLuck.Roll(Tables[index].Die);
+
+    private void RollDirection() => _direction = MissionLuck.Roll(DiceRoll.Faces);
 
     private void Open()
     {
@@ -251,9 +365,10 @@
         if (!_open)
         {
             Open();
-            StateHasChanged();
         }
 
+        _section = DiceSection;
+        StateHasChanged();
         await Roll();
     });
 

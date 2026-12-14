@@ -313,6 +313,7 @@ public sealed class BackupService(
         match.Rival = TidyMembers(match.Rival);
         match.OwnCounters = TidyCounters(match.OwnCounters);
         match.RivalCounters = TidyCounters(match.RivalCounters);
+        match.CreatureWounds = TidyCounters(match.CreatureWounds);
 
         // El enlace del mapa se vuelve a construir con lo que entiende el generador.
         match.Map = match.Map is null ? null : MatchMap.FromQuery(match.Map.Query);

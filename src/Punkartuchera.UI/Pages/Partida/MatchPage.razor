@@ -121,6 +121,10 @@ else if (Matches.Current is not { } match)
         <h2 class="section-title">Misión</h2>
         <div class="paper match-setup">
             <MissionPicker @bind-Value="_missionId" Disabled="_busy" />
+            @if (MissionConditions.Of(MissionCatalog.Find(_missionId)) is { } condition)
+            {
+                <MissionConditionNotice Condition="condition" Band="_bands.FirstOrDefault(b => b.Id == _ownId)" />
+            }
         </div>
 
         @if (Matches.SupportsOnlineMatches)
@@ -283,15 +287,27 @@ else
         <TournamentResultQr Match="match" />
     }
 
-    @if (match.HasRival)
+    var creatures = MissionDetails.CreaturesOf(MissionCatalog.Find(match.MissionId));
+    @if (match.HasRival || creatures.Count > 0)
     {
-        <div class="match-tabs page-tabs" role="tablist" aria-label="Banda a la vista">
+        <div class="match-tabs page-tabs @(creatures.Count > 0 ? "match-tabs--creatures" : null)" role="tablist" aria-label="Qué ver">
             @TabView(MatchSide.Own, match.OwnBandName, match.Own)
-            @TabView(MatchSide.Rival, match.RivalBandName ?? "Rival", match.Rival)
+            @if (match.HasRival)
+            {
+                @TabView(MatchSide.Rival, match.RivalBandName ?? "Rival", match.Rival)
+            }
+            @if (creatures.Count > 0)
+            {
+                <button type="button" role="tab" class="page-tabs__tab match-tabs__tab @(_creaturesTab ? "is-active" : null)"
+                        aria-selected="@(_creaturesTab ? "true" : "false")" aria-controls="match-creatures" @onclick="() => _creaturesTab = true">
+                    <span class="match-tabs__name">Bichos</span>
+                    <span class="match-tabs__pending is-done">@creatures.Sum(c => c.Count) en la mesa</span>
+                </button>
+            }
         </div>
     }
 
-    <div class="match-sides" data-tab="@(_tab == MatchSide.Own ? "own" : "rival")">
+    <div class="match-sides @(creatures.Count > 0 ? "match-sides--creatures" : null)" data-tab="@(creatures.Count > 0 && _creaturesTab ? "creatures" : _tab == MatchSide.Own ? "own" : "rival")">
         @MatchSideView((MatchSide.Own, match.OwnBandName, match.Own, true))
         @if (match.HasRival)
         {
@@ -304,6 +320,18 @@ else
                 <p class="paper match-waiting">
                     Esperando al rival… Que meta el código <strong>@match.Code</strong> en su Punkartuchera.
                 </p>
+            </section>
+        }
+        @if (creatures.Count > 0)
+        {
+            <section class="match-side match-side--creatures" id="match-creatures" role="tabpanel">
+                <h2 class="section-title">Bichos de la misión</h2>
+                <div class="creature-list">
+                    @foreach (var creature in creatures)
+                    {
+                        <CreatureCard Creature="creature" MissionId="@(match.MissionId!)" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
+                    }
+                </div>
             </section>
         }
     </div>
@@ -329,7 +357,7 @@ else
 
     <MatchRecord Match="match" />
 
-    <DiceRoller />
+    <DiceRoller Mission="MissionCatalog.Find(match.MissionId)" />
 
     <div class="actions match-end">
         <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="Pause">
@@ -371,6 +399,7 @@ else
     private Guid? _rivalId;
     private (MatchSide Side, int Index)? _sheet;
     private MatchSide _tab = MatchSide.Own;
+    private bool _creaturesTab;
     private bool _confirmNext;
     private GearInfo? _rule;
     private string? _ruleTitle;
@@ -478,8 +507,8 @@ else
     {
         var pending = Pending(members);
         var id = side == MatchSide.Own ? "own" : "rival";
-        <button type="button" role="tab" class="page-tabs__tab match-tabs__tab @(_tab == side ? "is-active" : null)"
-                aria-selected="@(_tab == side ? "true" : "false")" aria-controls="match-side-@id" @onclick="() => _tab = side">
+        <button type="button" role="tab" class="page-tabs__tab match-tabs__tab @(_tab == side && !_creaturesTab ? "is-active" : null)"
+                aria-selected="@(_tab == side && !_creaturesTab ? "true" : "false")" aria-controls="match-side-@id" @onclick="() => { _tab = side; _creaturesTab = false; }">
             <span class="match-tabs__name">@name</span>
             <span class="match-tabs__pending @(pending == 0 ? "is-done" : null)">@(pending == 0 ? "todos han ido" : $"{pending} por actuar")</span>
         </button>
@@ -758,6 +787,8 @@ else
         var campaign = await Campaigns.SaveCurrentAsync();
         Navigation.NavigateTo($"campanas/{campaign.Id}");
     });
+
+    private Task SetWounds((string Key, int Wounds) change) => RunAsync(() => Matches.SetCreatureWoundsAsync(change.Key, change.Wounds));
 
     private Task Pause() => RunAsync(async () =>
     {

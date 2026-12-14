@@ -120,6 +120,18 @@ public class RulebookTests
     }
 
     [Fact]
+    public void Weapon_users_list_owner_and_borrowers()
+    {
+        string[] Users(string weapon) => Book.WeaponUsers(Assert.Single(Book.Weapons, w => w.Name == weapon)).Select(f => f.Id).ToArray();
+
+        Assert.Equal(["chatarreros", "craabianos"], Users("Trabuco"));
+        Assert.Equal(["sangre-negra", "slashers"], Users("Motosierra"));
+        Assert.Equal(["troupe", "ostra-azul"], Users("Látigo"));
+        Assert.Equal(["chatarreros"], Users("Vaporeta"));
+        Assert.Empty(Users("Pistola"));
+    }
+
+    [Fact]
     public void Preset_lists_use_real_troops_and_about_350_points()
     {
         Assert.NotEmpty(Book.Lists);

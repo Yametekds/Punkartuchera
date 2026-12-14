@@ -73,4 +73,16 @@ public class MissionsPageTests : UiTestContext
             Assert.NotEmpty(page.FindAll(".mission-lucky .mission-card__author"));
         }
     }
+
+    [Fact]
+    public void Cards_show_the_version_the_pot_objective_and_the_creatures()
+    {
+        var page = Render<MissionsPage>();
+
+        Assert.NotEmpty(page.Find("#mision-cazafantasmones").QuerySelectorAll(".mission-card__version"));
+        Assert.Empty(page.Find("#mision-sujetame-el-cubata").QuerySelectorAll(".mission-card__version"));
+        Assert.Equal("torneo/reglas", page.Find("#mision-el-hacha-de-la-paz .mission-card__pot a").GetAttribute("href"));
+        Assert.Empty(page.FindAll("#mision-cazafantasmones .mission-card__pot"));
+        Assert.Contains("×6", page.Find("#mision-semillas-espaciales .mission-card__creatures").TextContent, StringComparison.Ordinal);
+    }
 }
