@@ -451,6 +451,15 @@
     font-weight: 700;
 }
 
+/* Valor con lo condicional sumado ("5 (9)"), debajo del número. */
+.print-stats__alt {
+    display: block;
+    font-family: "Sora Print", var(--punk-font-body);
+    font-size: 6.5pt;
+    font-weight: 700;
+    line-height: 1;
+}
+
 /* Atributos con el Blindaje (chapa remachada) y las Balas (bala) al lado, a la misma altura */
 .print-profile__line {
     display: flex;
