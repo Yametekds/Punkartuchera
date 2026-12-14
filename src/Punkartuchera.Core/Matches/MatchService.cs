@@ -376,6 +376,33 @@ public sealed class MatchService(
 
     public async Task EndAsync(CancellationToken cancellationToken = default)
     {
+        var match = await LeaveAsync(cancellationToken);
+        if (match is not null)
+        {
+            await ForgetAsync(match, cancellationToken);
+        }
+
+        Notify();
+    }
+
+    public async Task<ActiveMatch?> EndKeepingAsync(CancellationToken cancellationToken = default)
+    {
+        var match = await LeaveAsync(cancellationToken);
+        if (match is not null)
+        {
+            await store.DeleteAsync(match.Id, cancellationToken);
+        }
+
+        Notify();
+        return match;
+    }
+
+    public Task SetCampaignAsync(MatchCampaign? campaign, CancellationToken cancellationToken = default) =>
+        ChangeLocalAsync(match => match.Campaign = campaign, cancellationToken);
+
+    /// <summary>Quita la partida de pantalla y, si es en línea, la cierra en el relé.</summary>
+    private async Task<ActiveMatch?> LeaveAsync(CancellationToken cancellationToken)
+    {
         var match = Current;
         if (match?.Ticket is { } ticket && !match.ClosedByRival)
         {
@@ -393,12 +420,7 @@ public sealed class MatchService(
         Current = null;
         Connection = RelayStatus.Offline;
         await store.SetCurrentIdAsync(null, cancellationToken);
-        if (match is not null)
-        {
-            await ForgetAsync(match, cancellationToken);
-        }
-
-        Notify();
+        return match;
     }
 
     public Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default) =>

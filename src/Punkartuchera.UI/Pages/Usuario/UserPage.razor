@@ -315,6 +315,11 @@
         }
 
         parts.Add(Count(s.Matches, "partida", "partidas"));
+        if (s.Campaigns > 0)
+        {
+            parts.Add(Count(s.Campaigns, "campaña", "campañas"));
+        }
+
         parts.Add(Count(s.Photos, "foto", "fotos"));
         return string.Join(", ", parts) + ".";
     }

@@ -1,5 +1,6 @@
 using System.Text;
 using Punkartuchera.Core.Backup;
+using Punkartuchera.Core.Campaigns;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Rules;
@@ -24,8 +25,9 @@ public class BackupTests
         public InMemoryPhotoStore Photos { get; } = new();
         public InMemorySavedMatchStore Matches { get; } = new();
         public InMemoryUserProfileStore Profile { get; } = new();
+        public InMemoryCampaignStore Campaigns { get; } = new();
 
-        public BackupService Backup => new(Bands, Photos, Matches, Profile, Rules);
+        public BackupService Backup => new(Bands, Photos, Matches, Profile, Rules, Campaigns);
     }
 
     [Fact]
@@ -204,5 +206,37 @@ public class BackupTests
         };
         await device.Matches.SaveAsync(match);
         return (band, match);
+    }
+
+    [Fact]
+    public async Task Campaigns_travel_with_their_matches_and_photos()
+    {
+        var photo = await _old.Photos.SaveAsync(TablePhoto, "image/jpeg");
+        var campaign = new Campaign
+        {
+            Name = "Verano chungo",
+            BandName = "Los Oxidados",
+            Minicampaign = Punkartuchera.Core.Missions.MissionCatalog.SummerCampaign,
+            Matches =
+            [
+                new ActiveMatch { OwnBandName = "Los Oxidados", OwnScore = 4, Notes = "Cicatriz", Photos = [new MatchPhoto { Key = photo, Round = 2 }] },
+                new ActiveMatch { OwnBandName = "Los Oxidados", RivalScore = 2 },
+            ],
+        };
+        campaign.Matches[0].Campaign = new MatchCampaign(campaign.Id, campaign.Name, 1);
+        await _old.Campaigns.SaveAsync(campaign);
+
+        var backup = await _old.Backup.CreateAsync();
+        Assert.Equal(1, backup.Summary.Campaigns);
+        var summary = await _new.Backup.RestoreAsync(await _new.Backup.ReadAsync(new MemoryStream(backup.Content)));
+
+        Assert.Equal(1, summary.Campaigns);
+        var restored = (await _new.Campaigns.GetAsync(campaign.Id))!;
+        Assert.Equal("Verano chungo", restored.Name);
+        Assert.Equal([4, 0], restored.Matches.Select(m => m.OwnScore));
+        Assert.Equal("Cicatriz", restored.Matches[0].Notes);
+        Assert.Equal(1, restored.Matches[0].Campaign!.Number);
+        var key = restored.Matches[0].Photos.Single().Key;
+        Assert.Equal(TablePhoto, (await _new.Photos.GetAsync(key))!.Data);
     }
 }

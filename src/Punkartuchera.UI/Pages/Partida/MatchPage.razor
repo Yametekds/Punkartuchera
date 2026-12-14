@@ -1,8 +1,12 @@
 @page "/partida"
+@using Punkartuchera.Core.Campaigns
 @using Punkartuchera.Core.Matches
 @using Punkartuchera.Relay.Contracts
 @implements IAsyncDisposable
 @inject IMatchService Matches
+@inject CampaignService Campaigns
+@inject IRulesCatalog Catalog
+@inject NavigationManager Navigation
 @inject BandService Bands
 @inject IJSRuntime JS
 @inject MatchAidCatalog AidCatalog
@@ -55,6 +59,10 @@ else if (Matches.Current is not { } match)
                         </span>
                         <span class="match-saved__meta">
                             @SavedWhen(saved.UpdatedAt)
+                            @if (saved.Campaign is { } savedCampaign)
+                            {
+                                <text> · @savedCampaign.Name, partida @savedCampaign.Number</text>
+                            }
                             @if (MissionCatalog.Find(saved.MissionId) is { } savedMission)
                             {
                                 <text> · @savedMission.Name</text>
@@ -93,9 +101,16 @@ else if (Matches.Current is not { } match)
     }
     else
     {
+        @if (_campaign is { } campaign)
+        {
+            <p class="notice match-campaign" role="status">
+                <span><strong>Campaña @campaign.Name</strong> · partida @(campaign.Matches.Count + 1) con @campaign.BandName. Al acabar se guarda en la campaña.</span>
+                <button type="button" class="btn btn--ghost" @onclick="LeaveCampaign">Jugar una suelta</button>
+            </p>
+        }
         <h2 class="section-title">Mi banda</h2>
         <div class="faction-grid">
-            @foreach (var band in _bands.Where(b => !b.IsReadOnly))
+            @foreach (var band in _bands.Where(b => !b.IsReadOnly && (_campaign is null || b.Id == _campaign.BandId)))
             {
                 <button type="button" class="faction-tile @(band.Id == _ownId ? "is-selected" : null)"
                         aria-pressed="@((band.Id == _ownId) ? "true" : "false")" @onclick="() => SelectOwn(band.Id)">
@@ -205,6 +220,11 @@ else
         </p>
     }
 
+    @if (match.Campaign is { } link)
+    {
+        <p class="match-campaign-label"><Icon Path="@Icons.Route" /> <span><a href="campanas/@link.Id">Campaña @link.Name</a> · Partida @link.Number</span></p>
+    }
+
     <section class="match-score match-bar" aria-label="Marcador y ronda">
         @ScoreView(MatchSide.Own, match.OwnBandName)
         <div class="match-bar__round">
@@ -268,7 +288,9 @@ else
         <TournamentResultQr Match="match" />
     }
 
-    var creatures = MissionDetails.CreaturesOf(MissionCatalog.Find(match.MissionId));
+    var missionCreatures = MissionDetails.CreaturesOf(MissionCatalog.Find(match.MissionId));
+    var campaignCreatures = CampaignCreaturesOf(match);
+    var creatures = missionCreatures.Concat(campaignCreatures.Select(c => c.Creature)).ToList();
     @if (match.HasRival || creatures.Count > 0)
     {
         <div class="match-tabs page-tabs @(creatures.Count > 0 ? "match-tabs--creatures" : null)" role="tablist" aria-label="Qué ver">
@@ -306,13 +328,28 @@ else
         @if (creatures.Count > 0)
         {
             <section class="match-side match-side--creatures" id="match-creatures" role="tabpanel">
-                <h2 class="section-title">Bichos de la misión</h2>
-                <div class="creature-list">
-                    @foreach (var creature in creatures)
-                    {
-                        <CreatureCard Creature="creature" MissionId="@(match.MissionId!)" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
-                    }
-                </div>
+                @if (missionCreatures.Count > 0)
+                {
+                    <h2 class="section-title">Bichos de la misión</h2>
+                    <div class="creature-list">
+                        @foreach (var creature in missionCreatures)
+                        {
+                            <CreatureCard Creature="creature" MissionId="@(match.MissionId!)" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
+                        }
+                    </div>
+                }
+                @if (campaignCreatures.Count > 0)
+                {
+                    <h2 class="section-title">Bichos y NPC de la campaña</h2>
+                    <div class="creature-list">
+                        @foreach (var (creature, profile) in campaignCreatures)
+                        {
+                            <CreatureCard Creature="creature" MissionId="@CampaignCreatures.WoundScope" Photo="profile.Photo"
+                                          Npc="@(profile.Kind == CampaignProfileKind.Npc ? profile.Npc : null)" FactionId="@profile.FactionId"
+                                          Wounds="match.CreatureWounds" OnWounds="SetWounds" />
+                        }
+                    </div>
+                }
             </section>
         }
     </div>
@@ -344,7 +381,14 @@ else
         <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="Pause">
             <Icon Path="@Icons.Back" /> Dejar para luego
         </button>
-        <ConfirmButton Text="Terminar y borrar" ConfirmText="Sí, borrarla" OnConfirm="End" />
+        @if (match.Campaign is not null)
+        {
+            <ConfirmButton Text="Guardar en la campaña" ConfirmText="Sí, se acabó" Destructive="false" OnConfirm="SaveToCampaign" />
+        }
+        else
+        {
+            <ConfirmButton Text="Terminar y borrar" ConfirmText="Sí, borrarla" OnConfirm="End" />
+        }
     </div>
 }
 
@@ -352,6 +396,15 @@ else
     /// <summary>Misión con la que se llega desde la página de misiones.</summary>
     [SupplyParameterFromQuery(Name = "mision")]
     public string? MissionQuery { get; set; }
+
+    /// <summary>Campaña desde la que se llega para empezar una partida suya.</summary>
+    [SupplyParameterFromQuery(Name = "campana")]
+    public Guid? CampaignQuery { get; set; }
+
+    private Campaign? _campaign;
+
+    /// <summary>Campaña de la partida en pantalla, para sacar sus bichos y NPC.</summary>
+    private Campaign? _matchCampaign;
 
     private string? _missionId;
     private IReadOnlyList<Band> _bands = [];
@@ -395,8 +448,10 @@ else
 
         await LoadBandsAsync();
         await LoadSavedAsync();
+        await LoadMatchCampaignAsync();
         _ownId = _bands.FirstOrDefault(b => !b.IsReadOnly)?.Id;
         _missionId = MissionCatalog.Find(MissionQuery)?.Id;
+        await LoadCampaignAsync();
         _loading = false;
     }
 
@@ -640,28 +695,71 @@ else
     private Task CreateOnline() => RunAsync(async () =>
     {
         await Matches.CreateOnlineAsync(_ownId!.Value);
-        await ApplyMissionAsync();
+        await ApplyStartAsync();
     });
 
     private Task JoinOnline() => RunAsync(async () =>
     {
         await Matches.JoinOnlineAsync(_code ?? string.Empty, _ownId!.Value);
-        await ApplyMissionAsync();
+        await ApplyStartAsync();
     });
 
     private Task StartLocal() => RunAsync(async () =>
     {
         await Matches.StartLocalAsync(_ownId!.Value, _rivalId!.Value);
-        await ApplyMissionAsync();
+        await ApplyStartAsync();
     });
 
-    /// <summary>Ancla la partida recién empezada a la misión elegida al crearla.</summary>
-    private async Task ApplyMissionAsync()
+    /// <summary>Mete la partida recién empezada en su campaña y la ancla a la misión elegida al crearla.</summary>
+    private async Task ApplyStartAsync()
     {
+        if (_campaign is not null)
+        {
+            await Campaigns.JoinCurrentAsync(_campaign.Id);
+            _campaign = null;
+        }
+
         if (_missionId is not null)
         {
             await Matches.SetStartingMissionAsync(_missionId);
         }
+    }
+
+    /// <summary>
+    /// Con <c>?campana=</c> la partida nueva es de esa campaña: juega su banda y, si sigue una minicampaña,
+    /// la misión que toca. Si la banda ya no existe, se avisa y la partida queda suelta.
+    /// </summary>
+    private async Task LoadCampaignAsync()
+    {
+        _campaign = CampaignQuery is { } id ? await Campaigns.GetAsync(id) : null;
+        if (_campaign is null)
+        {
+            return;
+        }
+
+        if (_bands.FirstOrDefault(b => b.Id == _campaign.BandId && !b.IsReadOnly) is null)
+        {
+            _error = $"La banda de la campaña ({_campaign.BandName}) ya no existe. Sin ella no hay campaña que valga.";
+            _campaign = null;
+            return;
+        }
+
+        _ownId = _campaign.BandId;
+        _missionId ??= CampaignService.NextMissionId(_campaign);
+
+        // Se llega para empezar una partida nueva: la que hubiera en pantalla queda a medias.
+        if (Matches.Current is not null)
+        {
+            await Matches.PauseAsync();
+            await LoadSavedAsync();
+        }
+    }
+
+    private void LeaveCampaign()
+    {
+        _campaign = null;
+        _ownId = _bands.FirstOrDefault(b => !b.IsReadOnly)?.Id;
+        _missionId = MissionCatalog.Find(MissionQuery)?.Id;
     }
 
     private Task Reconnect() => RunAsync(() => Matches.ReconnectAsync());
@@ -704,6 +802,33 @@ else
     {
         await Matches.EndAsync();
         await AfterLeavingAsync();
+    });
+
+    /// <summary>Bichos y NPC de la campaña que salen en el paso de esta partida.</summary>
+    private List<(MissionCreature Creature, CampaignProfile Profile)> CampaignCreaturesOf(ActiveMatch match) =>
+        match.Campaign is { } link && _matchCampaign?.Id == link.Id
+            ? _matchCampaign.ProfilesFor(link.Number)
+                .Select(p => (Creature: CampaignCreatures.ToCreature(p, CatalogStats), Profile: p))
+                .Where(x => x.Creature is not null)
+                .Select(x => (x.Creature!, x.Profile))
+                .ToList()
+            : [];
+
+    private IReadOnlyList<StatDefinition> CatalogStats => Catalog.Stats;
+
+    private async Task LoadMatchCampaignAsync()
+    {
+        var id = Matches.Current?.Campaign?.Id;
+        if (id != _matchCampaign?.Id)
+        {
+            _matchCampaign = id is { } campaignId ? await Campaigns.GetAsync(campaignId) : null;
+        }
+    }
+
+    private Task SaveToCampaign() => RunAsync(async () =>
+    {
+        var campaign = await Campaigns.SaveCurrentAsync();
+        Navigation.NavigateTo($"campanas/{campaign.Id}");
     });
 
     private Task SetWounds((string Key, int Wounds) change) => RunAsync(() => Matches.SetCreatureWoundsAsync(change.Key, change.Wounds));
@@ -762,7 +887,7 @@ else
         {
             await action();
         }
-        catch (Exception ex) when (ex is MatchException or RelayException)
+        catch (Exception ex) when (ex is MatchException or RelayException or CampaignException)
         {
             _error = ex.Message;
         }
@@ -812,6 +937,7 @@ else
             await LoadBandsAsync();
         }
 
+        await LoadMatchCampaignAsync();
         StateHasChanged();
     });
 

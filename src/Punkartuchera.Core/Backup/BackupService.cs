@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Punkartuchera.Core.Campaigns;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Rules;
@@ -19,7 +20,8 @@ public sealed class BackupService(
     IPhotoStore photos,
     ISavedMatchStore matches,
     IUserProfileStore profiles,
-    IRulesCatalog rules)
+    IRulesCatalog rules,
+    ICampaignStore? campaigns = null)
 {
     public const string FileExtension = ".json";
     public const string ContentType = "application/json";
@@ -29,6 +31,7 @@ public sealed class BackupService(
 
     public const int MaxBands = 500;
     public const int MaxMatches = 500;
+    public const int MaxCampaigns = 200;
 
     /// <summary>Máximo de contadores por bando en una partida.</summary>
     public const int MaxCounters = 50;
@@ -45,6 +48,7 @@ public sealed class BackupService(
             Settings = new BackupSettings { FontScale = profile.FontScale, Font = profile.Font },
             Bands = (await bands.GetAllAsync(cancellationToken)).OrderBy(b => b.CreatedAt).ToList(),
             Matches = (await matches.GetAllAsync(cancellationToken)).OrderBy(m => m.StartedAt).ToList(),
+            Campaigns = campaigns is null ? [] : (await campaigns.GetAllAsync(cancellationToken)).OrderBy(c => c.CreatedAt).ToList(),
         };
 
         var packaged = new Dictionary<string, PackagedPhoto?>();
@@ -69,7 +73,7 @@ public sealed class BackupService(
             }
         }
 
-        foreach (var match in backup.Matches)
+        foreach (var match in backup.Matches.Concat(backup.Campaigns.SelectMany(c => c.Matches)))
         {
             var kept = new List<MatchPhoto>();
             foreach (var photo in match.Photos)
@@ -118,7 +122,7 @@ public sealed class BackupService(
             throw new BackupException("La copia viene de una versión más nueva de la app. Actualiza y vuelve a probar.");
         }
 
-        if ((backup.Bands?.Count ?? 0) > MaxBands || (backup.Matches?.Count ?? 0) > MaxMatches)
+        if ((backup.Bands?.Count ?? 0) > MaxBands || (backup.Matches?.Count ?? 0) > MaxMatches || (backup.Campaigns?.Count ?? 0) > MaxCampaigns)
         {
             throw new BackupException("La copia trae más bandas o partidas de las que la app puede guardar.");
         }
@@ -128,6 +132,7 @@ public sealed class BackupService(
         backup.Bands = (backup.Bands ?? []).OfType<Band>().ToList();
         backup.Matches = (backup.Matches ?? []).OfType<ActiveMatch>().ToList();
         backup.Photos = (backup.Photos ?? []).OfType<PackagedPhoto>().ToList();
+        backup.Campaigns = (backup.Campaigns ?? []).OfType<Campaign>().ToList();
 
         foreach (var band in backup.Bands)
         {
@@ -137,6 +142,11 @@ public sealed class BackupService(
         foreach (var match in backup.Matches)
         {
             Tidy(match);
+        }
+
+        foreach (var campaign in backup.Campaigns)
+        {
+            CampaignSanitizer.Tidy(campaign, rules);
         }
 
         return backup;
@@ -188,7 +198,7 @@ public sealed class BackupService(
             }
         }
 
-        foreach (var match in backup.Matches)
+        async Task RestorePhotosAsync(ActiveMatch match)
         {
             var kept = new List<MatchPhoto>();
             foreach (var photo in match.Photos)
@@ -201,6 +211,11 @@ public sealed class BackupService(
             }
 
             match.Photos = kept;
+        }
+
+        foreach (var match in backup.Matches)
+        {
+            await RestorePhotosAsync(match);
 
             var previous = await matches.GetAsync(match.Id, cancellationToken);
             await matches.SaveAsync(match, cancellationToken);
@@ -209,6 +224,27 @@ public sealed class BackupService(
                 foreach (var photo in previous.Photos)
                 {
                     await photos.DeleteAsync(photo.Key, cancellationToken);
+                }
+            }
+        }
+
+        if (campaigns is not null)
+        {
+            foreach (var campaign in backup.Campaigns)
+            {
+                foreach (var match in campaign.Matches)
+                {
+                    await RestorePhotosAsync(match);
+                }
+
+                var previous = await campaigns.GetAsync(campaign.Id, cancellationToken);
+                await campaigns.SaveAsync(campaign, cancellationToken);
+                if (previous is not null)
+                {
+                    foreach (var photo in previous.Matches.SelectMany(m => m.Photos))
+                    {
+                        await photos.DeleteAsync(photo.Key, cancellationToken);
+                    }
                 }
             }
         }
@@ -246,6 +282,9 @@ public sealed class BackupService(
         }
     }
 
+    /// <summary>Arregla una partida que viene de un archivo: topes, textos y referencias que la app entiende.</summary>
+    internal static void TidyMatch(ActiveMatch match) => Tidy(match);
+
     private static void Tidy(ActiveMatch match)
     {
         match.Round = Math.Clamp(match.Round, 1, ActiveMatch.MaxRound);
@@ -254,6 +293,9 @@ public sealed class BackupService(
         match.RivalScore = Math.Clamp(match.RivalScore, 0, ActiveMatch.MaxCount);
         match.OwnBandName = RivalBandSanitizer.CleanText(match.OwnBandName, BandService.MaxNameLength);
         match.RivalBandName = match.RivalBandName is null ? null : RivalBandSanitizer.CleanText(match.RivalBandName, BandService.MaxNameLength);
+        match.Campaign = match.Campaign is { } link
+            ? link with { Name = RivalBandSanitizer.CleanText(link.Name, Campaign.MaxNameLength), Number = Math.Clamp(link.Number, 1, Campaign.MaxMatches) }
+            : null;
         match.Own = TidyMembers(match.Own);
         match.Rival = TidyMembers(match.Rival);
         match.OwnCounters = TidyCounters(match.OwnCounters);
@@ -333,7 +375,7 @@ public sealed class BackupService(
 public sealed record BackupResult(string FileName, byte[] Content, BackupSummary Summary);
 
 /// <summary>Resumen de lo que lleva una copia.</summary>
-public sealed record BackupSummary(string Nickname, DateTimeOffset CreatedAt, int OwnBands, int RivalBands, int Matches, int Photos, int Ammo)
+public sealed record BackupSummary(string Nickname, DateTimeOffset CreatedAt, int OwnBands, int RivalBands, int Matches, int Photos, int Ammo, int Campaigns = 0)
 {
     public static BackupSummary Of(BackupFile backup) => new(
         backup.Nickname,
@@ -342,7 +384,8 @@ public sealed record BackupSummary(string Nickname, DateTimeOffset CreatedAt, in
         backup.Bands.Count(b => b.IsReadOnly),
         backup.Matches.Count,
         backup.Photos.Count,
-        backup.Bands.Where(b => !b.IsReadOnly).SelectMany(b => b.Members).Sum(m => m.Ammo));
+        backup.Bands.Where(b => !b.IsReadOnly).SelectMany(b => b.Members).Sum(m => m.Ammo),
+        backup.Campaigns.Count);
 }
 
 public sealed class BackupException(string message) : Exception(message);

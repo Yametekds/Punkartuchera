@@ -2,8 +2,8 @@
 // Cada almacén guarda registros { key, value } donde value es siempre un string.
 
 const DB_NAME = 'punkartuchera';
-const DB_VERSION = 3;
-const STORES = ['bands', 'photos', 'matches', 'tournaments'];
+const DB_VERSION = 4;
+const STORES = ['bands', 'photos', 'matches', 'tournaments', 'campaigns'];
 
 let dbPromise;
 

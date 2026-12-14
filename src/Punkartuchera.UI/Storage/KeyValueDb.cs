@@ -13,6 +13,7 @@ public sealed class KeyValueDb(IJSRuntime js) : JsModule(js, "punkDb.js")
     public const string PhotosStore = "photos";
     public const string MatchesStore = "matches";
     public const string TournamentsStore = "tournaments";
+    public const string CampaignsStore = "campaigns";
 
 
 

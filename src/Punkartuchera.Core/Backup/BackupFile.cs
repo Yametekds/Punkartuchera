@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Punkartuchera.Core.Campaigns;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Sharing;
@@ -32,6 +33,9 @@ public sealed class BackupFile
     public List<Band> Bands { get; set; } = [];
 
     public List<ActiveMatch> Matches { get; set; } = [];
+
+    /// <summary>Campañas con sus partidas terminadas.</summary>
+    public List<Campaign> Campaigns { get; set; } = [];
 
     /// <summary>Fotos de miniaturas y de la mesa, indexadas por la clave con la que las nombran bandas y partidas.</summary>
     public List<PackagedPhoto> Photos { get; set; } = [];

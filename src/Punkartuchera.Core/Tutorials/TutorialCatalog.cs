@@ -14,6 +14,7 @@ public static class TutorialCatalog
         Terrain(),
         MissionsAndTournaments(),
         MissionsWithRules(),
+        Campaigns(),
     ];
 
     public static Tutorial? Find(string? id) => All.FirstOrDefault(t => t.Id == id);
@@ -42,6 +43,7 @@ public static class TutorialCatalog
                 "• **Reglas**: el reglamento resumido, con buscador y todas las facciones.",
                 "• **Mapa**: generador de mesas con la escenografía repartida.",
                 "• **Partida**: el marcador para la bronca de hoy.",
+                "• **Campañas**: tu banda partida tras partida, con tus propias misiones, bichos y NPC.",
                 "• **Misiones**: los escenarios oficiales, mascados y con uno al azar.",
                 "• **Torneo**: monta un torneo suizo con las reglas del POTS.",
                 "• **Tutoriales**: esto que estás leyendo, por si se te olvida.",
@@ -648,6 +650,77 @@ public static class TutorialCatalog
             ])
             {
                 Link = new("partida", "Ir a la partida"),
+            },
+        ]);
+
+    private static Tutorial Campaigns() => new(
+        "campanas",
+        "Campañas",
+        "Partida tras partida",
+        "Encadena partidas con tu banda, monta tus propias misiones con bichos y NPC, y pásale la campaña a tus colegas.",
+        [
+            new("Qué es una campaña",
+            [
+                "Una campaña es **tu banda jugando una partida detrás de otra**. Cada partida que acabas se queda apuntada **en orden**, con su marcador, su misión, sus notas y sus fotos.",
+                "En **Campañas** le pones **nombre**, eliges **tu banda** (es la misma toda la campaña; el rival cambia cuando quieras) y decides las misiones:",
+                "• Una **minicampaña de la Punkomunidad**: sus misiones salen como pasos, ya en orden.",
+                "• **Montadas por ti**: añades los pasos que quieras desde la página de la campaña.",
+                "• **Libres**: sin pasos, cada partida elige su misión.",
+            ])
+            {
+                Link = new("campanas", "Ir a Campañas"),
+            },
+            new("Monta tus pasos",
+            [
+                "En la campaña, **Añadir paso**. Cada paso es:",
+                "• Una **misión de la app**, elegida como al crear una partida.",
+                "• Una **escrita a mano**: título, qué pasa y cómo se puntúa, y una **foto** o un plano.",
+                "Con las flechas **↑ ↓** cambias el orden. La partida 1 juega el paso 1, la 2 el 2… y cuando se acaban, la misión la elegís vosotros.",
+                "Con **Editar** le pones **portada** y una **descripción**: la historia, lo que se arrastra de una partida a otra o las normas de la casa.",
+            ])
+            {
+                Shots =
+                [
+                    new("campanas.webp", "Página de una campaña con su balance, la siguiente misión y la lista de pasos", "Una campaña con sus pasos."),
+                ],
+            },
+            new("Bichos y NPC",
+            [
+                "En **Bichos y NPC** metes lo que no es de ninguna banda:",
+                "• **Bicho de una misión**: los que traen las misiones de la app, con su perfil.",
+                "• **Bicho desde cero**: nombre, cuántos hay, atributos, arma, qué hace y foto.",
+                "• **NPC**: eliges facción y tropa (un Marinero craabiano, por ejemplo) y le cambias **equipo, nombre y foto** como a cualquiera de tu banda.",
+                "• **NPC al azar**: dices la facción y los **puntos**, y la app reparte la chusma. Cada uno lleva **al menos un arma**, y si es de fuego, **de 1 a 3 balas de regalo** que no cuentan en los puntos.",
+                "En cada paso decides **qué bichos y NPC salen**; los nuevos salen en todos hasta que los quites.",
+            ])
+            {
+                Shots =
+                [
+                    new("campana-npc-azar.webp", "Hoja de NPC al azar con la facción, los puntos y la tirada", "NPC al azar por puntos."),
+                ],
+            },
+            new("A jugar",
+            [
+                "Dale a **Nueva partida** en la campaña: te lleva a **Partida** con tu banda puesta y la misión del paso ya elegida. Solo falta el rival.",
+                "Durante la partida verás **Campaña · Partida N** arriba, y en la pestaña **Bichos** salen los de la misión y los de tu campaña, con su **contador de Dureza**.",
+                "Al acabar, el botón ya no borra: **Guardar en la campaña** la deja apuntada y te lleva de vuelta.",
+            ])
+            {
+                Link = new("partida", "Ir a la partida"),
+                Shots =
+                [
+                    new("campana-partida.webp", "Pestaña Bichos de una partida de campaña con los NPC y su contador de Dureza", "Los bichos de la campaña en la partida."),
+                ],
+            },
+            new("Pásasela a un colega",
+            [
+                "Abajo del todo, **Pásasela a un colega** saca un archivo **.punkcampaign**:",
+                "• **Sin mi progreso**: pasos, bichos, NPC y fotos. Para que tu colega la juegue desde cero.",
+                "• **Con mi progreso**: además, las partidas jugadas. Para guardarla o seguirla en otro móvil.",
+                "Tu **banda no va nunca**. Quien la recibe la abre en **Campañas** y elige con qué banda se la juega. Las campañas también entran en la **copia de seguridad** de Usuario.",
+            ])
+            {
+                Link = new("usuario", "Ir a Usuario"),
             },
         ]);
 }

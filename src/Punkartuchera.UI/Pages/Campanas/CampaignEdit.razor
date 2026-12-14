@@ -1,0 +1,123 @@
+@page "/campanas/{Id:guid}/editar"
+@using Punkartuchera.Core.Campaigns
+@using Punkartuchera.Core.Storage
+@implements IAsyncDisposable
+@inject CampaignService Campaigns
+@inject IPhotoStore Photos
+@inject NavigationManager Navigation
+
+<PageTitle>Editar campaña · Punkartuchera</PageTitle>
+
+@if (_loading)
+{
+    <p class="muted">Cargando…</p>
+}
+else if (_campaign is not { } campaign)
+{
+    <section class="punk-empty">
+        <h2>Esta campaña no existe</h2>
+        <a class="btn btn--primary" href="campanas">Volver a las campañas</a>
+    </section>
+}
+else
+{
+    <header class="page-header">
+        <a class="btn btn--icon" href="@BackHref" aria-label="Volver"><Icon Path="@Icons.Back" /></a>
+        <div class="page-header__title">
+            <span class="page-kicker">@campaign.BandName</span>
+            <h1 class="page-title distress">Editar campaña</h1>
+        </div>
+    </header>
+
+    <div class="stack">
+        <label class="field">
+            <span class="field__label">Nombre</span>
+            <input class="field__input" @bind="campaign.Name" maxlength="@Campaign.MaxNameLength" />
+        </label>
+        <label class="field">
+            <span class="field__label">De qué va</span>
+            <textarea class="field__input" rows="5" @bind="campaign.Description" maxlength="@Campaign.MaxDescriptionLength"
+                      placeholder="La historia, lo que se arrastra de una partida a otra, las normas de la casa…"></textarea>
+        </label>
+        <div class="field">
+            <span class="field__label">Portada</span>
+            <PhotoPicker @bind-Value="campaign.Cover" OnPhotoStored="key => _newPhotos.Add(key)" />
+        </div>
+
+        @if (_error is not null)
+        {
+            <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+        }
+
+        <div class="actions">
+            <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="Save">Guardar</button>
+            <a class="btn btn--ghost" href="@BackHref">Cancelar</a>
+            <ConfirmButton Text="Borrar campaña" ConfirmText="Sí, con todas sus partidas" OnConfirm="Delete" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private Campaign? _campaign;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _saved;
+    private string? _error;
+    private readonly List<string> _newPhotos = [];
+
+    private string BackHref => $"campanas/{Id}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _campaign = await Campaigns.GetAsync(Id);
+        _loading = false;
+    }
+
+    private async Task Save()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Campaigns.SaveAsync(_campaign!);
+            _saved = true;
+            await DiscardUnusedAsync(_campaign!.Cover?.Key);
+            Navigation.NavigateTo(BackHref);
+        }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete()
+    {
+        await Campaigns.DeleteAsync(Id);
+        Navigation.NavigateTo("campanas", replace: true);
+    }
+
+    private async Task DiscardUnusedAsync(string? keep)
+    {
+        foreach (var key in _newPhotos.Where(k => k != keep))
+        {
+            await Photos.DeleteAsync(key);
+        }
+
+        _newPhotos.Clear();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_saved)
+        {
+            await DiscardUnusedAsync(null);
+        }
+    }
+}

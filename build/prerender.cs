@@ -159,11 +159,12 @@ using (var writer = System.Xml.XmlWriter.Create(Path.Combine(root, "sitemap.xml"
     urlset.Save(writer);
 }
 
-// Las rutas de bandas, partidas y torneos solo tienen datos guardados en el navegador de cada uno.
+// Las rutas de bandas, partidas, campañas y torneos solo tienen datos guardados en el navegador de cada uno.
 File.WriteAllText(Path.Combine(root, "robots.txt"), $"""
     User-agent: *
     Disallow: {site.AbsolutePath}bandas/
     Disallow: {site.AbsolutePath}partida
+    Disallow: {site.AbsolutePath}campanas
     Disallow: {site.AbsolutePath}usuario
     Disallow: {site.AbsolutePath}torneo/
     Disallow: {site.AbsolutePath}carcasa

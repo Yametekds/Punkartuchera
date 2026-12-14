@@ -77,6 +77,15 @@ public interface IMatchService
     /// <summary>Termina la partida de pantalla y la borra con sus fotos. En línea, la cierra también para el rival.</summary>
     Task EndAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Termina la partida de pantalla sin borrar sus fotos y la devuelve, para guardarla en otro sitio (una campaña).
+    /// En línea, la cierra también para el rival.
+    /// </summary>
+    Task<ActiveMatch?> EndKeepingAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Mete la partida de pantalla en una campaña (o la saca con null). Solo en este dispositivo.</summary>
+    Task SetCampaignAsync(MatchCampaign? campaign, CancellationToken cancellationToken = default);
+
     /// <summary>Apunta el mapa de la partida (o lo quita con null). Solo en este dispositivo.</summary>
     Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default);
 

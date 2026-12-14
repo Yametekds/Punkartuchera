@@ -1,0 +1,439 @@
+@page "/campanas/{Id:guid}"
+@using Punkartuchera.Core.Campaigns
+@using Punkartuchera.Core.Matches
+@using Punkartuchera.Core.Storage
+@inject CampaignService Campaigns
+@inject CampaignExchangeService Exchange
+@inject NpcGenerator Generator
+@inject IRulesCatalog Rules
+@inject IPhotoStore PhotoStore
+@inject FileSharer Sharer
+@inject NavigationManager Navigation
+
+<PageTitle>@(_campaign?.Name ?? "Campaña") · Punkartuchera</PageTitle>
+
+@if (_loading)
+{
+    <p class="muted">Desempolvando el diario de guerra…</p>
+}
+else if (_campaign is not { } campaign)
+{
+    <section class="punk-empty">
+        <h2>Esta campaña no existe</h2>
+        <p>O la borraste o nunca la hubo.</p>
+        <a class="btn btn--primary" href="campanas">Volver a las campañas</a>
+    </section>
+}
+else
+{
+    <header class="page-header">
+        <div class="page-header__title">
+            <span class="page-kicker">@campaign.BandName</span>
+            <h1 class="page-title distress">@campaign.Name</h1>
+        </div>
+        <a class="btn btn--ghost" href="campanas"><Icon Path="@Icons.Back" /> Campañas</a>
+    </header>
+
+    @if (_error is not null)
+    {
+        <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+    }
+
+    <div class="paper campaign-head">
+        @if (campaign.Cover is not null)
+        {
+            <MiniPortrait Photo="campaign.Cover" Alt="@campaign.Name" Size="lg" />
+        }
+        <div class="campaign-head__text">
+            <p class="campaign-head__record">@CampaignText.Record(campaign)</p>
+            @if (campaign.Description is not null)
+            {
+                <p class="campaign-head__description">@campaign.Description</p>
+            }
+            @if (campaign.Minicampaign is not null)
+            {
+                <p class="campaign-head__mini">Siguiendo la <strong>@campaign.Minicampaign</strong>.</p>
+            }
+            @if (campaign.NextStep is { } next)
+            {
+                <p>Siguiente paso: <strong>@CampaignText.StepName(next)</strong>.</p>
+            }
+            else if (campaign.Steps.Count > 0)
+            {
+                <p>Todos los pasos jugados. Si queréis más leña, la misión la elegís vosotros.</p>
+            }
+            <div class="actions">
+                <a class="btn btn--primary" href="partida?campana=@campaign.Id"><Icon Path="@Icons.Dice" /> Nueva partida</a>
+                <a class="btn btn--ghost" href="campanas/@campaign.Id/editar"><Icon Path="@Icons.Edit" /> Editar</a>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">Pasos</h2>
+    @if (campaign.Steps.Count == 0)
+    {
+        <p class="muted">Sin pasos fijos: cada partida elige su misión. Añade pasos si quieres una historia con su orden.</p>
+    }
+    else
+    {
+        <ol class="campaign-steps">
+            @for (var i = 0; i < campaign.Steps.Count; i++)
+            {
+                var index = i;
+                var step = campaign.Steps[i];
+                var state = index < campaign.Matches.Count ? "Jugado" : index == campaign.Matches.Count ? "Toca" : null;
+                <li class="card card--wood campaign-step @(state == "Jugado" ? "is-done" : null)">
+                    <span class="campaign-match__number">@(index + 1)</span>
+                    <a class="campaign-step__name" href="campanas/@campaign.Id/paso/@step.Id">
+                        <strong>@CampaignText.StepName(step)</strong>
+                        <span class="match-saved__meta">@(step.MissionId is null ? "Escrita a mano" : "Misión de la app")@(state is null ? "" : $" · {state}")</span>
+                    </a>
+                    <span class="campaign-step__move">
+                        <button type="button" class="btn btn--icon" aria-label="Subir @CampaignText.StepName(step)" disabled="@(_busy || index == 0)" @onclick="() => Move(index, -1)">↑</button>
+                        <button type="button" class="btn btn--icon" aria-label="Bajar @CampaignText.StepName(step)" disabled="@(_busy || index == campaign.Steps.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
+                    </span>
+                </li>
+            }
+        </ol>
+    }
+    <div class="actions">
+        <a class="btn btn--ghost" href="campanas/@campaign.Id/paso/nuevo"><Icon Path="@Icons.Plus" /> Añadir paso</a>
+    </div>
+
+    <h2 class="section-title">Bichos y NPC</h2>
+    @if (campaign.Profiles.Count == 0)
+    {
+        <p class="muted">Ni un bicho. Mete los de alguna misión, invéntate los tuyos o recluta NPC de cualquier facción.</p>
+    }
+    else
+    {
+        <ul class="campaign-profiles">
+            @foreach (var profile in campaign.Profiles)
+            {
+                <li class="card campaign-profile">
+                    <MiniPortrait Photo="profile.Photo" Alt="@profile.Name" Size="sm" />
+                    <span class="campaign-profile__info">
+                        <strong>@profile.Name@(profile.Count > 1 ? $" ×{profile.Count}" : "")</strong>
+                        <span class="match-saved__meta">@KindText(profile)</span>
+                    </span>
+                    @if (EditHref(campaign, profile) is { } href)
+                    {
+                        <a class="btn btn--ghost" href="@href">Editar</a>
+                    }
+                    else
+                    {
+                        <ConfirmButton Text="Quitar" ConfirmText="Sí, fuera" OnConfirm="() => RemoveProfile(profile)" />
+                    }
+                </li>
+            }
+        </ul>
+    }
+    <div class="actions campaign-profiles__add">
+        <button type="button" class="btn btn--ghost" @onclick="() => _sheet = SheetKind.Mission"><Icon Path="@Icons.Flag" /> Bicho de una misión</button>
+        <a class="btn btn--ghost" href="campanas/@campaign.Id/bicho/nuevo"><Icon Path="@Icons.Plus" /> Bicho desde cero</a>
+        <button type="button" class="btn btn--ghost" @onclick="() => _sheet = SheetKind.Npc"><Icon Path="@Icons.User" /> NPC</button>
+        <button type="button" class="btn btn--ghost" @onclick="OpenRandom"><Icon Path="@Icons.Dice" /> NPC al azar</button>
+    </div>
+
+    @if (campaign.Matches.Count > 0)
+    {
+        <h2 class="section-title">Partidas</h2>
+        <ol class="campaign-matches">
+            @foreach (var match in campaign.Matches.AsEnumerable().Reverse())
+            {
+                var mission = MissionCatalog.Find(match.MissionId);
+                var number = match.Campaign?.Number ?? campaign.Matches.IndexOf(match) + 1;
+                var stepName = campaign.StepOf(number) is { MissionId: null } handwritten ? handwritten.Title : mission?.Name;
+                <li class="card card--wood campaign-match">
+                    <details>
+                        <summary class="campaign-match__head">
+                            <span class="campaign-match__number">@number</span>
+                            <span class="campaign-match__info">
+                                <strong>vs @(match.RivalBandName ?? "Rival")</strong>
+                                <span class="match-saved__meta">
+                                    @CampaignText.Day(match.StartedAt)@(stepName is null ? "" : $" · {stepName}")
+                                </span>
+                            </span>
+                            <span class="campaign-match__result campaign-match__result--@CampaignText.Outcome(match).ToLowerInvariant()">
+                                @CampaignText.Outcome(match) <small>@match.OwnScore a @match.RivalScore</small>
+                            </span>
+                        </summary>
+                        <div class="campaign-match__body">
+                            <p class="match-saved__meta">
+                                @(match.IsOnline ? "En línea" : "En este móvil") · ronda @match.Round de @ActiveMatch.MaxRound
+                                · @match.Own.Count(m => m.Down) caídos tuyos, @match.Rival.Count(m => m.Down) del rival
+                            </p>
+                            @if (match.Notes is not null)
+                            {
+                                <p class="campaign-match__notes">@match.Notes</p>
+                            }
+                            @if (match.Photos.Count > 0)
+                            {
+                                <ul class="match-photos__grid">
+                                    @foreach (var photo in match.Photos)
+                                    {
+                                        <li>
+                                            <button type="button" class="match-photos__thumb" aria-label="Ver la foto de la ronda @photo.Round" @onclick="() => _open = photo">
+                                                @if (_urls.GetValueOrDefault(photo.Key) is { } url)
+                                                {
+                                                    <img src="@url" alt="" loading="lazy" />
+                                                }
+                                                <span>Ronda @photo.Round</span>
+                                            </button>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </details>
+                </li>
+            }
+        </ol>
+    }
+
+    <h2 class="section-title">Pásasela a un colega</h2>
+    <div class="paper campaign-share">
+        <p>Un archivo <strong>.punkcampaign</strong> con los pasos, los bichos, los NPC y las fotos. Tu banda no va nunca: cada uno la juega con la suya.</p>
+        <div class="actions">
+            <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="() => Share(false)"><Icon Path="@Icons.Share" /> Sin mi progreso</button>
+            <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="() => Share(true)"><Icon Path="@Icons.Share" /> Con mi progreso</button>
+        </div>
+        <p class="sheet__small">Con tu progreso van también las partidas jugadas, con sus notas y fotos: sirve para guardarla o seguirla en otro móvil.</p>
+        @if (_shared is not null)
+        {
+            <p class="muted" role="status">@_shared</p>
+        }
+    </div>
+
+    @if (_sheet == SheetKind.Mission)
+    {
+        <Sheet Title="Bichos de las misiones" OnClose="() => _sheet = null">
+            <ul class="campaign-pick">
+                @foreach (var (mission, creature) in CampaignService.MissionCreatures())
+                {
+                    <li>
+                        <button type="button" class="campaign-pick__item" disabled="@_busy" @onclick="() => AddMissionCreature(mission.Id, creature.Id)">
+                            <strong>@creature.Name</strong>
+                            <span>@mission.Name@(creature.Count > 1 ? $" · hay {creature.Count}" : "")</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </Sheet>
+    }
+    else if (_sheet == SheetKind.Npc)
+    {
+        <Sheet Title="Reclutar un NPC" OnClose="() => _sheet = null">
+            <p>Elige la facción y luego la tropa. Le cambias el equipo, el nombre y la foto como a cualquiera de tu banda.</p>
+            @FactionSelect()
+            <div class="actions">
+                <a class="btn btn--primary" href="campanas/@campaign.Id/npc/nuevo?faccion=@_factionId">Elegir tropa</a>
+            </div>
+        </Sheet>
+    }
+    else if (_sheet == SheetKind.Random)
+    {
+        <Sheet Title="NPC al azar" OnClose="() => _sheet = null">
+            <p>Dime de dónde y cuántos puntos. Cada uno sale con al menos un arma, y si es de fuego, con 1 a 3 balas de regalo que no cuentan.</p>
+            @FactionSelect()
+            <label class="field">
+                <span class="field__label">Puntos</span>
+                <input class="field__input" type="number" inputmode="numeric" min="1" max="@NpcGenerator.MaxPoints" @bind="_points" />
+            </label>
+            <div class="actions">
+                <button type="button" class="btn btn--ghost" @onclick="Roll"><Icon Path="@Icons.Dice" /> @(_rolled is null ? "Tirar" : "Otra tirada")</button>
+            </div>
+            @if (_rolled is { } rolled)
+            {
+                @if (rolled.Count == 0)
+                {
+                    <p class="notice"><span>Con esos puntos no llega ni para un pringao de esa facción.</span></p>
+                }
+                else
+                {
+                    <ul class="campaign-roll">
+                        @foreach (var npc in rolled)
+                        {
+                            <li>
+                                <span><strong>@npc.Name</strong> · @npc.Cost pts</span>
+                                <span class="campaign-roll__gear">@string.Join(", ", npc.Gear.Select(g => g.Name))@(npc.Ammo > 0 ? $" · {npc.Ammo} balas" : "")</span>
+                            </li>
+                        }
+                    </ul>
+                    <p class="sheet__small">Total: @rolled.Sum(n => n.Cost ?? 0) de @_points puntos.</p>
+                    <div class="actions">
+                        <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="AddRolled">Fichar a los @rolled.Count</button>
+                    </div>
+                }
+            }
+        </Sheet>
+    }
+}
+
+@if (_open is { } open)
+{
+    <div class="photo-viewer" role="dialog" aria-modal="true" aria-label="Foto de la mesa, ronda @open.Round">
+        <div class="photo-viewer__stage" @onclick="() => _open = null">
+            @if (_urls.GetValueOrDefault(open.Key) is { } url)
+            {
+                <img src="@url" alt="Foto de la mesa en la ronda @open.Round" />
+            }
+        </div>
+        <div class="photo-viewer__bar">
+            <span>Ronda @open.Round</span>
+            <button type="button" class="btn btn--ghost" @onclick="() => _open = null"><Icon Path="@Icons.Close" /> Cerrar</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    private enum SheetKind
+    {
+        Mission,
+        Npc,
+        Random,
+    }
+
+    private bool _loading = true;
+    private bool _busy;
+    private string? _error;
+    private string? _shared;
+    private Campaign? _campaign;
+    private MatchPhoto? _open;
+    private SheetKind? _sheet;
+    private string _factionId = string.Empty;
+    private int _points = 150;
+    private IReadOnlyList<Miniature>? _rolled;
+    private readonly Dictionary<string, string?> _urls = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _campaign = await Campaigns.GetAsync(Id);
+        _factionId = Generator.Factions.FirstOrDefault()?.Id ?? string.Empty;
+        _loading = false;
+        await LoadPhotosAsync();
+    }
+
+    private async Task LoadPhotosAsync()
+    {
+        foreach (var photo in _campaign?.Matches.SelectMany(m => m.Photos).Where(p => !_urls.ContainsKey(p.Key)).ToList() ?? [])
+        {
+            _urls[photo.Key] = (await PhotoStore.GetAsync(photo.Key))?.ToDataUrl();
+        }
+    }
+
+    private RenderFragment FactionSelect() => __builder =>
+    {
+        <label class="field">
+            <span class="field__label">Facción</span>
+            <select class="field__input" @bind="_factionId" @bind:after="() => _rolled = null">
+                @foreach (var faction in Generator.Factions)
+                {
+                    <option value="@faction.Id">@faction.Name</option>
+                }
+            </select>
+        </label>
+    };
+
+    private string KindText(CampaignProfile profile) => profile.Kind switch
+    {
+        CampaignProfileKind.Mission => $"Bicho de {MissionCatalog.Find(profile.MissionId)?.Name}",
+        CampaignProfileKind.Npc => $"NPC · {Rules.FindFaction(profile.FactionId)?.Name}{(profile.Npc?.Cost is { } cost ? $" · {cost} pts" : "")}",
+        _ => "Bicho desde cero",
+    };
+
+    private static string? EditHref(Campaign campaign, CampaignProfile profile) => profile.Kind switch
+    {
+        CampaignProfileKind.Creature => $"campanas/{campaign.Id}/bicho/{profile.Id}",
+        CampaignProfileKind.Npc => $"campanas/{campaign.Id}/npc/{profile.Id}",
+        _ => null,
+    };
+
+    private void OpenRandom()
+    {
+        _rolled = null;
+        _sheet = SheetKind.Random;
+    }
+
+    private void Roll() => _rolled = Generator.Generate(_factionId, _points, Random.Shared);
+
+    private Task AddRolled() => ChangeAsync(campaign =>
+    {
+        foreach (var npc in _rolled ?? [])
+        {
+            campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Npc, FactionId = _factionId, Npc = npc, Name = npc.Name, Photo = npc.Photo });
+        }
+
+        _rolled = null;
+        _sheet = null;
+    });
+
+    private Task AddMissionCreature(string missionId, string creatureId) => ChangeAsync(campaign =>
+    {
+        campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Mission, MissionId = missionId, CreatureId = creatureId });
+        _sheet = null;
+    });
+
+    private Task RemoveProfile(CampaignProfile profile) => ChangeAsync(campaign => campaign.Profiles.RemoveAll(p => p.Id == profile.Id));
+
+    private Task Move(int index, int delta) => ChangeAsync(campaign =>
+    {
+        var step = campaign.Steps[index];
+        campaign.Steps.RemoveAt(index);
+        campaign.Steps.Insert(index + delta, step);
+    });
+
+    private async Task ChangeAsync(Action<Campaign> change)
+    {
+        if (_campaign is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            change(_campaign);
+            _campaign = await Campaigns.SaveAsync(_campaign);
+        }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+            _campaign = await Campaigns.GetAsync(Id);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Share(bool withProgress)
+    {
+        _busy = true;
+        _error = null;
+        _shared = null;
+        try
+        {
+            var exported = await Exchange.ExportAsync(Id, withProgress);
+            var outcome = await Sharer.ShareAsync(exported.FileName, exported.Content, _campaign!.Name, "Campaña de Punkartuchera");
+            _shared = outcome switch
+            {
+                ShareOutcome.Shared => "Campaña enviada. A ver si tu colega sobrevive.",
+                ShareOutcome.Downloaded => $"Descargado «{exported.FileName}». Pásaselo como quieras.",
+                _ => null,
+            };
+        }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

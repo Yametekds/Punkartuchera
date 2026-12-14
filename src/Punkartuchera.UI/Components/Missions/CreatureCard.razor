@@ -1,7 +1,20 @@
-@* Ficha de un bicho de la misión, con el mismo estilo que las de las minis y su Dureza por copia. *@
+@* Ficha de un bicho de la misión o de la campaña, con el mismo estilo que las de las minis y su Dureza por copia. *@
 
+@if (Npc is not null)
+{
+    @* Un NPC sale de una tropa oficial: su ficha completa, con armas, habilidades y reglas *@
+    <div class="creature-card" id="@($"bicho-{Creature.Id}")">
+        <MemberCard Member="Npc" FactionId="@FactionId" Footer="Copies" />
+    </div>
+}
+else
+{
 <article class="datacard creature-card" id="@($"bicho-{Creature.Id}")">
     <header class="datacard__head">
+        @if (Photo is not null)
+        {
+            <MiniPortrait Photo="Photo" Alt="@Creature.Name" Size="sm" />
+        }
         <div class="datacard__title">
             <h3 class="datacard__name">@Creature.Name</h3>
             @if (Creature.Count > 1)
@@ -25,38 +38,51 @@
             <p class="creature-card__weapon"><strong>Arma:</strong> @weapon</p>
         }
         <p class="creature-card__rules">@Creature.Rules</p>
-        @if (Creature.Toughness is { } toughness)
-        {
-            <ul class="creature-card__copies" aria-label="Dureza de cada @Creature.Name">
-                @for (var copy = 1; copy <= Creature.Count; copy++)
-                {
-                    var key = Creature.WoundKey(MissionId, copy);
-                    var left = toughness - Math.Min(Wounds.GetValueOrDefault(key), toughness);
-                    <li class="@(left == 0 ? "is-down" : null)">
-                        <Stepper Label="@(Creature.Count > 1 ? $"Dureza {copy}" : "Dureza")" Compact="true" Min="0" Max="toughness"
-                                 Value="left" ValueChanged="value => OnWounds.InvokeAsync((key, toughness - value))" />
-                        @if (left == 0)
-                        {
-                            <span class="creature-card__down">Abatido</span>
-                        }
-                    </li>
-                }
-            </ul>
-        }
-        else
-        {
-            <p class="creature-card__note">No se le puede abatir.</p>
-        }
+        @Copies
     </div>
 </article>
+}
 
 @code {
     [Parameter, EditorRequired] public MissionCreature Creature { get; set; } = default!;
 
     [Parameter, EditorRequired] public string MissionId { get; set; } = string.Empty;
 
+    /// <summary>Foto del bicho, en los de campaña que la tienen.</summary>
+    [Parameter] public PhotoRef? Photo { get; set; }
+
     [Parameter] public IReadOnlyDictionary<string, int> Wounds { get; set; } = new Dictionary<string, int>();
+
+    /// <summary>Si es un NPC, su ficha de miniatura para enseñar armas, habilidades y reglas.</summary>
+    [Parameter] public Miniature? Npc { get; set; }
+
+    [Parameter] public string? FactionId { get; set; }
 
     /// <summary>Clave y heridas nuevas de una copia.</summary>
     [Parameter] public EventCallback<(string Key, int Wounds)> OnWounds { get; set; }
+
+    private RenderFragment Copies => @<text>
+@if (Creature.Toughness is { } toughness)
+{
+    <ul class="creature-card__copies" aria-label="Dureza de cada @Creature.Name">
+        @for (var copy = 1; copy <= Creature.Count; copy++)
+        {
+            var key = Creature.WoundKey(MissionId, copy);
+            var left = toughness - Math.Min(Wounds.GetValueOrDefault(key), toughness);
+            <li class="@(left == 0 ? "is-down" : null)">
+                <Stepper Label="@(Creature.Count > 1 ? $"Dureza {copy}" : "Dureza")" Compact="true" Min="0" Max="toughness"
+                         Value="left" ValueChanged="value => OnWounds.InvokeAsync((key, toughness - value))" />
+                @if (left == 0)
+                {
+                    <span class="creature-card__down">Abatido</span>
+                }
+            </li>
+        }
+    </ul>
+}
+else
+{
+    <p class="creature-card__note">No se le puede abatir.</p>
+}
+</text>;
 }

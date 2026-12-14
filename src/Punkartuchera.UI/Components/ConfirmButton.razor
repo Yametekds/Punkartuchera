@@ -1,16 +1,23 @@
-@* Botón de dos pasos para acciones destructivas, sin diálogos del navegador. *@
+@* Botón de dos pasos para acciones que no tienen vuelta atrás, sin diálogos del navegador. *@
 @if (_armed)
 {
     <span class="confirm">
-        <button type="button" class="btn btn--danger" @onclick="Confirm">@ConfirmText</button>
+        <button type="button" class="btn @(Destructive ? "btn--danger" : "btn--primary")" @onclick="Confirm">@ConfirmText</button>
         <button type="button" class="btn btn--ghost" @onclick="() => _armed = false">Cancelar</button>
     </span>
 }
 else
 {
-    <button type="button" class="btn btn--ghost btn--danger-text" @onclick="() => _armed = true">
-        <Icon Path="@Icons.Trash" /> @Text
-    </button>
+    @if (Destructive)
+    {
+        <button type="button" class="btn btn--ghost btn--danger-text" @onclick="() => _armed = true">
+            <Icon Path="@Icons.Trash" /> @Text
+        </button>
+    }
+    else
+    {
+        <button type="button" class="btn btn--blood" @onclick="() => _armed = true">@Text</button>
+    }
 }
 
 @code {
@@ -19,6 +26,9 @@ else
     [Parameter] public string ConfirmText { get; set; } = "Sí, borrar";
 
     [Parameter] public EventCallback OnConfirm { get; set; }
+
+    /// <summary>Borra algo: botón en rojo con papelera. Si no, botón normal que pide confirmar.</summary>
+    [Parameter] public bool Destructive { get; set; } = true;
 
     private bool _armed;
 
