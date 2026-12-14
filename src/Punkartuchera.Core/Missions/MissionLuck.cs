@@ -27,7 +27,7 @@ public sealed record MissionDirection(string Who, string HighNote)
     public const int Arrows = 8;
 }
 
-/// <summary>Las tiradas propias de cada misión, para la ventana «Suerte» de la partida.</summary>
+/// <summary>Las tiradas propias de cada misión (oficiales y de la Punkomunidad), para la ventana «Suerte» de la partida.</summary>
 public static class MissionLuck
 {
     private const string Reroll = "Sin flecha: vuelve a tirar.";
@@ -47,6 +47,64 @@ public static class MissionLuck
 
     private static readonly Dictionary<string, IReadOnlyList<MissionTable>> TablesById = new(StringComparer.Ordinal)
     {
+        ["cementerio-de-olvifantes"] =
+        [
+            new("Buscar perlas en un cadáver (por Acción)", 10,
+            [
+                R("1-6", "¡Perla!"),
+                R("7-9", "Yacimiento agotado: aquí ya no se busca más."),
+                R("10", "Puaaaaj. Tocas una glándula fecal y la mini cae Abatida en el acto."),
+            ]),
+            new("Buscar perlas en un excremento (por Acción)", 10,
+            [
+                R("1-4", "¡Perla!"),
+                R("5-10", "Yacimiento agotado: aquí ya no se busca más."),
+            ]),
+        ],
+        ["flipabobos"] =
+        [
+            new("¿Sale el lombriñón? (antes de recolectar)", 10,
+            [
+                R("1", "Nunca sale: recolecta tranquilo."),
+                R("2", "Sale si es la 6.ª recolección o más en esa alcantarilla."),
+                R("3-4", "Sale si es la 5.ª o más."),
+                R("5", "Sale si es la 4.ª o más."),
+                R("6-7", "Sale si es la 3.ª o más."),
+                R("8", "Sale si es la 2.ª o más."),
+                R("9-10", "Sale siempre. Todos los que toquen la alcantarilla tiran Agilidad: si pasan, se apartan 5 cm; si no, se los traga."),
+            ]),
+        ],
+        ["mundo-vegano"] =
+        [
+            new("Ataque de la naturaleza (final de la Ronda de Agilidad 1, minis a 5 cm de un objetivo)", 10,
+            [
+                R("1-2", "La maleza la engulle: tirada de Dureza o fuera de la mesa, Abatida y sin marcador."),
+                R("3-10", "La planta pasa de ti. Por ahora."),
+            ]),
+        ],
+        ["sueltalo"] =
+        [
+            new("¿Se caga encima? (final de cada Turno, por cada mini con diarrea)", 10,
+            [
+                R("1", "Se caga si acaba el Turno 1 o cualquier otro. A partir de ahora, 1 Acción menos."),
+                R("2", "Se caga si acaba el Turno 2 o uno posterior."),
+                R("3", "Se caga si acaba el Turno 3 o uno posterior."),
+                R("4", "Se caga si acaba el Turno 4 o uno posterior."),
+                R("5", "Se caga si acaba el Turno 5 o el 6."),
+                R("6", "Se caga si acaba el Turno 6."),
+                R("7-10", "Aguanta, apretando el culo."),
+            ]),
+        ],
+        ["vaya-caos"] =
+        [
+            new("Las órdenes de este Turno (tras mover los lameojetes)", 10,
+            [
+                R("1-2", "Cada objetivo controlado por una banda le da 1 punto."),
+                R("3-4", "Cada miniatura enemiga Abatida da 1 punto."),
+                R("5-8", "Cada mini capaz de controlar objetivos que gaste 1 Acción en usar un lameojetes da 1 punto. Pueden usar el mismo varios."),
+                R("9-10", "Cada mini capaz de controlar objetivos que gaste 2 Acciones en aclararse las ideas da 1 punto."),
+            ]),
+        ],
         ["a-que-te-mato"] =
         [
             new("Llevar al Pollito (al empezar cada Turno)", 10,
@@ -258,6 +316,12 @@ public static class MissionLuck
 
     private static readonly Dictionary<string, MissionDirection> DirectionsById = new(StringComparer.Ordinal)
     {
+        ["abrazame-y-boom"] = new("Los punkicornios, 15 cm al empezar cada Turno", "Se quedan en su sitio aliviando el estómago: dejan un ascoiris."),
+        ["gestion-de-estres"] = new("Los martinejos, 10 cm al empezar cada Turno", "No se mueve y evoluciona: marcador de evolución. Con tres, ¡plof! y fuera."),
+        ["no-hay-huevos"] = new("Los galligartos, 10 cm dos veces al empezar cada Turno", "No se mueve y pone un huevo."),
+        ["sondas-del-espacio-exterior"] = new("Los hombrecillos grises, 10 cm al empezar cada Turno", "Se teletransporta: tiráis 1d10 cada uno y el que gane lo pone donde quiera."),
+        ["vampirizame"] = new("Los ojaldrones, 15 cm volando al empezar cada Turno", "Con 9 elige la dirección el jugador de la zona A; con 10, el de la zona B."),
+        ["vaya-caos"] = new("Los lameojetes, 15 cm al empezar cada Turno", "Con 9 elige la dirección el jugador de la zona A; con 10, el de la zona B."),
         ["a-la-caza-del-marrano-mecanico"] = new("El Marrano Mecánico, dos veces al empezar cada Turno", Reroll),
         ["a-que-te-mato"] = new("El Pollito, 20 cm", Reroll),
         ["cazafantasmones"] = new("Los fantasmones, 1d10×2 cm antes de cada Turno", Reroll),
