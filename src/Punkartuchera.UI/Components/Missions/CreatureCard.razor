@@ -27,7 +27,18 @@ else
             {
                 <div class="statbox">
                     <dt>@stat.Label</dt>
-                    <dd>@stat.Value</dd>
+                    @{
+                        // «5 (4)»: el valor de base grande y el modificado debajo, en pequeño, para que quepa en la placa.
+                        var split = stat.Value.IndexOf(" (", StringComparison.Ordinal);
+                    }
+                    @if (split > 0)
+                    {
+                        <dd class="creature-card__stat">@stat.Value[..split]<small class="creature-card__stat-alt">@stat.Value[(split + 1)..]</small></dd>
+                    }
+                    else
+                    {
+                        <dd>@stat.Value</dd>
+                    }
                 </div>
             }
         </dl>
