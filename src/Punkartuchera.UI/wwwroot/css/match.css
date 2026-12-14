@@ -748,7 +748,7 @@
         linear-gradient(rgba(255, 230, 190, .07), rgba(255, 230, 190, 0) 45%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, .18)),
         linear-gradient(rgba(14, 9, 5, .42), rgba(14, 9, 5, .42)), var(--punk-tex-wood);
     background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
-    background-size: 18px, 18px, 18px, 18px, 100% 100%, 100% 100%, 100% 100%, auto;
+    background-size: 20px, 20px, 20px, 20px, 100% 100%, 100% 100%, 100% 100%, auto;
     background-position: left 9px top 4px, right 9px top 4px, left 9px bottom 4px, right 9px bottom 4px, 0 0, 0 0, 0 0, var(--wood-x) var(--wood-y);
     border: 0;
     padding-left: 22px; padding-right: 22px;
