@@ -1,7 +1,11 @@
-@* Ficha de un bicho de la misión, con el mismo estilo que las de las minis y su Dureza por copia. *@
+@* Ficha de un bicho de la misión o de la campaña, con el mismo estilo que las de las minis y su Dureza por copia. *@
 
 <article class="datacard creature-card" id="@($"bicho-{Creature.Id}")">
     <header class="datacard__head">
+        @if (Photo is not null)
+        {
+            <MiniPortrait Photo="Photo" Alt="@Creature.Name" Size="sm" />
+        }
         <div class="datacard__title">
             <h3 class="datacard__name">@Creature.Name</h3>
             @if (Creature.Count > 1)
@@ -54,6 +58,9 @@
     [Parameter, EditorRequired] public MissionCreature Creature { get; set; } = default!;
 
     [Parameter, EditorRequired] public string MissionId { get; set; } = string.Empty;
+
+    /// <summary>Foto del bicho, en los de campaña que la tienen.</summary>
+    [Parameter] public PhotoRef? Photo { get; set; }
 
     [Parameter] public IReadOnlyDictionary<string, int> Wounds { get; set; } = new Dictionary<string, int>();
 

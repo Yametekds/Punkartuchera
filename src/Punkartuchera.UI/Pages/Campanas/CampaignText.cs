@@ -35,6 +35,10 @@ public static class CampaignText
         return $"{Count(count, "partida", "partidas")} · {string.Join(", ", parts)}";
     }
 
+    /// <summary>Nombre de un paso: el de su misión o el título escrito a mano.</summary>
+    public static string StepName(CampaignStep step) =>
+        Core.Missions.MissionCatalog.Find(step.MissionId)?.Name ?? step.Title ?? "Paso sin nombre";
+
     public static string Outcome(ActiveMatch match) =>
         match.OwnScore > match.RivalScore ? "Ganada" : match.OwnScore < match.RivalScore ? "Perdida" : "Empate";
 

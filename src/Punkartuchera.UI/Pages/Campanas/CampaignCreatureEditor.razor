@@ -1,0 +1,188 @@
+@page "/campanas/{Id:guid}/bicho/nuevo"
+@page "/campanas/{Id:guid}/bicho/{ProfileId:guid}"
+@using Punkartuchera.Core.Campaigns
+@using Punkartuchera.Core.Storage
+@implements IAsyncDisposable
+@inject CampaignService Campaigns
+@inject IRulesCatalog Rules
+@inject IPhotoStore Photos
+@inject NavigationManager Navigation
+
+<PageTitle>Bicho de campaña · Punkartuchera</PageTitle>
+
+@if (_loading)
+{
+    <p class="muted">Cargando…</p>
+}
+else if (_campaign is null || _profile is null)
+{
+    <section class="punk-empty">
+        <h2>Este bicho no existe</h2>
+        <a class="btn btn--primary" href="@BackHref">Volver a la campaña</a>
+    </section>
+}
+else
+{
+    var profile = _profile;
+    <header class="page-header">
+        <a class="btn btn--icon" href="@BackHref" aria-label="Volver"><Icon Path="@Icons.Back" /></a>
+        <div class="page-header__title">
+            <span class="page-kicker">@_campaign.Name</span>
+            <h1 class="page-title distress">@(ProfileId is null ? "Bicho nuevo" : "Editar bicho")</h1>
+        </div>
+    </header>
+
+    <div class="stack">
+        <div class="field">
+            <span class="field__label">Foto</span>
+            <PhotoPicker @bind-Value="profile.Photo" OnPhotoStored="key => _newPhotos.Add(key)" />
+        </div>
+        <label class="field">
+            <span class="field__label">Nombre</span>
+            <input class="field__input" @bind="profile.Name" maxlength="@BandService.MaxNameLength" placeholder="Rata del tamaño de un perro" />
+        </label>
+        <Stepper Label="Cuántos hay en la mesa" Min="1" Max="CampaignProfile.MaxCount" @bind-Value="profile.Count" />
+
+        <fieldset class="campaign-stats">
+            <legend class="field__label">Atributos (deja en blanco los que no tenga)</legend>
+            @foreach (var stat in Rules.Stats)
+            {
+                <label class="field campaign-stats__item">
+                    <span class="field__label" title="@stat.Name">@stat.Abbreviation</span>
+                    <input class="field__input" type="number" inputmode="numeric" min="@stat.Min" max="@stat.Max"
+                           value="@(profile.Stats.TryGetValue(stat.Key, out var v) ? v : null)"
+                           @onchange="e => SetStat(stat, e.Value?.ToString())" aria-label="@stat.Name" />
+                </label>
+            }
+        </fieldset>
+        <p class="sheet__small">La Dureza es la que se va gastando con las heridas en la partida. Sin Dureza, no se le puede abatir.</p>
+
+        <label class="field">
+            <span class="field__label">Arma o ataque</span>
+            <input class="field__input" @bind="profile.Weapon" maxlength="@CampaignProfile.MaxTextLength" placeholder="Garras y dientes" />
+        </label>
+        <label class="field">
+            <span class="field__label">Qué hace</span>
+            <textarea class="field__input" rows="5" @bind="profile.Rules" maxlength="@CampaignProfile.MaxTextLength"
+                      placeholder="Cómo se mueve, a quién ataca, qué pasa cuando cae…"></textarea>
+        </label>
+
+        @if (_error is not null)
+        {
+            <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+        }
+
+        <div class="actions">
+            <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="Save">Guardar bicho</button>
+            <a class="btn btn--ghost" href="@BackHref">Cancelar</a>
+            @if (ProfileId is not null)
+            {
+                <ConfirmButton Text="Quitar bicho" ConfirmText="Sí, fuera" OnConfirm="Delete" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public Guid? ProfileId { get; set; }
+
+    private Campaign? _campaign;
+    private CampaignProfile? _profile;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _saved;
+    private string? _error;
+    private readonly List<string> _newPhotos = [];
+
+    private string BackHref => $"campanas/{Id}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _campaign = await Campaigns.GetAsync(Id);
+        _profile = ProfileId is { } id
+            ? _campaign?.Profiles.FirstOrDefault(p => p.Id == id && p.Kind == CampaignProfileKind.Creature)
+            : _campaign is null ? null : new CampaignProfile { Kind = CampaignProfileKind.Creature };
+        _loading = false;
+    }
+
+    private void SetStat(StatDefinition stat, string? text)
+    {
+        if (int.TryParse(text, out var value))
+        {
+            _profile!.Stats[stat.Key] = Math.Clamp(value, stat.Min, stat.Max);
+        }
+        else
+        {
+            _profile!.Stats.Remove(stat.Key);
+        }
+    }
+
+    private async Task Save()
+    {
+        _error = null;
+        if (string.IsNullOrWhiteSpace(_profile!.Name))
+        {
+            _error = "Ponle nombre al bicho, aunque sea «Cosa».";
+            return;
+        }
+
+        if (ProfileId is null)
+        {
+            _campaign!.Profiles.Add(_profile);
+        }
+
+        await SaveCampaignAsync();
+    }
+
+    private async Task Delete()
+    {
+        _campaign!.Profiles.RemoveAll(p => p.Id == ProfileId);
+        await SaveCampaignAsync();
+    }
+
+    private async Task SaveCampaignAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Campaigns.SaveAsync(_campaign!);
+            _saved = true;
+            await DiscardUnusedAsync(_profile?.Photo?.Key);
+            Navigation.NavigateTo(BackHref);
+        }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+            if (ProfileId is null)
+            {
+                _campaign!.Profiles.Remove(_profile!);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DiscardUnusedAsync(string? keep)
+    {
+        foreach (var key in _newPhotos.Where(k => k != keep))
+        {
+            await Photos.DeleteAsync(key);
+        }
+
+        _newPhotos.Clear();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_saved)
+        {
+            await DiscardUnusedAsync(null);
+        }
+    }
+}

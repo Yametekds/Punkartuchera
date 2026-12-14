@@ -5,6 +5,7 @@
 @implements IAsyncDisposable
 @inject IMatchService Matches
 @inject CampaignService Campaigns
+@inject IRulesCatalog Catalog
 @inject NavigationManager Navigation
 @inject BandService Bands
 @inject IJSRuntime JS
@@ -287,7 +288,9 @@ else
         <TournamentResultQr Match="match" />
     }
 
-    var creatures = MissionDetails.CreaturesOf(MissionCatalog.Find(match.MissionId));
+    var missionCreatures = MissionDetails.CreaturesOf(MissionCatalog.Find(match.MissionId));
+    var campaignCreatures = CampaignCreaturesOf(match);
+    var creatures = missionCreatures.Concat(campaignCreatures.Select(c => c.Creature)).ToList();
     @if (match.HasRival || creatures.Count > 0)
     {
         <div class="match-tabs page-tabs @(creatures.Count > 0 ? "match-tabs--creatures" : null)" role="tablist" aria-label="Qué ver">
@@ -325,13 +328,26 @@ else
         @if (creatures.Count > 0)
         {
             <section class="match-side match-side--creatures" id="match-creatures" role="tabpanel">
-                <h2 class="section-title">Bichos de la misión</h2>
-                <div class="creature-list">
-                    @foreach (var creature in creatures)
-                    {
-                        <CreatureCard Creature="creature" MissionId="@(match.MissionId!)" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
-                    }
-                </div>
+                @if (missionCreatures.Count > 0)
+                {
+                    <h2 class="section-title">Bichos de la misión</h2>
+                    <div class="creature-list">
+                        @foreach (var creature in missionCreatures)
+                        {
+                            <CreatureCard Creature="creature" MissionId="@(match.MissionId!)" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
+                        }
+                    </div>
+                }
+                @if (campaignCreatures.Count > 0)
+                {
+                    <h2 class="section-title">Bichos y NPC de la campaña</h2>
+                    <div class="creature-list">
+                        @foreach (var (creature, photo) in campaignCreatures)
+                        {
+                            <CreatureCard Creature="creature" MissionId="@CampaignCreatures.WoundScope" Photo="photo" Wounds="match.CreatureWounds" OnWounds="SetWounds" />
+                        }
+                    </div>
+                }
             </section>
         }
     </div>
@@ -385,6 +401,9 @@ else
 
     private Campaign? _campaign;
 
+    /// <summary>Campaña de la partida en pantalla, para sacar sus bichos y NPC.</summary>
+    private Campaign? _matchCampaign;
+
     private string? _missionId;
     private IReadOnlyList<Band> _bands = [];
     private IReadOnlyList<ActiveMatch> _saved = [];
@@ -427,6 +446,7 @@ else
 
         await LoadBandsAsync();
         await LoadSavedAsync();
+        await LoadMatchCampaignAsync();
         _ownId = _bands.FirstOrDefault(b => !b.IsReadOnly)?.Id;
         _missionId = MissionCatalog.Find(MissionQuery)?.Id;
         await LoadCampaignAsync();
@@ -782,6 +802,27 @@ else
         await AfterLeavingAsync();
     });
 
+    /// <summary>Bichos y NPC de la campaña que salen en el paso de esta partida.</summary>
+    private List<(MissionCreature Creature, PhotoRef? Photo)> CampaignCreaturesOf(ActiveMatch match) =>
+        match.Campaign is { } link && _matchCampaign?.Id == link.Id
+            ? _matchCampaign.ProfilesFor(link.Number)
+                .Select(p => (Creature: CampaignCreatures.ToCreature(p, CatalogStats), p.Photo))
+                .Where(x => x.Creature is not null)
+                .Select(x => (x.Creature!, x.Photo))
+                .ToList()
+            : [];
+
+    private IReadOnlyList<StatDefinition> CatalogStats => Catalog.Stats;
+
+    private async Task LoadMatchCampaignAsync()
+    {
+        var id = Matches.Current?.Campaign?.Id;
+        if (id != _matchCampaign?.Id)
+        {
+            _matchCampaign = id is { } campaignId ? await Campaigns.GetAsync(campaignId) : null;
+        }
+    }
+
     private Task SaveToCampaign() => RunAsync(async () =>
     {
         var campaign = await Campaigns.SaveCurrentAsync();
@@ -894,6 +935,7 @@ else
             await LoadBandsAsync();
         }
 
+        await LoadMatchCampaignAsync();
         StateHasChanged();
     });
 

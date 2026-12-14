@@ -1,0 +1,213 @@
+@page "/campanas/{Id:guid}/paso/nuevo"
+@page "/campanas/{Id:guid}/paso/{StepId:guid}"
+@using Punkartuchera.Core.Campaigns
+@using Punkartuchera.Core.Storage
+@implements IAsyncDisposable
+@inject CampaignService Campaigns
+@inject IPhotoStore Photos
+@inject NavigationManager Navigation
+
+<PageTitle>Paso de campaña · Punkartuchera</PageTitle>
+
+@if (_loading)
+{
+    <p class="muted">Cargando…</p>
+}
+else if (_campaign is null || _step is null)
+{
+    <section class="punk-empty">
+        <h2>Este paso no existe</h2>
+        <a class="btn btn--primary" href="@BackHref">Volver a la campaña</a>
+    </section>
+}
+else
+{
+    var step = _step;
+    <header class="page-header">
+        <a class="btn btn--icon" href="@BackHref" aria-label="Volver"><Icon Path="@Icons.Back" /></a>
+        <div class="page-header__title">
+            <span class="page-kicker">@_campaign.Name</span>
+            <h1 class="page-title distress">@(StepId is null ? "Paso nuevo" : $"Paso {_campaign.Steps.IndexOf(step) + 1}")</h1>
+        </div>
+    </header>
+
+    <div class="stack">
+        <div class="page-tabs campaign-step-kind" role="radiogroup" aria-label="Qué misión">
+            <button type="button" role="radio" class="page-tabs__tab @(_handwritten ? null : "is-active")" aria-checked="@(_handwritten ? "false" : "true")" @onclick="() => _handwritten = false">Misión de la app</button>
+            <button type="button" role="radio" class="page-tabs__tab @(_handwritten ? "is-active" : null)" aria-checked="@(_handwritten ? "true" : "false")" @onclick="() => _handwritten = true">Escrita a mano</button>
+        </div>
+
+        @if (_handwritten)
+        {
+            <label class="field">
+                <span class="field__label">Título</span>
+                <input class="field__input" @bind="step.Title" maxlength="@CampaignStep.MaxTitleLength" placeholder="La alcantarilla de los ojos rojos" />
+            </label>
+            <label class="field">
+                <span class="field__label">Qué pasa y cómo se puntúa</span>
+                <textarea class="field__input" rows="8" @bind="step.Text" maxlength="@CampaignStep.MaxTextLength"
+                          placeholder="Despliegue, objetivos, qué da puntos y qué se arrastra a la siguiente…"></textarea>
+            </label>
+            <div class="field">
+                <span class="field__label">Foto o plano</span>
+                <PhotoPicker @bind-Value="step.Photo" OnPhotoStored="key => _newPhotos.Add(key)" />
+            </div>
+        }
+        else
+        {
+            <div class="paper match-setup">
+                <MissionPicker @bind-Value="_missionId" />
+            </div>
+        }
+
+        @if (_campaign.Profiles.Count > 0)
+        {
+            <fieldset class="campaign-step-profiles">
+                <legend class="field__label">Bichos y NPC que salen en este paso</legend>
+                @foreach (var profile in _campaign.Profiles)
+                {
+                    var shown = !step.HiddenProfiles.Contains(profile.Id);
+                    <label class="campaign-check">
+                        <input type="checkbox" checked="@shown" @onchange="e => Toggle(profile.Id, e.Value is true)" />
+                        <span>@profile.Name@(profile.Count > 1 ? $" ×{profile.Count}" : "")</span>
+                    </label>
+                }
+            </fieldset>
+        }
+
+        @if (_error is not null)
+        {
+            <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+        }
+
+        <div class="actions">
+            <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="Save">Guardar paso</button>
+            <a class="btn btn--ghost" href="@BackHref">Cancelar</a>
+            @if (StepId is not null)
+            {
+                <ConfirmButton Text="Quitar paso" ConfirmText="Sí, fuera" OnConfirm="Delete" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public Guid? StepId { get; set; }
+
+    private Campaign? _campaign;
+    private CampaignStep? _step;
+    private string? _missionId;
+    private bool _handwritten;
+    private bool _loading = true;
+    private bool _busy;
+    private bool _saved;
+    private string? _error;
+    private readonly List<string> _newPhotos = [];
+
+    private string BackHref => $"campanas/{Id}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _campaign = await Campaigns.GetAsync(Id);
+        _step = StepId is { } id ? _campaign?.Steps.FirstOrDefault(s => s.Id == id) : _campaign is null ? null : new CampaignStep();
+        _missionId = _step?.MissionId;
+        _handwritten = _step is { MissionId: null } && StepId is not null;
+        _loading = false;
+    }
+
+    private void Toggle(Guid profileId, bool shown)
+    {
+        _step!.HiddenProfiles.Remove(profileId);
+        if (!shown)
+        {
+            _step.HiddenProfiles.Add(profileId);
+        }
+    }
+
+    private async Task Save()
+    {
+        var step = _step!;
+        _error = null;
+        if (_handwritten)
+        {
+            step.MissionId = null;
+            if (string.IsNullOrWhiteSpace(step.Title))
+            {
+                _error = "Ponle título a la misión, que si no nadie sabe a qué juega.";
+                return;
+            }
+        }
+        else
+        {
+            if (_missionId is null)
+            {
+                _error = "Elige una misión o escríbela a mano.";
+                return;
+            }
+
+            step.MissionId = _missionId;
+            step.Title = null;
+            step.Text = null;
+            step.Photo = null;
+        }
+
+        if (StepId is null)
+        {
+            _campaign!.Steps.Add(step);
+        }
+
+        await SaveCampaignAsync();
+    }
+
+    private async Task Delete()
+    {
+        _campaign!.Steps.RemoveAll(s => s.Id == StepId);
+        await SaveCampaignAsync();
+    }
+
+    private async Task SaveCampaignAsync()
+    {
+        _busy = true;
+        try
+        {
+            await Campaigns.SaveAsync(_campaign!);
+            _saved = true;
+            await DiscardUnusedAsync(_step?.Photo?.Key);
+            Navigation.NavigateTo(BackHref);
+        }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+            if (StepId is null)
+            {
+                _campaign!.Steps.Remove(_step!);
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DiscardUnusedAsync(string? keep)
+    {
+        foreach (var key in _newPhotos.Where(k => k != keep))
+        {
+            await Photos.DeleteAsync(key);
+        }
+
+        _newPhotos.Clear();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_saved)
+        {
+            await DiscardUnusedAsync(null);
+        }
+    }
+}

@@ -65,6 +65,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserProfileStore>(sp => sp.GetRequiredService<LocalUserProfileStore>());
         services.AddScoped<Punkartuchera.Core.Campaigns.ICampaignStore, IndexedDbCampaignStore>();
         services.AddScoped<Punkartuchera.Core.Campaigns.CampaignService>();
+        services.AddScoped<Punkartuchera.Core.Campaigns.CampaignExchangeService>();
+        services.AddSingleton<Punkartuchera.Core.Campaigns.NpcGenerator>();
         services.AddScoped(sp => new BackupService(
             sp.GetRequiredService<IBandRepository>(),
             sp.GetRequiredService<IPhotoStore>(),

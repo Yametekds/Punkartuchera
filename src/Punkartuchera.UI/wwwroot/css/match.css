@@ -682,7 +682,9 @@
 .match-campaign { align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .match-campaign-label { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 10px; font-family: var(--punk-font-display); letter-spacing: .5px; }
 .match-campaign-label a { color: var(--punk-accent); }
-.campaign-head { display: grid; gap: 6px; margin-bottom: 18px; }
+.campaign-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+.campaign-head__text { display: grid; gap: 6px; flex: 1 1 240px; min-width: 0; }
+.campaign-head__description { white-space: pre-wrap; }
 .campaign-head p { margin: 0; }
 .campaign-head a:not(.btn) { color: var(--punk-ink); text-decoration-color: var(--punk-blood); }
 .campaign-head__record { font-family: var(--punk-font-display); font-size: 1.15rem; }
@@ -704,3 +706,33 @@
 .campaign-match__body { display: grid; gap: 10px; padding: 0 14px 14px; }
 .campaign-match__body p { margin: 0; }
 .campaign-match__notes { white-space: pre-wrap; }
+.campaign-steps, .campaign-profiles, .campaign-pick, .campaign-roll { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.campaign-step, .campaign-profile { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; }
+.campaign-step.is-done { opacity: .7; }
+.campaign-step__name { display: grid; gap: 2px; min-width: 0; color: inherit; text-decoration: none; }
+.campaign-step__name strong { overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--punk-blood); }
+.campaign-step__move { display: flex; gap: 4px; }
+.campaign-profile__info { display: grid; gap: 2px; min-width: 0; }
+.campaign-profile__info strong { overflow-wrap: anywhere; }
+.campaign-profiles__add { flex-wrap: wrap; }
+.campaign-pick { max-height: 60vh; overflow-y: auto; }
+.campaign-pick__item {
+    display: grid; gap: 2px; width: 100%; padding: 10px 12px; text-align: left;
+    background: transparent; border: 1px dashed rgba(29, 23, 18, .35); color: var(--punk-ink); cursor: pointer;
+}
+.campaign-pick__item:hover, .campaign-pick__item:focus-visible { border-style: solid; border-color: var(--punk-ink); }
+.campaign-pick__item span { font-size: .85rem; color: var(--punk-ink-muted); }
+.campaign-roll li { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px dashed rgba(29, 23, 18, .3); }
+.campaign-roll__gear { font-size: .88rem; color: var(--punk-ink-muted); }
+.campaign-step-profiles, .campaign-stats { border: 0; margin: 0; padding: 0; }
+.campaign-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.campaign-check input { width: 22px; height: 22px; accent-color: var(--punk-blood); }
+.campaign-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.campaign-stats legend { grid-column: 1 / -1; margin-bottom: 4px; }
+.campaign-stats__item { margin: 0; }
+.campaign-share p { margin: 0 0 8px; }
+.campaign-step-kind { margin-bottom: 4px; }
+.creature-card .datacard__head > .portrait { flex: none; }
+/* Sobre el papel, el botón fantasma con fondo de tinta para que no parezca apagado. */
+.campaign-head .btn--ghost, .campaign-share .btn--ghost { background: var(--punk-ink); }
+.campaign-head .btn--ghost:hover:not(:disabled), .campaign-share .btn--ghost:hover:not(:disabled) { background: #2c241c; }

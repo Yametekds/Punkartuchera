@@ -146,7 +146,7 @@ public sealed class BackupService(
 
         foreach (var campaign in backup.Campaigns)
         {
-            Tidy(campaign);
+            CampaignSanitizer.Tidy(campaign, rules);
         }
 
         return backup;
@@ -282,21 +282,8 @@ public sealed class BackupService(
         }
     }
 
-    private static void Tidy(Campaign campaign)
-    {
-        campaign.Name = RivalBandSanitizer.CleanText(campaign.Name, Campaign.MaxNameLength);
-        campaign.BandName = RivalBandSanitizer.CleanText(campaign.BandName, BandService.MaxNameLength);
-        if (campaign.Minicampaign is not null && !CampaignService.Minicampaigns.Contains(campaign.Minicampaign))
-        {
-            campaign.Minicampaign = null;
-        }
-
-        campaign.Matches = (campaign.Matches ?? []).OfType<ActiveMatch>().Take(Campaign.MaxMatches).ToList();
-        foreach (var match in campaign.Matches)
-        {
-            Tidy(match);
-        }
-    }
+    /// <summary>Arregla una partida que viene de un archivo: topes, textos y referencias que la app entiende.</summary>
+    internal static void TidyMatch(ActiveMatch match) => Tidy(match);
 
     private static void Tidy(ActiveMatch match)
     {

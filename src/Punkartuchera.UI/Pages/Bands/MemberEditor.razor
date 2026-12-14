@@ -1,9 +1,13 @@
 @page "/bandas/{BandId:guid}/miembro/nuevo"
 @page "/bandas/{BandId:guid}/miembro/{MemberId:guid}"
+@page "/campanas/{CampaignId:guid}/npc/nuevo"
+@page "/campanas/{CampaignId:guid}/npc/{MemberId:guid}"
+@using Punkartuchera.Core.Campaigns
 @using Punkartuchera.Core.Serialization
 @using Punkartuchera.Core.Storage
 @implements IAsyncDisposable
 @inject BandService Bands
+@inject CampaignService Campaigns
 @inject IRulesCatalog Rules
 @inject RosterBuilder Roster
 @inject UnitCostCalculator Costs
@@ -231,6 +235,15 @@ else
 
     [Parameter] public Guid? MemberId { get; set; }
 
+    /// <summary>NPC de una campaña: se edita igual que un miembro, pero se guarda en la campaña.</summary>
+    [Parameter] public Guid? CampaignId { get; set; }
+
+    /// <summary>Facción del NPC nuevo.</summary>
+    [SupplyParameterFromQuery(Name = "faccion")]
+    public string? FactionQuery { get; set; }
+
+    private Campaign? _campaign;
+
     private Band? _band;
     private Miniature? _member;
     private List<string> _gearNames = [];
@@ -264,12 +277,12 @@ else
     private IReadOnlyList<OfficialMini> OfficialPhotos =>
         _member is null ? [] : Roster.PhotosFor(_band?.FactionId, _member.Role);
 
-    private string BandHref => $"bandas/{BandId}";
+    private string BandHref => CampaignId is { } campaignId ? $"campanas/{campaignId}" : $"bandas/{BandId}";
 
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
-        _band = await Bands.GetAsync(BandId);
+        _band = CampaignId is { } campaignId ? await NpcBandAsync(campaignId) : await Bands.GetAsync(BandId);
         if (_band is not null)
         {
             var existing = MemberId is { } id ? _band.FindMember(id) : null;
@@ -505,7 +518,15 @@ else
             SyncGear();
             _cost = Costs.Apply(_member, _band.FactionId, _band.SubfactionId);
 
-            await Bands.SaveMemberAsync(_band, _member);
+            if (_campaign is not null)
+            {
+                await SaveNpcAsync(_campaign, _member);
+            }
+            else
+            {
+                await Bands.SaveMemberAsync(_band, _member);
+            }
+
             _saved = true;
             Stamps.Stamp("¡Fichado!");
             await DiscardUnusedPhotosAsync(_member.Photo);
@@ -515,16 +536,79 @@ else
         {
             _error = ex.Message;
         }
+        catch (CampaignException ex)
+        {
+            _error = ex.Message;
+        }
         finally
         {
             _saving = false;
         }
     }
 
+    /// <summary>
+    /// Banda de mentira con el NPC dentro, para que el editor funcione igual que con un miembro:
+    /// su facción es la del NPC y no hay nadie más con quien compartir límites.
+    /// </summary>
+    private async Task<Band?> NpcBandAsync(Guid campaignId)
+    {
+        _campaign = await Campaigns.GetAsync(campaignId);
+        if (_campaign is null)
+        {
+            return null;
+        }
+
+        var profile = MemberId is { } id ? _campaign.Profiles.FirstOrDefault(p => p.Id == id && p.Kind == CampaignProfileKind.Npc) : null;
+        var factionId = profile?.FactionId ?? FactionQuery;
+        if (Rules.FindFaction(factionId) is null || (MemberId is not null && profile?.Npc is null))
+        {
+            return null;
+        }
+
+        var band = new Band { Id = campaignId, Name = $"NPC · {_campaign.Name}", FactionId = factionId! };
+        if (profile?.Npc is { } npc)
+        {
+            npc.Id = profile.Id;
+            band.Members.Add(npc);
+        }
+
+        return band;
+    }
+
+    private async Task SaveNpcAsync(Campaign campaign, Miniature npc)
+    {
+        npc.Name = npc.Name.Trim();
+        if (npc.Name.Length == 0)
+        {
+            throw new CampaignException("El NPC necesita un nombre.");
+        }
+
+        var profile = campaign.Profiles.FirstOrDefault(p => p.Id == npc.Id);
+        if (profile is null)
+        {
+            profile = new CampaignProfile { Id = npc.Id, Kind = CampaignProfileKind.Npc, FactionId = _band!.FactionId };
+            campaign.Profiles.Add(profile);
+        }
+
+        profile.Npc = npc;
+        profile.Name = npc.Name;
+        profile.Photo = npc.Photo;
+        await Campaigns.SaveAsync(campaign);
+    }
+
     private async Task Delete()
     {
         if (_band is null || MemberId is not { } id)
         {
+            return;
+        }
+
+        if (_campaign is not null)
+        {
+            _campaign.Profiles.RemoveAll(p => p.Id == id);
+            await Campaigns.SaveAsync(_campaign);
+            _saved = true;
+            Navigation.NavigateTo(BandHref, replace: true);
             return;
         }
 

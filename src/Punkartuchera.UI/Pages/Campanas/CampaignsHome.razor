@@ -1,6 +1,7 @@
 @page "/campanas"
 @using Punkartuchera.Core.Campaigns
 @inject CampaignService Campaigns
+@inject CampaignExchangeService Exchange
 @inject BandService Bands
 @inject NavigationManager Navigation
 
@@ -55,7 +56,7 @@ else
     else
     {
         <div class="paper tourney-setup">
-            <p>Una banda, muchas partidas. Cada una que acabes queda apuntada aquí, en orden, con su marcador, su misión, sus notas y sus fotos.</p>
+            <p>Una banda, muchas partidas. Cada una que acabes queda apuntada aquí, en orden, con su marcador, su misión, sus notas y sus fotos. Luego le metes tus propios pasos, bichos y NPC.</p>
 
             <label class="field">
                 <span class="field__label">Nombre de la campaña</span>
@@ -76,7 +77,7 @@ else
             <label class="field">
                 <span class="field__label">Misiones</span>
                 <select class="field__input" @bind="_minicampaign">
-                    <option value="">Las que os dé la gana en cada partida</option>
+                    <option value="">Montadas por ti (los pasos se añaden luego) o libres</option>
                     @foreach (var mini in CampaignService.Minicampaigns)
                     {
                         <option value="@mini">@mini</option>
@@ -96,9 +97,54 @@ else
             </div>
         </div>
     }
+
+    @if (_bands.Count > 0)
+    {
+        <h2 class="section-title">Campaña de un colega</h2>
+        <div class="paper tourney-setup">
+            @if (_file is not { } file)
+            {
+                <p>¿Te han pasado un archivo <strong>.punkcampaign</strong>? Ábrelo y elige con qué banda te la juegas.</p>
+                <div class="actions">
+                    <label class="btn btn--ghost">
+                        <Icon Path="@Icons.Inbox" /> Abrir archivo
+                        <InputFile class="visually-hidden" OnChange="ReadFile" accept=".punkcampaign,.txt" />
+                    </label>
+                </div>
+            }
+            else
+            {
+                <p>
+                    <strong>@file.Campaign.Name</strong>: @file.Campaign.Steps.Count pasos, @file.Campaign.Profiles.Count bichos y NPC@(file.WithProgress ? $", {file.Campaign.Matches.Count} partidas jugadas" : "").
+                </p>
+                <h3 class="match-pick__title">Tu banda</h3>
+                <div class="faction-grid">
+                    @foreach (var band in _bands)
+                    {
+                        <button type="button" class="faction-tile @(band.Id == _importBandId ? "is-selected" : null)"
+                                aria-pressed="@(band.Id == _importBandId ? "true" : "false")" @onclick="() => _importBandId = band.Id">
+                            @band.Name
+                        </button>
+                    }
+                </div>
+                <div class="actions">
+                    <button type="button" class="btn btn--primary" disabled="@(_busy || _importBandId is null)" @onclick="Import">Meterla en mis campañas</button>
+                    <button type="button" class="btn btn--ghost" @onclick="() => _file = null">Cancelar</button>
+                </div>
+            }
+            @if (_importError is not null)
+            {
+                <p class="notice notice--danger" role="alert"><span>@_importError</span></p>
+            }
+        </div>
+    }
 }
 
 @code {
+    private CampaignFile? _file;
+    private Guid? _importBandId;
+    private string? _importError;
+
     private bool _loading = true;
     private bool _busy;
     private string? _error;
@@ -129,6 +175,49 @@ else
         catch (CampaignException ex)
         {
             _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ReadFile(InputFileChangeEventArgs e)
+    {
+        _importError = null;
+        _busy = true;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(CampaignExchangeService.MaxFileBytes);
+            _file = await Exchange.ReadAsync(stream);
+            _importBandId = _bands.FirstOrDefault()?.Id;
+        }
+        catch (CampaignException ex)
+        {
+            _importError = ex.Message;
+        }
+        catch (IOException)
+        {
+            _importError = "No se pudo leer el archivo. ¿Seguro que es una campaña y no pesa una barbaridad?";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Import()
+    {
+        _busy = true;
+        _importError = null;
+        try
+        {
+            var campaign = await Exchange.ImportAsync(_file!, _importBandId!.Value);
+            Navigation.NavigateTo($"campanas/{campaign.Id}");
+        }
+        catch (CampaignException ex)
+        {
+            _importError = ex.Message;
         }
         finally
         {

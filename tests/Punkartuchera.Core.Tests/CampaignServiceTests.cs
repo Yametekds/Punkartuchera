@@ -23,7 +23,7 @@ public class CampaignServiceTests
     public CampaignServiceTests()
     {
         _matches = new MatchService(_saved, new DisabledMatchRelay(), _bands, new BandExchangeService(_bands, _photos, Rules), _photos);
-        _campaigns = new CampaignService(_store, _bands, _photos, _matches);
+        _campaigns = new CampaignService(_store, _bands, _photos, _matches, Rules);
     }
 
     private async Task<Band> AddBandAsync(string name, bool rival = false)
@@ -165,5 +165,74 @@ public class CampaignServiceTests
         await _bands.DeleteAsync(own.Id);
 
         Assert.Equal("Los Oxidados", (await _campaigns.GetAsync(campaign.Id))!.BandName);
+    }
+
+    [Fact]
+    public async Task A_minicampaign_becomes_its_steps_in_order()
+    {
+        var own = await AddBandAsync("Los Oxidados");
+
+        var campaign = await _campaigns.CreateAsync("Verano", own.Id, MissionCatalog.SummerCampaign);
+
+        var expected = MissionCatalog.All.Where(m => m.Campaign == MissionCatalog.SummerCampaign).OrderBy(m => m.CampaignStep).Select(m => m.Id);
+        Assert.Equal(expected, campaign.Steps.Select(s => s.MissionId));
+    }
+
+    [Fact]
+    public async Task Saving_keeps_played_matches_and_drops_unused_photos()
+    {
+        var own = await AddBandAsync("Los Oxidados");
+        var rival = await AddBandAsync("Las Ratas", rival: true);
+        var campaign = await _campaigns.CreateAsync("Liga", own.Id);
+        await PlayAsync(campaign, rival.Id, 2, 1);
+        var cover = await _photos.SaveAsync(Jpeg, "image/jpeg");
+        var stepPhoto = await _photos.SaveAsync(Jpeg, "image/jpeg");
+
+        var edited = (await _campaigns.GetAsync(campaign.Id))!;
+        edited.Matches = [];
+        edited.Description = "  Un verano de mierda  ";
+        edited.Cover = PhotoRef.Stored(cover);
+        var bicho = new CampaignProfile { Kind = CampaignProfileKind.Creature, Name = "Rata gigante", Count = 99, Stats = new() { ["d"] = 4, ["inventado"] = 9 } };
+        edited.Profiles.Add(bicho);
+        edited.Steps.Add(new CampaignStep { Title = "La alcantarilla", Text = "Bajad a por ellas", Photo = PhotoRef.Stored(stepPhoto), HiddenProfiles = [bicho.Id, Guid.NewGuid()] });
+        await _campaigns.SaveAsync(edited);
+
+        var stored = (await _campaigns.GetAsync(campaign.Id))!;
+        Assert.Single(stored.Matches);
+        Assert.Equal("Un verano de mierda", stored.Description);
+        Assert.Equal(CampaignProfile.MaxCount, stored.Profiles.Single().Count);
+        Assert.Equal(new Dictionary<string, int> { ["d"] = 4 }, stored.Profiles.Single().Stats);
+        Assert.Equal([bicho.Id], stored.Steps.Single().HiddenProfiles);
+        Assert.Empty(stored.ProfilesFor(1));
+        Assert.Single(stored.ProfilesFor(2));
+
+        stored.Cover = null;
+        await _campaigns.SaveAsync(stored);
+        Assert.Null(await _photos.GetAsync(cover));
+        Assert.NotNull(await _photos.GetAsync(stepPhoto));
+    }
+
+    [Fact]
+    public async Task A_handwritten_step_needs_a_title()
+    {
+        var own = await AddBandAsync("Los Oxidados");
+        var campaign = await _campaigns.CreateAsync("Liga", own.Id);
+        campaign.Steps.Add(new CampaignStep { Text = "Sin título" });
+
+        await Assert.ThrowsAsync<CampaignException>(() => _campaigns.SaveAsync(campaign));
+    }
+
+    [Fact]
+    public async Task Mission_creatures_take_their_name_from_the_mission()
+    {
+        var own = await AddBandAsync("Los Oxidados");
+        var campaign = await _campaigns.CreateAsync("Liga", own.Id);
+        var (mission, creature) = CampaignService.MissionCreatures().First();
+        campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Mission, MissionId = mission.Id, CreatureId = creature.Id, Name = "Trucado" });
+        campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Mission, MissionId = mission.Id, CreatureId = "no-existe" });
+
+        await _campaigns.SaveAsync(campaign);
+
+        Assert.Equal([creature.Name], (await _campaigns.GetAsync(campaign.Id))!.Profiles.Select(p => p.Name));
     }
 }

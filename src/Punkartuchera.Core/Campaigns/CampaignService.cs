@@ -1,5 +1,6 @@
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Missions;
+using Punkartuchera.Core.Rules;
 using Punkartuchera.Core.Storage;
 
 namespace Punkartuchera.Core.Campaigns;
@@ -8,7 +9,7 @@ namespace Punkartuchera.Core.Campaigns;
 /// Crea y borra campañas, mete en ellas las partidas que se empiezan desde una campaña
 /// y, al terminar, guarda la partida en la campaña en vez de borrarla.
 /// </summary>
-public sealed class CampaignService(ICampaignStore store, IBandRepository bands, IPhotoStore photos, IMatchService matches)
+public sealed class CampaignService(ICampaignStore store, IBandRepository bands, IPhotoStore photos, IMatchService matches, IRulesCatalog rules)
 {
     /// <summary>Minicampañas de misiones que se pueden seguir en orden.</summary>
     public static IReadOnlyList<string> Minicampaigns { get; } =
@@ -47,9 +48,66 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
         }
 
         var campaign = new Campaign { Name = name, BandId = band.Id, BandName = band.Name, Minicampaign = minicampaign };
+        if (minicampaign is not null)
+        {
+            campaign.Steps = MissionCatalog.All
+                .Where(m => m.Campaign == minicampaign)
+                .OrderBy(m => m.CampaignStep)
+                .Select(m => new CampaignStep { MissionId = m.Id })
+                .ToList();
+        }
+
         await store.SaveAsync(campaign, cancellationToken);
         return campaign;
     }
+
+    /// <summary>
+    /// Guarda los cambios de la campaña (nombre, pasos, perfiles, fotos). Las partidas jugadas no se tocan desde aquí
+    /// y las fotos que ya no usa nadie se borran.
+    /// </summary>
+    public async Task<Campaign> SaveAsync(Campaign campaign, CancellationToken cancellationToken = default)
+    {
+        var previous = await store.GetAsync(campaign.Id, cancellationToken)
+            ?? throw new CampaignException("Esa campaña ya no existe.");
+        campaign.Name = campaign.Name?.Trim() ?? string.Empty;
+        if (campaign.Name.Length == 0)
+        {
+            throw new CampaignException("Ponle nombre a la campaña, que esto no es una banda de anónimos.");
+        }
+
+        if (campaign.Steps.Any(s => s.MissionId is null && string.IsNullOrWhiteSpace(s.Title)))
+        {
+            throw new CampaignException("Cada misión escrita a mano necesita un título.");
+        }
+
+        if (campaign.Steps.Count > Campaign.MaxSteps || campaign.Profiles.Count > Campaign.MaxProfiles)
+        {
+            throw new CampaignException($"Una campaña aguanta {Campaign.MaxSteps} pasos y {Campaign.MaxProfiles} bichos o NPC.");
+        }
+
+        campaign.Matches = previous.Matches;
+        campaign.BandId = previous.BandId;
+        campaign.CreatedAt = previous.CreatedAt;
+        CampaignSanitizer.Tidy(campaign, rules);
+        campaign.UpdatedAt = DateTimeOffset.UtcNow;
+        await store.SaveAsync(campaign, cancellationToken);
+
+        var kept = campaign.StoredPhotoKeys().ToHashSet();
+        foreach (var key in previous.StoredPhotoKeys().Where(k => !kept.Contains(k)))
+        {
+            await photos.DeleteAsync(key, cancellationToken);
+        }
+
+        return campaign;
+    }
+
+    /// <summary>Bicho de una misión de la app, o null si la misión o el bicho no existen.</summary>
+    public static MissionCreature? FindMissionCreature(string? missionId, string? creatureId) =>
+        MissionDetails.CreaturesOf(MissionCatalog.Find(missionId)).FirstOrDefault(c => c.Id == creatureId);
+
+    /// <summary>Todas las misiones de la app que traen bichos con perfil.</summary>
+    public static IEnumerable<(Mission Mission, MissionCreature Creature)> MissionCreatures() =>
+        MissionCatalog.All.SelectMany(m => MissionDetails.CreaturesOf(m).Select(c => (m, c)));
 
     /// <summary>Borra la campaña con sus partidas y las fotos de la mesa.</summary>
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -59,22 +117,19 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
             return;
         }
 
-        foreach (var photo in campaign.Matches.SelectMany(m => m.Photos))
+        foreach (var key in campaign.StoredPhotoKeys())
         {
-            await photos.DeleteAsync(photo.Key, cancellationToken);
+            await photos.DeleteAsync(key, cancellationToken);
         }
 
         await store.DeleteAsync(id, cancellationToken);
     }
 
     /// <summary>
-    /// Misión que toca en la siguiente partida: la del paso siguiente de la minicampaña,
-    /// o ninguna si no sigue una o ya se jugaron todas.
+    /// Misión de la app que toca en la siguiente partida: la del paso siguiente, o ninguna si el paso
+    /// está escrito a mano, no hay pasos o ya se jugaron todos.
     /// </summary>
-    public static string? NextMissionId(Campaign campaign) =>
-        campaign.Minicampaign is { } mini
-            ? MissionCatalog.All.FirstOrDefault(m => m.Campaign == mini && m.CampaignStep == campaign.Matches.Count + 1)?.Id
-            : null;
+    public static string? NextMissionId(Campaign campaign) => campaign.NextStep?.MissionId;
 
     /// <summary>Mete en la campaña la partida que acaba de empezar.</summary>
     public async Task JoinCurrentAsync(Guid campaignId, CancellationToken cancellationToken = default)
