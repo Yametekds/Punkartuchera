@@ -110,7 +110,7 @@ else
         <ul class="campaign-profiles">
             @foreach (var profile in campaign.Profiles)
             {
-                <li class="card card--wood campaign-profile">
+                <li class="card campaign-profile">
                     <MiniPortrait Photo="profile.Photo" Alt="@profile.Name" Size="sm" />
                     <span class="campaign-profile__info">
                         <strong>@profile.Name@(profile.Count > 1 ? $" ×{profile.Count}" : "")</strong>
