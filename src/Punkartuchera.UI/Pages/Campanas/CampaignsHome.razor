@@ -1,5 +1,6 @@
 @page "/campanas"
 @using Punkartuchera.Core.Campaigns
+@using Punkartuchera.Core.Missions
 @inject CampaignService Campaigns
 @inject CampaignExchangeService Exchange
 @inject BandService Bands
@@ -74,16 +75,16 @@ else
                 }
             </div>
 
-            <label class="field">
-                <span class="field__label">Misiones</span>
-                <select class="field__input" @bind="_minicampaign">
-                    <option value="">Montadas por ti (los pasos se añaden luego) o libres</option>
+            <fieldset class="campaign-kinds">
+                <legend class="field__label">Misiones</legend>
+                <ul class="campaign-kinds__list">
+                    <li>@KindOption(null)</li>
                     @foreach (var mini in CampaignService.Minicampaigns)
                     {
-                        <option value="@mini">@mini</option>
+                        <li>@KindOption(mini)</li>
                     }
-                </select>
-            </label>
+                </ul>
+            </fieldset>
 
             @if (_error is not null)
             {
@@ -230,4 +231,25 @@ else
         await Campaigns.DeleteAsync(campaign.Id);
         _campaigns = await Campaigns.GetAllAsync();
     }
+
+    private RenderFragment KindOption(string? mini) => __builder =>
+    {
+        var selected = (mini ?? string.Empty) == (_minicampaign ?? string.Empty);
+        var missions = mini is null ? [] : MissionCatalog.All.Where(m => m.Campaign == mini).OrderBy(m => m.CampaignStep).ToList();
+        <button type="button" class="card card--wood campaign-kind @(selected ? "is-selected" : null)"
+                aria-pressed="@(selected ? "true" : "false")" @onclick="() => _minicampaign = mini ?? string.Empty">
+            <span class="campaign-kind__name">@(mini ?? "Montada por ti")</span>
+            <span class="campaign-kind__summary">@CampaignText.KindSummary(mini)</span>
+            @if (missions.Count > 0)
+            {
+                <ol class="campaign-kind__missions">
+                    @foreach (var mission in missions)
+                    {
+                        <li>@mission.Name</li>
+                    }
+                </ol>
+                <span class="campaign-kind__author">De @missions[0].Author, Punkomunidad</span>
+            }
+        </button>
+    };
 }

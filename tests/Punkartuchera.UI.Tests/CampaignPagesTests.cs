@@ -17,7 +17,10 @@ public class CampaignPagesTests : UiTestContext
         page.WaitForAssertion(() => page.Find("input.field__input"));
 
         page.Find("input.field__input").Input("Verano chungo");
-        page.Find("select").Change(MissionCatalog.SummerCampaign);
+        var kind = page.FindAll(".campaign-kind").Single(b => b.TextContent.Contains(MissionCatalog.SummerCampaign, StringComparison.Ordinal));
+        Assert.Contains("Birra helada", kind.TextContent, StringComparison.Ordinal);
+        kind.Click();
+        Assert.Equal("true", page.FindAll(".campaign-kind").Single(b => b.TextContent.Contains(MissionCatalog.SummerCampaign, StringComparison.Ordinal)).GetAttribute("aria-pressed"));
         page.FindAll("button").Single(b => b.TextContent.Contains("Empezar campaña", StringComparison.Ordinal)).Click();
 
         var campaign = (await Get<CampaignService>().GetAllAsync()).Single();
