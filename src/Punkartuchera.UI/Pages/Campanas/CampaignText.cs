@@ -36,6 +36,15 @@ public static class CampaignText
     }
 
     /// <summary>Nombre de un paso: el de su misión o el título escrito a mano.</summary>
+    /// <summary>Resumen de cada forma de montar una campaña: a mano o con una minicampaña de la Punkomunidad.</summary>
+    public static string KindSummary(string? minicampaign) => minicampaign switch
+    {
+        null => "Los pasos los pones tú: misiones de la app o escritas a mano, con sus bichos y NPC. O no pongas ninguno y juega lo que salga, que también vale.",
+        "Minicampaña veraniega del Páramo" => "Tres misiones a pleno sol: saquear una nevera de birras frías, chupar polos de uranio y pegarse por una piscina fosforito. Lo que pilles o te rompan se arrastra a la siguiente.",
+        "Minicampaña El día de todos tus muertos" => "Noche de difuntos en Puentechatarra: profanar las tumbas del rival, reventarle la cabeza a la Carabasera a palos y acabar en una rave con pogo y verbena.",
+        _ => "Una minicampaña de la Punkomunidad, misión tras misión.",
+    };
+
     public static string StepName(CampaignStep step) =>
         Core.Missions.MissionCatalog.Find(step.MissionId)?.Name ?? step.Title ?? "Paso sin nombre";
 
