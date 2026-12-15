@@ -21,9 +21,12 @@
                 <Icon Path="@Icons.Image" /> Oficiales
             </button>
         }
-        <button type="button" class="btn btn--ghost" @onclick="() => { _showStock = !_showStock; _showOfficial = false; }">
-            <Icon Path="@Icons.Skull" /> Retratos
-        </button>
+        @if (!NoStock)
+        {
+            <button type="button" class="btn btn--ghost" @onclick="() => { _showStock = !_showStock; _showOfficial = false; }">
+                <Icon Path="@Icons.Skull" /> Retratos
+            </button>
+        }
         @if (Value is not null)
         {
             <button type="button" class="btn btn--ghost btn--danger-text" @onclick="() => SetAsync(null)">Quitar</button>
@@ -74,9 +77,9 @@
 {
     <div class="cropper" role="dialog" aria-modal="true" aria-labelledby="cropper-title">
         <div class="cropper__panel">
-            <h2 id="cropper-title" class="section-title">Encuadra la jeta</h2>
+            <h2 id="cropper-title" class="section-title">@CropTitle</h2>
             <p class="muted cropper__hint">Arrastra para mover y pellizca o usa la barra para acercar.</p>
-            <div class="cropper__stage">
+            <div class="cropper__stage" style="aspect-ratio: @Aspect.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                 <canvas class="cropper__canvas" @ref="_canvas"></canvas>
             </div>
             <label class="cropper__zoom">
@@ -103,6 +106,21 @@
     /// <summary>Fotos oficiales de la tropa del miembro, para elegir otra o volver a ella.</summary>
     [Parameter] public IReadOnlyList<OfficialMini> OfficialPhotos { get; set; } = [];
 
+    /// <summary>Proporción del encuadre (ancho / alto); 1 es cuadrado.</summary>
+    [Parameter] public double Aspect { get; set; } = 1;
+
+    /// <summary>Ancho en píxeles de la foto encuadrada que se guarda.</summary>
+    [Parameter] public int OutputWidth { get; set; } = 600;
+
+    /// <summary>Guarda la foto entera, sin encuadrar (para fotos de reglas o de misiones).</summary>
+    [Parameter] public bool Whole { get; set; }
+
+    /// <summary>Sin retratos de serie: para fotos que no son de una mini.</summary>
+    [Parameter] public bool NoStock { get; set; }
+
+    /// <summary>Título del encuadre.</summary>
+    [Parameter] public string CropTitle { get; set; } = "Encuadra la jeta";
+
     /// <summary>Se invoca con la clave de cada foto nueva guardada, para poder limpiarla si se cancela.</summary>
     [Parameter] public EventCallback<string> OnPhotoStored { get; set; }
 
@@ -123,8 +141,13 @@
         _busy = true;
         try
         {
-            var result = await Cropper.LoadAsync(input);
-            if (result.IsOk)
+            var result = await Cropper.LoadAsync(input, Aspect);
+            if (result.IsOk && Whole)
+            {
+                _showStock = false;
+                await StoreAsync(await Cropper.ExportWholeJpegAsync(1600, 0.8));
+            }
+            else if (result.IsOk)
             {
                 _showStock = false;
                 _cropping = true;
@@ -162,11 +185,7 @@
         _busy = true;
         try
         {
-            var data = await Cropper.ExportJpegAsync();
-            var key = await Photos.SaveAsync(data, "image/jpeg");
-            PhotoUrls.Remember(key, new StoredPhoto(key, "image/jpeg", data).ToDataUrl());
-            await OnPhotoStored.InvokeAsync(key);
-            await SetAsync(PhotoRef.Stored(key));
+            await StoreAsync(await Cropper.ExportJpegAsync(OutputWidth));
             _cropping = false;
         }
         catch (JSException ex)
@@ -179,6 +198,14 @@
         {
             _busy = false;
         }
+    }
+
+    private async Task StoreAsync(byte[] data)
+    {
+        var key = await Photos.SaveAsync(data, "image/jpeg");
+        PhotoUrls.Remember(key, new StoredPhoto(key, "image/jpeg", data).ToDataUrl());
+        await OnPhotoStored.InvokeAsync(key);
+        await SetAsync(PhotoRef.Stored(key));
     }
 
     private async Task CancelCropAsync()

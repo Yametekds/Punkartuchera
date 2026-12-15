@@ -1,3 +1,4 @@
+@using Punkartuchera.Core.Campaigns
 @inject IRulesCatalog Rules
 @inject GearLookup Lookup
 @inject UnitRules UnitRules
@@ -35,11 +36,12 @@
             {
                 var change = StatChanges?.GetValueOrDefault(stat.Key) ?? 0;
                 var gear = _modifiers?.GetValueOrDefault(stat.Key);
-                var mark = change + (gear?.Delta ?? 0);
+                var carried = CarryChanges?.GetValueOrDefault(stat.Key) ?? 0;
+                var mark = change + carried + (gear?.Delta ?? 0);
                 var conditional = gear?.Conditional ?? [];
-                <div class="statbox @(change != 0 ? "statbox--changed" : null) @(_openStat == stat.Key ? "statbox--open" : null)" title="@StatTitle(stat, change, gear)">
+                <div class="statbox @(change != 0 || carried != 0 ? "statbox--changed" : null) @(_openStat == stat.Key ? "statbox--open" : null)" title="@StatTitle(stat, change, gear, carried)">
                     <dt>@stat.Abbreviation</dt>
-                    <dd>@StatValue(stat, change, gear)@if (WithConditional(stat, change, gear) is { } alt)
+                    <dd>@StatValue(stat, change, gear, carried)@if (WithConditional(stat, change, gear, carried) is { } alt)
                         {
                             <span class="statbox__alt">(@alt)</span>
                         }</dd>
@@ -74,13 +76,18 @@
         {
             var openChange = StatChanges?.GetValueOrDefault(open.Key) ?? 0;
             var openGear = _modifiers?.GetValueOrDefault(open.Key);
+            var openCarried = CarryChanges?.GetValueOrDefault(open.Key) ?? 0;
             <button type="button" class="statpop__shade" aria-label="Cerrar" @onclick="() => _openStat = null"></button>
             <div class="statpop" role="dialog" aria-label="Modificadores de @open.Name">
-                <p class="statpop__title">@open.Name @(StatValue(open, openChange, openGear) == Member.GetStat(open.Key, open.Default) ? null : $"{Member.GetStat(open.Key, open.Default)} → ")@StatValue(open, openChange, openGear)</p>
+                <p class="statpop__title">@open.Name @(StatValue(open, openChange, openGear, openCarried) == Member.GetStat(open.Key, open.Default) ? null : $"{Member.GetStat(open.Key, open.Default)} → ")@StatValue(open, openChange, openGear, openCarried)</p>
                 <ul class="statpop__list">
                     @foreach (var fixedMod in openGear?.Fixed ?? [])
                     {
                         <li><span class="modchip modchip--@(fixedMod.Delta > 0 ? "up" : "down")">@Signed(fixedMod.Delta)</span><span>@fixedMod.Source<small>Siempre.</small></span></li>
+                    }
+                    @if (openCarried != 0)
+                    {
+                        <li><span class="modchip modchip--@(openCarried > 0 ? "up" : "down")">@Signed(openCarried)</span><span>De la campaña<small>Lo arrastra de partidas anteriores.</small></span></li>
                     }
                     @if (openChange != 0)
                     {
@@ -88,7 +95,7 @@
                     }
                     @foreach (var cond in openGear?.Conditional ?? [])
                     {
-                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition) Queda en @(StatValue(open, openChange, openGear) + cond.Delta).</small></span></li>
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition) Queda en @(StatValue(open, openChange, openGear, openCarried) + cond.Delta).</small></span></li>
                     }
                 </ul>
             </div>
@@ -286,16 +293,19 @@
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : $"−{-value}";
 
-    private int StatValue(StatDefinition stat, int change, StatAdjustment? gear) =>
-        Math.Max(0, Member.GetStat(stat.Key, stat.Default) + change + (gear?.Pending ?? 0));
+    /// <summary>Lo que arrastra de la campaña, por clave: suma a la ficha y se marca aparte.</summary>
+    [Parameter] public IReadOnlyDictionary<string, int>? CarryChanges { get; set; }
+
+    private int StatValue(StatDefinition stat, int change, StatAdjustment? gear, int carried = 0) =>
+        Math.Max(0, CarryEffects.Stat(stat.Key, Member.GetStat(stat.Key, stat.Default), carried) + change + (gear?.Pending ?? 0));
 
     /// <summary>
     /// El valor con lo condicional sumado, como en los perfiles oficiales ("5 (9)"): uno por cada resultado
     /// distinto, de menor a mayor ("4 (3/5)"); con más, el tramo ("5 (6–9)").
     /// </summary>
-    private string? WithConditional(StatDefinition stat, int change, StatAdjustment? gear)
+    private string? WithConditional(StatDefinition stat, int change, StatAdjustment? gear, int carried = 0)
     {
-        var totals = (gear?.Conditional ?? []).Select(c => Math.Max(0, StatValue(stat, change, gear) + c.Delta)).Distinct().Order().ToList();
+        var totals = (gear?.Conditional ?? []).Select(c => Math.Max(0, StatValue(stat, change, gear, carried) + c.Delta)).Distinct().Order().ToList();
         return totals.Count switch
         {
             0 => null,
@@ -306,7 +316,7 @@
 
     private int SituationalValue(StatModifier cond) =>
         Rules.Stats.FirstOrDefault(s => s.Key == cond.StatKey) is { } stat
-            ? Math.Max(0, StatValue(stat, StatChanges?.GetValueOrDefault(stat.Key) ?? 0, _modifiers?.GetValueOrDefault(stat.Key)) + cond.Delta)
+            ? Math.Max(0, StatValue(stat, StatChanges?.GetValueOrDefault(stat.Key) ?? 0, _modifiers?.GetValueOrDefault(stat.Key), CarryChanges?.GetValueOrDefault(stat.Key) ?? 0) + cond.Delta)
             : cond.Delta;
 
     /// <summary>"+2*" si todos los condicionales dan lo mismo; "*" si no.</summary>
@@ -323,9 +333,14 @@
     private void ToggleStat(string key) => _openStat = _openStat == key ? null : key;
 
     /// <summary>"Agilidad: −1 por Pura chapa (Armatoste)".</summary>
-    private static string StatTitle(StatDefinition stat, int change, StatAdjustment? gear)
+    private static string StatTitle(StatDefinition stat, int change, StatAdjustment? gear, int carried = 0)
     {
         var parts = new List<string>();
+        if (carried != 0)
+        {
+            parts.Add($"{Signed(carried)} de la campaña");
+        }
+
         if (gear is { Delta: not 0 })
         {
             parts.Add($"{Signed(gear.Delta)} por {string.Join(", ", gear.Sources)}");

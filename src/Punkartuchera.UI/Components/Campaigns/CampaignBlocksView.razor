@@ -1,0 +1,25 @@
+@using Punkartuchera.Core.Campaigns
+
+@* Texto y fotos de las reglas de una campaña o de un paso escrito a mano, en su orden. *@
+<div class="campaign-blocks">
+    @foreach (var block in Blocks)
+    {
+        @if (block.Photo is not null)
+        {
+            <figure class="campaign-blocks__photo">
+                <CampaignPicture Photo="block.Photo" Alt="@Alt" />
+            </figure>
+        }
+        else if (!string.IsNullOrWhiteSpace(block.Text))
+        {
+            <p class="campaign-blocks__text">@block.Text</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CampaignBlock> Blocks { get; set; } = [];
+
+    /// <summary>Texto alternativo de las fotos.</summary>
+    [Parameter] public string Alt { get; set; } = string.Empty;
+}

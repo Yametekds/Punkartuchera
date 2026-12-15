@@ -35,6 +35,29 @@ public sealed class Campaign
     /// <summary>Nombre de la banda al crearla; se queda aunque la banda se borre.</summary>
     public string BandName { get; set; } = string.Empty;
 
+    /// <summary>Reglas y condiciones de la campaña, en bloques de texto y foto.</summary>
+    public List<CampaignBlock> Rules { get; set; } = [];
+
+    /// <summary>Persistencia de modificadores e inventario: lo que gana o sufre cada mini pasa a la siguiente partida.</summary>
+    public bool Persistence { get; set; }
+
+    /// <summary>Regla de la casa: las minis abatidas tiran 1D10 en la tabla de heridas graves.</summary>
+    public bool SeriousInjuries { get; set; }
+
+    /// <summary>Lo que arrastra cada mini, de la banda propia y de los rivales, por banda.</summary>
+    public List<CampaignCarry> Carry { get; set; } = [];
+
+    /// <summary>Hay que llevar lo que arrastra cada mini.</summary>
+    public bool TracksCarry => Persistence || SeriousInjuries;
+
+    public const int MaxCarry = 200;
+
+    /// <summary>En un archivo de campaña, marca lo que arrastra la banda de la campaña (cada uno juega con la suya).</summary>
+    public static readonly Guid CampaignBandMarker = new("00000000-0000-0000-0000-000000000001");
+
+    public MemberCarry? CarryOf(Guid bandId, Guid memberId) =>
+        Carry.FirstOrDefault(c => c.BandId == bandId && c.MemberId == memberId)?.Carry;
+
     /// <summary>Minicampaña oficial de la que salen los pasos, si se eligió una.</summary>
     public string? Minicampaign { get; set; }
 
@@ -67,10 +90,48 @@ public sealed class Campaign
     public IEnumerable<CampaignProfile> ProfilesFor(int number) =>
         StepOf(number) is { } step ? Profiles.Where(p => !step.HiddenProfiles.Contains(p.Id)) : Profiles;
 
+    /// <summary>
+    /// Cambia cada foto de la campaña que no es de una partida (portada, reglas, pasos y perfiles) por lo que
+    /// devuelva <paramref name="map"/>; null la quita. Sirve para empaquetarlas y restaurarlas con claves nuevas.
+    /// </summary>
+    public async Task RemapPhotosAsync(Func<PhotoRef, Task<PhotoRef?>> map)
+    {
+        async Task<PhotoRef?> One(PhotoRef? photo) => photo is null ? null : await map(photo);
+
+        async Task Blocks(List<CampaignBlock> blocks)
+        {
+            foreach (var block in blocks)
+            {
+                block.Photo = await One(block.Photo);
+            }
+
+            blocks.RemoveAll(b => b.Photo is null && string.IsNullOrEmpty(b.Text));
+        }
+
+        Cover = await One(Cover);
+        await Blocks(Rules);
+        foreach (var step in Steps)
+        {
+            step.Photo = await One(step.Photo);
+            await Blocks(step.Blocks);
+        }
+
+        foreach (var profile in Profiles)
+        {
+            profile.Photo = await One(profile.Photo);
+            if (profile.Npc is not null)
+            {
+                profile.Npc.Photo = profile.Photo;
+            }
+        }
+    }
+
     /// <summary>Fotos guardadas en el dispositivo que usa la campaña (portada, pasos, perfiles y partidas).</summary>
     public IEnumerable<string> StoredPhotoKeys() =>
         new[] { Cover }
             .Concat(Steps.Select(s => s.Photo))
+            .Concat(Steps.SelectMany(s => s.Blocks).Select(b => b.Photo))
+            .Concat(Rules.Select(b => b.Photo))
             .Concat(Profiles.Select(p => p.Photo))
             .OfType<PhotoRef>()
             .Where(p => p.Source == PhotoSource.Stored)
@@ -95,7 +156,31 @@ public sealed class CampaignStep
 
     public string? Text { get; set; }
 
+    /// <summary>De versiones anteriores: ahora la foto va en <see cref="Blocks"/>.</summary>
     public PhotoRef? Photo { get; set; }
+
+    /// <summary>Texto y fotos del paso escrito a mano, en orden.</summary>
+    public List<CampaignBlock> Blocks { get; set; } = [];
+
+    /// <summary>Pasa el texto y la foto de los pasos de antes a <see cref="Blocks"/>.</summary>
+    public void EnsureBlocks()
+    {
+        if ((Blocks ??= []).Count == 0)
+        {
+            if (!string.IsNullOrWhiteSpace(Text))
+            {
+                Blocks.Add(CampaignBlock.OfText(Text));
+            }
+
+            if (Photo is not null)
+            {
+                Blocks.Add(CampaignBlock.OfPhoto(Photo));
+            }
+        }
+
+        Text = null;
+        Photo = null;
+    }
 
     /// <summary>Perfiles de la campaña que no salen en este paso. Los nuevos salen por defecto.</summary>
     public List<Guid> HiddenProfiles { get; set; } = [];

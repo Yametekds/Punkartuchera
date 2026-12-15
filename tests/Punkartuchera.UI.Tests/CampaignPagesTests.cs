@@ -90,4 +90,54 @@ public class CampaignPagesTests : UiTestContext
         Assert.Contains("Notas 5", page.Markup, StringComparison.Ordinal);
         Assert.Equal($"partida?campana={campaign.Id}", page.Find("a.btn--primary").GetAttribute("href"));
     }
+
+    [Fact]
+    public async Task Downed_minis_roll_serious_injuries_when_the_match_is_saved()
+    {
+        var own = await CreateBandAsync("Los Míos", "pandilleros-1");
+        var rival = await CreateBandAsync("Los Otros", "mutardos-1");
+        var campaigns = Get<CampaignService>();
+        var matches = Get<IMatchService>();
+        var campaign = await campaigns.CreateAsync("Verano", own.Id);
+        campaign.SeriousInjuries = true;
+        await campaigns.SaveAsync(campaign);
+        await matches.StartLocalAsync(own.Id, rival.Id);
+        await campaigns.JoinCurrentAsync(campaign.Id);
+        await matches.SetMemberAsync(MatchSide.Own, 0, down: true);
+
+        var page = Render<MatchPage>();
+        page.WaitForAssertion(() => page.FindAll("button").Single(b => b.TextContent.Contains("Guardar en la campaña", StringComparison.Ordinal)));
+        page.FindAll("button").Single(b => b.TextContent.Contains("Guardar en la campaña", StringComparison.Ordinal)).Click();
+        page.FindAll("button").Single(b => b.TextContent.Contains("Sí, se acabó", StringComparison.Ordinal)).Click();
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll(".injury-roll")));
+        page.Find(".injury-roll select").Change("2");
+        Assert.Contains("−1 a la Fuerza", page.Find(".injury-roll").TextContent, StringComparison.Ordinal);
+        page.FindAll("button").Single(b => b.TextContent.Contains("Apuntar y guardar", StringComparison.Ordinal)).Click();
+
+        page.WaitForAssertion(() => Assert.EndsWith($"campanas/{campaign.Id}", Get<NavigationManager>().Uri, StringComparison.Ordinal));
+        var carry = (await campaigns.GetAsync(campaign.Id))!.CarryOf(own.Id, own.Members[0].Id)!;
+        Assert.Equal(-1, carry.StatDelta("f"));
+    }
+
+    [Fact]
+    public async Task What_a_mini_carries_is_changed_between_matches()
+    {
+        var own = await CreateBandAsync("Los Míos", "pandilleros-1");
+        var campaigns = Get<CampaignService>();
+        var campaign = await campaigns.CreateAsync("Verano", own.Id, MissionCatalog.SummerCampaign);
+
+        var page = Render<CampaignPage>(p => p.Add(x => x.Id, campaign.Id));
+        page.WaitForAssertion(() => Assert.Equal(own.Members.Count, page.FindAll(".carry-row").Count));
+        Assert.Contains("Persistencia", page.Find(".campaign-rules").TextContent, StringComparison.Ordinal);
+        page.FindAll(".carry-row button")[0].Click();
+        page.Find(".carry-editor__add input").Input("Polo de uranio");
+        page.Find(".carry-editor__add button").Click();
+        page.FindAll("button").Single(b => b.GetAttribute("aria-label") == "Sumar F").Click();
+        page.FindAll(".carry-editor button").Single(b => b.TextContent.Trim() == "Guardar").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("Polo de uranio", page.Find(".carry-row").TextContent, StringComparison.Ordinal));
+        var carry = (await campaigns.GetAsync(campaign.Id))!.CarryOf(own.Id, own.Members[0].Id)!;
+        Assert.Equal((1, "Polo de uranio"), (carry.StatDelta("f"), carry.Items.Single().Name));
+    }
 }

@@ -674,9 +674,9 @@ public static class TutorialCatalog
             [
                 "En la campaña, **Añadir paso**. Cada paso es:",
                 "• Una **misión de la app**, elegida como al crear una partida.",
-                "• Una **escrita a mano**: título, qué pasa y cómo se puntúa, y una **foto** o un plano.",
+                "• Una **escrita a mano**: título y trozos de **texto y fotos** en el orden que quieras (hasta 8 fotos), entre medias o al final.",
                 "Con las flechas **↑ ↓** cambias el orden. La partida 1 juega el paso 1, la 2 el 2… y cuando se acaban, la misión la elegís vosotros.",
-                "Con **Editar** le pones **portada** y una **descripción**: la historia, lo que se arrastra de una partida a otra o las normas de la casa.",
+                "Con **Editar** le pones **portada** (se encuadra al tamaño de las de la Punkomunidad), una **descripción** y las **Reglas y condiciones**, también con texto y fotos.",
             ])
             {
                 Shots =
@@ -684,6 +684,13 @@ public static class TutorialCatalog
                     new("campanas.webp", "Página de una campaña con su balance, la siguiente misión y la lista de pasos", "Una campaña con sus pasos."),
                 ],
             },
+            new("Lo que se arrastra",
+            [
+                "En **Editar**, **Entre partida y partida** tiene dos opciones:",
+                "• **Persistencia de modificadores e inventario**: lo que gana o sufre cada mini (**Atributos tocados, objetos, consumibles sin gastar y estados**) pasa a su siguiente partida. Vale para tu banda y para cada banda rival, que lo recupera si vuelve. La **Minicampaña veraniega** la trae puesta.",
+                "• **Heridas graves**: **regla de la casa**, no del reglamento. Al guardar la partida, cada mini abatida tira **1D10**: del 1 al 7 pierde 1 punto de un Atributo, el 8 es un **Clavo en el pie** (mueve 8 cm), el 9 pierde **las balas o una pieza de equipo** a elegir (las balas solo si le quedan) y el 10 la deja **muerta para la campaña**. Tu banda en Bandas no se toca.",
+                "En la partida, la ficha de cada mini enseña **Lo que arrastra** y lo puedes cambiar al momento; entre partidas, en la página de la campaña.",
+            ]),
             new("Bichos y NPC",
             [
                 "En **Bichos y NPC** metes lo que no es de ninguna banda:",
@@ -716,7 +723,7 @@ public static class TutorialCatalog
             [
                 "Abajo del todo, **Pásasela a un colega** saca un archivo **.punkcampaign**:",
                 "• **Sin mi progreso**: pasos, bichos, NPC y fotos. Para que tu colega la juegue desde cero.",
-                "• **Con mi progreso**: además, las partidas jugadas. Para guardarla o seguirla en otro móvil.",
+                "• **Con mi progreso**: además, las partidas jugadas y lo que arrastra cada mini. Para guardarla o seguirla en otro móvil.",
                 "Tu **banda no va nunca**. Quien la recibe la abre en **Campañas** y elige con qué banda se la juega. Las campañas también entran en la **copia de seguridad** de Usuario.",
             ])
             {

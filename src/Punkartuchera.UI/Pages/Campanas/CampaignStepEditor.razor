@@ -43,14 +43,11 @@ else
                 <span class="field__label">Título</span>
                 <input class="field__input" @bind="step.Title" maxlength="@CampaignStep.MaxTitleLength" placeholder="La alcantarilla de los ojos rojos" />
             </label>
-            <label class="field">
-                <span class="field__label">Qué pasa y cómo se puntúa</span>
-                <textarea class="field__input" rows="8" @bind="step.Text" maxlength="@CampaignStep.MaxTextLength"
-                          placeholder="Despliegue, objetivos, qué da puntos y qué se arrastra a la siguiente…"></textarea>
-            </label>
             <div class="field">
-                <span class="field__label">Foto o plano</span>
-                <PhotoPicker @bind-Value="step.Photo" OnPhotoStored="key => _newPhotos.Add(key)" />
+                <span class="field__label">Qué pasa y cómo se puntúa</span>
+                <p class="muted">Texto y fotos en el orden que quieras: el plano entre medias, la ilustración al final…</p>
+                <CampaignBlocksEditor Blocks="step.Blocks" Placeholder="Despliegue, objetivos, qué da puntos y qué se arrastra a la siguiente…"
+                                      OnPhotoStored="key => _newPhotos.Add(key)" />
             </div>
         }
         else
@@ -114,6 +111,11 @@ else
     {
         _campaign = await Campaigns.GetAsync(Id);
         _step = StepId is { } id ? _campaign?.Steps.FirstOrDefault(s => s.Id == id) : _campaign is null ? null : new CampaignStep();
+        _step?.EnsureBlocks();
+        if (_step is { MissionId: null, Blocks.Count: 0 })
+        {
+            _step.Blocks.Add(CampaignBlock.OfText(null));
+        }
         _missionId = _step?.MissionId;
         _handwritten = _step is { MissionId: null } && StepId is not null;
         _loading = false;
@@ -153,6 +155,7 @@ else
             step.Title = null;
             step.Text = null;
             step.Photo = null;
+            step.Blocks = [];
         }
 
         if (StepId is null)
@@ -176,7 +179,7 @@ else
         {
             await Campaigns.SaveAsync(_campaign!);
             _saved = true;
-            await DiscardUnusedAsync(_step?.Photo?.Key);
+            await DiscardUnusedAsync(_campaign!.StoredPhotoKeys().ToHashSet());
             Navigation.NavigateTo(BackHref);
         }
         catch (CampaignException ex)
@@ -193,9 +196,9 @@ else
         }
     }
 
-    private async Task DiscardUnusedAsync(string? keep)
+    private async Task DiscardUnusedAsync(IReadOnlySet<string> keep)
     {
-        foreach (var key in _newPhotos.Where(k => k != keep))
+        foreach (var key in _newPhotos.Where(k => !keep.Contains(k)))
         {
             await Photos.DeleteAsync(key);
         }
@@ -207,7 +210,7 @@ else
     {
         if (!_saved)
         {
-            await DiscardUnusedAsync(null);
+            await DiscardUnusedAsync(new HashSet<string>());
         }
     }
 }

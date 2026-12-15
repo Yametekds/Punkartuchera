@@ -4,17 +4,17 @@ using Microsoft.JSInterop;
 namespace Punkartuchera.UI.Services;
 
 /// <summary>
-/// Encuadra fotos en cuadrado dentro del navegador y las devuelve como JPEG de tamaño fijo
+/// Encuadra fotos (en cuadrado o con otra proporción) dentro del navegador y las devuelve como JPEG de tamaño fijo
 /// (o enteras y reducidas, para las fotos de la mesa),
 /// pese lo que pese la original.
 /// </summary>
 public sealed class PhotoCropper(IJSRuntime js) : JsModule(js, "photoCrop.js")
 {
     /// <summary>Lee la foto elegida en un &lt;input type="file"&gt; y la deja lista para encuadrar.</summary>
-    public async Task<PhotoLoadResult> LoadAsync(ElementReference input)
+    public async Task<PhotoLoadResult> LoadAsync(ElementReference input, double aspect = 1)
     {
         var module = await Module;
-        return await module.InvokeAsync<PhotoLoadResult>("load", input);
+        return await module.InvokeAsync<PhotoLoadResult>("load", input, aspect);
     }
 
     /// <summary>Conecta el lienzo y el deslizador de zoom del editor a la foto cargada.</summary>
@@ -25,10 +25,10 @@ public sealed class PhotoCropper(IJSRuntime js) : JsModule(js, "photoCrop.js")
     }
 
     /// <summary>Devuelve el encuadre actual como JPEG.</summary>
-    public async Task<byte[]> ExportJpegAsync()
+    public async Task<byte[]> ExportJpegAsync(int outputWidth = 600)
     {
         var module = await Module;
-        return await module.InvokeAsync<byte[]>("exportJpeg");
+        return await module.InvokeAsync<byte[]>("exportJpeg", outputWidth);
     }
 
     /// <summary>Devuelve la foto cargada entera, sin encuadrar, como JPEG reducido.</summary>

@@ -73,6 +73,12 @@ public sealed class BackupService(
             }
         }
 
+        foreach (var campaign in backup.Campaigns)
+        {
+            await campaign.RemapPhotosAsync(async photo =>
+                photo.Source != PhotoSource.Stored || await PackAsync(photo.Key) ? photo : null);
+        }
+
         foreach (var match in backup.Matches.Concat(backup.Campaigns.SelectMany(c => c.Matches)))
         {
             var kept = new List<MatchPhoto>();
@@ -237,13 +243,18 @@ public sealed class BackupService(
                     await RestorePhotosAsync(match);
                 }
 
+                await campaign.RemapPhotosAsync(async photo =>
+                    photo.Source != PhotoSource.Stored ? photo
+                    : await SavePhotoAsync(photo.Key) is { } key ? PhotoRef.Stored(key) : null);
+
                 var previous = await campaigns.GetAsync(campaign.Id, cancellationToken);
                 await campaigns.SaveAsync(campaign, cancellationToken);
                 if (previous is not null)
                 {
-                    foreach (var photo in previous.Matches.SelectMany(m => m.Photos))
+                    var kept = campaign.StoredPhotoKeys().ToHashSet();
+                    foreach (var key in previous.StoredPhotoKeys().Where(k => !kept.Contains(k)))
                     {
-                        await photos.DeleteAsync(photo.Key, cancellationToken);
+                        await photos.DeleteAsync(key, cancellationToken);
                     }
                 }
             }
@@ -301,6 +312,10 @@ public sealed class BackupService(
         match.OwnCounters = TidyCounters(match.OwnCounters);
         match.RivalCounters = TidyCounters(match.RivalCounters);
         match.CreatureWounds = TidyCounters(match.CreatureWounds);
+        match.Carry = (match.Carry ?? [])
+            .Where(c => c.Value is not null && (c.Key.StartsWith("own/", StringComparison.Ordinal) || c.Key.StartsWith("rival/", StringComparison.Ordinal)))
+            .Take(2 * RivalBandSanitizer.MaxMembers)
+            .ToDictionary(c => c.Key, c => { c.Value.Tidy(); return c.Value; });
 
         // El enlace del mapa se vuelve a construir con lo que entiende el generador.
         match.Map = match.Map is null ? null : MatchMap.FromQuery(match.Map.Query);

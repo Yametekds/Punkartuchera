@@ -400,6 +400,39 @@ public sealed class MatchService(
     public Task SetCampaignAsync(MatchCampaign? campaign, CancellationToken cancellationToken = default) =>
         ChangeLocalAsync(match => match.Campaign = campaign, cancellationToken);
 
+    public Task SetCarryAsync(MatchSide side, int index, Campaigns.MemberCarry? carry, CancellationToken cancellationToken = default) =>
+        ChangeLocalAsync(match =>
+        {
+            var key = ActiveMatch.CarryKey(side, index);
+            carry?.Tidy();
+            // Una ficha vacía se queda: así al guardar se sabe que se limpió en la partida.
+            if (carry is null)
+            {
+                match.Carry.Remove(key);
+            }
+            else
+            {
+                match.Carry[key] = carry;
+            }
+        }, cancellationToken);
+
+    public Task SetCarriesAsync(IReadOnlyDictionary<string, Campaigns.MemberCarry> carries, CancellationToken cancellationToken = default) =>
+        ChangeLocalAsync(match =>
+        {
+            match.Carry = carries.ToDictionary(c => c.Key, c => c.Value.Copy());
+            foreach (var side in new[] { MatchSide.Own, MatchSide.Rival })
+            {
+                var members = match.MembersOf(side);
+                for (var i = 0; i < members.Count; i++)
+                {
+                    if (match.CarryOf(side, i) is { Dead: true })
+                    {
+                        members[i].Down = true;
+                    }
+                }
+            }
+        }, cancellationToken);
+
     /// <summary>Quita la partida de pantalla y, si es en línea, la cierra en el relé.</summary>
     private async Task<ActiveMatch?> LeaveAsync(CancellationToken cancellationToken)
     {

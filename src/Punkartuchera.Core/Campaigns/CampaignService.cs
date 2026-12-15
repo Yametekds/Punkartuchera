@@ -48,6 +48,12 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
         }
 
         var campaign = new Campaign { Name = name, BandId = band.Id, BandName = band.Name, Minicampaign = minicampaign };
+        if (minicampaign == MissionCatalog.SummerCampaign)
+        {
+            // La minicampaña veraniega trae su propia regla de persistencia.
+            campaign.Persistence = true;
+            campaign.Rules = [CampaignBlock.OfText(SummerRules)];
+        }
         if (minicampaign is not null)
         {
             campaign.Steps = MissionCatalog.All
@@ -86,6 +92,7 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
         }
 
         campaign.Matches = previous.Matches;
+        campaign.Carry = previous.Carry;
         campaign.BandId = previous.BandId;
         campaign.CreatedAt = previous.CreatedAt;
         CampaignSanitizer.Tidy(campaign, rules);
@@ -131,19 +138,125 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
     /// </summary>
     public static string? NextMissionId(Campaign campaign) => campaign.NextStep?.MissionId;
 
-    /// <summary>Mete en la campaña la partida que acaba de empezar.</summary>
+    /// <summary>Regla de persistencia de la «Minicampaña veraniega del Páramo», de Keko y Miguelo.</summary>
+    public const string SummerRules =
+        "Persistencia de modificadores e inventario: todos los modificadores de Atributos, objetos especiales y consumibles " +
+        "(como los Polos de uranio sin comer) y estados acumulables que gane o sufra cada miniatura en una misión " +
+        "siguen activos en las Rondas y misiones siguientes, hasta el final de la campaña.";
+
+    /// <summary>
+    /// Mete en la campaña la partida que acaba de empezar y, si la campaña lo lleva, le pone a cada mini
+    /// (de los dos bandos) lo que arrastra de antes. Las muertas empiezan de baja.
+    /// </summary>
     public async Task JoinCurrentAsync(Guid campaignId, CancellationToken cancellationToken = default)
     {
         var campaign = await store.GetAsync(campaignId, cancellationToken)
             ?? throw new CampaignException("Esa campaña ya no existe.");
         await matches.SetCampaignAsync(new MatchCampaign(campaign.Id, campaign.Name, campaign.Matches.Count + 1), cancellationToken);
+        if (!campaign.TracksCarry || matches.Current is not { } match)
+        {
+            return;
+        }
+
+        var carries = new Dictionary<string, MemberCarry>();
+        foreach (var (side, bandId) in Sides(match))
+        {
+            var members = match.MembersOf(side);
+            for (var i = 0; i < members.Count; i++)
+            {
+                if (members[i].MemberId is { } memberId && campaign.CarryOf(bandId, memberId) is { } carry)
+                {
+                    carries[ActiveMatch.CarryKey(side, i)] = carry;
+                }
+            }
+        }
+
+        await matches.SetCarriesAsync(carries, cancellationToken);
+    }
+
+    /// <summary>Tira 1D10 de heridas graves por cada mini abatida que no estuviera ya muerta.</summary>
+    public static IReadOnlyList<InjuryRoll> RollInjuries(ActiveMatch match, Random random)
+    {
+        var rolls = new List<InjuryRoll>();
+        foreach (var side in new[] { MatchSide.Own, MatchSide.Rival })
+        {
+            var members = match.MembersOf(side);
+            for (var i = 0; i < members.Count; i++)
+            {
+                if (members[i].Down && match.CarryOf(side, i) is not { Dead: true })
+                {
+                    rolls.Add(new InjuryRoll(side, i, members[i].Name, SeriousInjuries.Roll(random)));
+                }
+            }
+        }
+
+        return rolls;
+    }
+
+    /// <summary>Cambia a mano lo que arrastra una mini entre partidas; vacío lo borra.</summary>
+    public async Task<Campaign> SaveCarryAsync(Guid campaignId, Guid bandId, Guid memberId, string memberName, string bandName,
+        MemberCarry carry, CancellationToken cancellationToken = default)
+    {
+        var campaign = await store.GetAsync(campaignId, cancellationToken)
+            ?? throw new CampaignException("Esa campaña ya no existe.");
+        Upsert(campaign, bandId, memberId, memberName, bandName, carry);
+        campaign.UpdatedAt = DateTimeOffset.UtcNow;
+        await store.SaveAsync(campaign, cancellationToken);
+        return campaign;
+    }
+
+    /// <summary>
+    /// Tira lo que arrastraban las minis que ya no están en su banda. Si la banda entera ya no está
+    /// en el móvil, se guarda por si vuelve (un rival que se carga otra vez).
+    /// </summary>
+    public async Task<Campaign?> PruneCarryAsync(Guid campaignId, CancellationToken cancellationToken = default)
+    {
+        if (await store.GetAsync(campaignId, cancellationToken) is not { } campaign)
+        {
+            return null;
+        }
+
+        var removed = 0;
+        foreach (var bandId in campaign.Carry.Select(c => c.BandId).Distinct().ToList())
+        {
+            if (await bands.GetAsync(bandId, cancellationToken) is { } band)
+            {
+                removed += campaign.Carry.RemoveAll(c => c.BandId == bandId && band.FindMember(c.MemberId) is null);
+            }
+        }
+
+        if (removed > 0)
+        {
+            await store.SaveAsync(campaign, cancellationToken);
+        }
+
+        return campaign;
+    }
+
+    private static void Upsert(Campaign campaign, Guid bandId, Guid memberId, string memberName, string bandName, MemberCarry carry)
+    {
+        carry.Tidy();
+        campaign.Carry.RemoveAll(c => c.BandId == bandId && c.MemberId == memberId);
+        if (!carry.IsEmpty && campaign.Carry.Count < Campaign.MaxCarry)
+        {
+            campaign.Carry.Add(new CampaignCarry { BandId = bandId, MemberId = memberId, MemberName = memberName, BandName = bandName, Carry = carry });
+        }
+    }
+
+    private static IEnumerable<(MatchSide Side, Guid BandId)> Sides(ActiveMatch match)
+    {
+        yield return (MatchSide.Own, match.OwnBandId);
+        if (match.RivalBandId is { } rival)
+        {
+            yield return (MatchSide.Rival, rival);
+        }
     }
 
     /// <summary>
     /// Termina la partida de pantalla y la guarda al final de su campaña, con marcador, misión, notas y fotos.
     /// Si la campaña ya no existe, la partida se queda suelta y no se termina.
     /// </summary>
-    public async Task<Campaign> SaveCurrentAsync(CancellationToken cancellationToken = default)
+    public async Task<Campaign> SaveCurrentAsync(IReadOnlyList<InjuryRoll>? injuries = null, CancellationToken cancellationToken = default)
     {
         if (matches.Current?.Campaign is not { } link)
         {
@@ -172,6 +285,35 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
         match.RivalReady = null;
         match.Campaign = link with { Name = campaign.Name, Number = campaign.Matches.Count + 1 };
 
+        if (campaign.TracksCarry)
+        {
+            // Lo que lleva cada mini al acabar pasa a la siguiente partida de su banda, con las heridas graves encima.
+            foreach (var (side, bandId) in Sides(match))
+            {
+                var bandName = side == MatchSide.Own ? match.OwnBandName : match.RivalBandName ?? string.Empty;
+                var members = match.MembersOf(side);
+                for (var i = 0; i < members.Count; i++)
+                {
+                    if (members[i].MemberId is not { } memberId)
+                    {
+                        continue;
+                    }
+
+                    // Si la partida no llegó a cargar lo suyo (la campaña lo activó a medias), se parte de lo guardado.
+                    var carry = (match.CarryOf(side, i) ?? campaign.CarryOf(bandId, memberId))?.Copy() ?? new MemberCarry();
+                    if (campaign.SeriousInjuries)
+                    {
+                        foreach (var roll in (injuries ?? []).Where(r => r.Side == side && r.Index == i && !carry.Dead))
+                        {
+                            SeriousInjuries.Apply(carry, roll.Injury, roll.LostGear);
+                        }
+                    }
+
+                    Upsert(campaign, bandId, memberId, members[i].Name, bandName, carry);
+                }
+            }
+        }
+
         campaign.Matches.Add(match);
         campaign.UpdatedAt = DateTimeOffset.UtcNow;
         await store.SaveAsync(campaign, cancellationToken);
@@ -180,3 +322,9 @@ public sealed class CampaignService(ICampaignStore store, IBandRepository bands,
 }
 
 public sealed class CampaignException(string message) : Exception(message);
+
+/// <summary>Tirada de heridas graves de una mini abatida; en un 9, <see cref="LostGear"/> es lo que pierde (ver <see cref="SeriousInjuries.LossOptions"/>).</summary>
+public sealed record InjuryRoll(MatchSide Side, int Index, string Name, Injury Injury)
+{
+    public string? LostGear { get; set; }
+}
