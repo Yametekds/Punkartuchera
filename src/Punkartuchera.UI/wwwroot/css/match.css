@@ -607,6 +607,9 @@
 }
 .creature-card__weapon, .creature-card__rules, .creature-card__note { margin: 0 0 8px; font-size: .95rem; line-height: 1.5; }
 .creature-card__note { font-style: italic; color: var(--punk-ink-muted); }
+.creature-card .statbox { justify-content: flex-start; }
+.creature-card__stat { display: flex; flex-direction: column; align-items: center; }
+.creature-card__stat-alt { font-size: .5em; line-height: 1.1; letter-spacing: .02em; color: var(--punk-accent); text-align: center; }
 .creature-card__copies { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .creature-card__copies li { display: flex; align-items: center; gap: 8px; }
 .creature-card__copies li.is-down { opacity: .7; }
