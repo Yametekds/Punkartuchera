@@ -1,6 +1,6 @@
-// Encuadre cuadrado de fotos: decodifica la imagen ya reducida, deja moverla y
-// acercarla con el dedo, la rueda o el control deslizante, y exporta un JPEG de
-// tamaño fijo. Da igual lo que pese la foto original.
+// Encuadre de fotos (cuadrado o con la proporción que se pida): decodifica la imagen
+// ya reducida, deja moverla y acercarla con el dedo, la rueda o el control deslizante,
+// y exporta un JPEG de tamaño fijo. Da igual lo que pese la foto original.
 
 const WORK_SIDE = 2048;   // lado máximo de la copia con la que se trabaja
 const OUTPUT_SIDE = 600;  // lado de la foto guardada
@@ -60,29 +60,32 @@ function release() {
 }
 
 // Lee la foto elegida en el <input type="file">. Devuelve { status: 'ok' | 'empty' | 'error', ... }.
-export async function load(input) {
+// aspect es ancho / alto del encuadre (1 para cuadrado).
+export async function load(input, aspect) {
     const file = input.files && input.files[0];
     if (!file) return { status: 'empty' };
     input.value = ''; // para poder volver a elegir la misma foto
     release();
     try {
         const image = await decode(file);
-        session = { image, width: image.width, height: image.height, cx: image.width / 2, cy: image.height / 2, zoom: 1 };
+        session = { image, width: image.width, height: image.height, cx: image.width / 2, cy: image.height / 2, zoom: 1, aspect: aspect > 0 ? aspect : 1 };
         return { status: 'ok' };
     } catch {
         return { status: 'error', type: file.type || '', name: file.name || '', size: file.size || 0 };
     }
 }
 
-function geometry(side) {
+// Trozo de la foto que se ve en un encuadre de viewW píxeles de ancho.
+function geometry(viewW) {
     const s = session;
-    const cover = side / Math.min(s.width, s.height);
+    const viewH = viewW / s.aspect;
+    const cover = Math.max(viewW / s.width, viewH / s.height);
     const scale = cover * s.zoom;
-    const half = side / 2 / scale;
-    // El centro no puede salirse tanto como para dejar huecos en el cuadro.
-    s.cx = Math.min(Math.max(s.cx, half), s.width - half);
-    s.cy = Math.min(Math.max(s.cy, half), s.height - half);
-    return { scale, sx: s.cx - half, sy: s.cy - half, size: half * 2 };
+    const halfW = viewW / 2 / scale, halfH = viewH / 2 / scale;
+    // El centro no puede salirse tanto como para dejar huecos en el encuadre.
+    s.cx = Math.min(Math.max(s.cx, halfW), s.width - halfW);
+    s.cy = Math.min(Math.max(s.cy, halfH), s.height - halfH);
+    return { scale, sx: s.cx - halfW, sy: s.cy - halfH, sw: halfW * 2, sh: halfH * 2 };
 }
 
 // Conecta el lienzo y el deslizador del editor a la foto cargada.
@@ -98,11 +101,12 @@ export function attach(canvas, range) {
     const draw = () => {
         const dpr = window.devicePixelRatio || 1;
         const px = Math.round(side() * dpr);
-        if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
+        const py = Math.round(px / s.aspect);
+        if (canvas.width !== px || canvas.height !== py) { canvas.width = px; canvas.height = py; }
         const g = geometry(side());
         ctx.imageSmoothingQuality = 'high';
-        ctx.clearRect(0, 0, px, px);
-        ctx.drawImage(s.image, g.sx, g.sy, g.size, g.size, 0, 0, px, px);
+        ctx.clearRect(0, 0, px, py);
+        ctx.drawImage(s.image, g.sx, g.sy, g.sw, g.sh, 0, 0, px, py);
         if (range) range.value = String(s.zoom);
     };
 
@@ -111,9 +115,10 @@ export function attach(canvas, range) {
         const before = geometry(side());
         const ix = before.sx + x / before.scale, iy = before.sy + y / before.scale;
         s.zoom = Math.min(Math.max(zoom, 1), MAX_ZOOM);
-        const scale = side() / Math.min(s.width, s.height) * s.zoom;
-        s.cx = ix - x / scale + side() / 2 / scale;
-        s.cy = iy - y / scale + side() / 2 / scale;
+        const viewW = side(), viewH = viewW / s.aspect;
+        const scale = Math.max(viewW / s.width, viewH / s.height) * s.zoom;
+        s.cx = ix - x / scale + viewW / 2 / scale;
+        s.cy = iy - y / scale + viewH / 2 / scale;
         draw();
     };
 
@@ -165,7 +170,7 @@ export function attach(canvas, range) {
         zoomAt(s.zoom * Math.exp(-e.deltaY / 400), p.x, p.y);
     };
 
-    const onRange = () => zoomAt(parseFloat(range.value), side() / 2, side() / 2);
+    const onRange = () => zoomAt(parseFloat(range.value), side() / 2, side() / s.aspect / 2);
 
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
@@ -189,18 +194,21 @@ export function attach(canvas, range) {
     draw();
 }
 
-// Recorta el cuadro visible y lo devuelve como JPEG de OUTPUT_SIDE de lado.
-export async function exportJpeg() {
+// Recorta el encuadre visible y lo devuelve como JPEG de outputWidth de ancho
+// (OUTPUT_SIDE si no se dice) y el alto que marque la proporción.
+export async function exportJpeg(outputWidth) {
     if (!session) throw new Error('No hay foto cargada.');
-    const g = geometry(Math.min(session.width, session.height) / session.zoom);
+    const ow = outputWidth > 0 ? outputWidth : OUTPUT_SIDE;
+    const oh = Math.round(ow / session.aspect);
+    const g = geometry(ow);
     const out = document.createElement('canvas');
-    out.width = OUTPUT_SIDE;
-    out.height = OUTPUT_SIDE;
+    out.width = ow;
+    out.height = oh;
     const ctx = out.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, OUTPUT_SIDE, OUTPUT_SIDE); // las PNG con transparencia quedan sobre negro
-    ctx.drawImage(session.image, g.sx, g.sy, g.size, g.size, 0, 0, OUTPUT_SIDE, OUTPUT_SIDE);
+    ctx.fillRect(0, 0, ow, oh); // las PNG con transparencia quedan sobre negro
+    ctx.drawImage(session.image, g.sx, g.sy, g.sw, g.sh, 0, 0, ow, oh);
     const blob = await new Promise(resolve => out.toBlob(resolve, 'image/jpeg', OUTPUT_QUALITY));
     if (!blob) throw new Error('No se pudo generar la foto.');
     release();

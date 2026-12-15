@@ -1,4 +1,5 @@
 @using Punkartuchera.Core.Matches
+@using Punkartuchera.Core.Campaigns
 @inject UnitCostCalculator Costs
 @inject IRulesCatalog Rules
 @inject LoadoutModifiers LoadoutModifiers
@@ -11,12 +12,31 @@
         {
             <span class="chip">@Role</span>
         }
-        <span class="chip @(Down ? "match-sheet__down" : null)">@(Down ? "Baja" : "En pie")</span>
+        <span class="chip @(Down ? "match-sheet__down" : null)">@(Carry is { Dead: true } ? "Muerta para la campaña" : Down ? "Baja" : "En pie")</span>
     </div>
 
     @if (Member is not null)
     {
-        <MemberCard Member="Member" FactionId="@FactionId" SubfactionId="@SubfactionId" ShowAmmo="false" StatChanges="StatChanges" Modifiers="_modifiers" />
+        <MemberCard Member="Member" FactionId="@FactionId" SubfactionId="@SubfactionId" ShowAmmo="false" StatChanges="StatChanges" Modifiers="_modifiers"
+                    CarryChanges="@(CarryEnabled ? Carry?.Stats : null)" />
+    }
+
+    @if (CarryEnabled)
+    {
+        <div class="rule-sheet__rule carry-summary">
+            <h3 class="rule-sheet__rule-name">Lo que arrastra</h3>
+            @if (_editing)
+            {
+                <CarryEditor Carry="Carry" Injuries="Injuries" Busy="Busy" OnSave="SaveCarry" OnCancel="() => _editing = false" />
+            }
+            else
+            {
+                <CarrySummary Carry="Carry" />
+                <div class="actions">
+                    <button type="button" class="btn btn--ghost" disabled="@(!Editable)" @onclick="() => _editing = true"><Icon Path="@Icons.Edit" /> Cambiar</button>
+                </div>
+            }
+        </div>
     }
 
     @if (_troop is not null)
@@ -98,6 +118,30 @@
     [Parameter, EditorRequired] public RenderFragment<MatchAid> AidTemplate { get; set; } = default!;
 
     [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>La partida es de una campaña que arrastra cosas de una partida a otra.</summary>
+    [Parameter] public bool CarryEnabled { get; set; }
+
+    /// <summary>Lo que arrastra esta mini de la campaña.</summary>
+    [Parameter] public MemberCarry? Carry { get; set; }
+
+    /// <summary>La campaña juega con heridas graves.</summary>
+    [Parameter] public bool Injuries { get; set; }
+
+    /// <summary>Se puede tocar (no es la banda del otro en una partida en línea).</summary>
+    [Parameter] public bool Editable { get; set; } = true;
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<MemberCarry> OnCarry { get; set; }
+
+    private bool _editing;
+
+    private async Task SaveCarry(MemberCarry carry)
+    {
+        await OnCarry.InvokeAsync(carry);
+        _editing = false;
+    }
 
     private Troop? _troop;
     private IReadOnlyDictionary<string, StatAdjustment>? _modifiers;

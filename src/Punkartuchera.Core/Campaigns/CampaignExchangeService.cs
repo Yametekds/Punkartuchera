@@ -26,10 +26,17 @@ public sealed class CampaignExchangeService(ICampaignStore store, IBandRepositor
         // Copia a través del propio formato para no tocar la guardada.
         var campaign = JsonSerializer.Deserialize(
             JsonSerializer.Serialize(source, CampaignJsonContext.Default.Campaign), CampaignJsonContext.Default.Campaign)!;
+        // Lo que arrastran las minis de la banda de la campaña viaja marcado, para colgarlo de la banda de quien lo abra.
+        foreach (var carry in campaign.Carry.Where(c => c.BandId == source.BandId))
+        {
+            carry.BandId = Campaign.CampaignBandMarker;
+        }
+
         campaign.BandId = Guid.Empty;
         if (!withProgress)
         {
             campaign.Matches = [];
+            campaign.Carry = [];
             campaign.BandName = string.Empty;
         }
 
@@ -141,6 +148,19 @@ public sealed class CampaignExchangeService(ICampaignStore store, IBandRepositor
         foreach (var step in incoming.Steps)
         {
             step.Photo = await RestoreAsync(step.Photo);
+            await RestoreBlocksAsync(step.Blocks);
+        }
+
+        await RestoreBlocksAsync(incoming.Rules);
+
+        async Task RestoreBlocksAsync(List<CampaignBlock> blocks)
+        {
+            foreach (var block in blocks.Where(b => b.Photo is not null))
+            {
+                block.Photo = await RestoreAsync(block.Photo);
+            }
+
+            blocks.RemoveAll(b => b.Photo is null && string.IsNullOrEmpty(b.Text));
         }
 
         foreach (var profile in incoming.Profiles)
@@ -173,6 +193,10 @@ public sealed class CampaignExchangeService(ICampaignStore store, IBandRepositor
 
         incoming.BandId = band.Id;
         incoming.BandName = band.Name;
+        foreach (var carry in incoming.Carry.Where(c => c.BandId == Campaign.CampaignBandMarker))
+        {
+            carry.BandId = band.Id;
+        }
         incoming.UpdatedAt = DateTimeOffset.UtcNow;
         if (previous is not null)
         {
@@ -180,6 +204,7 @@ public sealed class CampaignExchangeService(ICampaignStore store, IBandRepositor
             if (!file.WithProgress)
             {
                 incoming.Matches = previous.Matches;
+                incoming.Carry = previous.Carry;
             }
         }
 

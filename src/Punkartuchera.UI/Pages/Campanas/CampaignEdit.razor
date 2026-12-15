@@ -37,12 +37,43 @@ else
         <label class="field">
             <span class="field__label">De qué va</span>
             <textarea class="field__input" rows="5" @bind="campaign.Description" maxlength="@Campaign.MaxDescriptionLength"
-                      placeholder="La historia, lo que se arrastra de una partida a otra, las normas de la casa…"></textarea>
+                      placeholder="La historia: quién se pega con quién y por qué…"></textarea>
         </label>
         <div class="field">
             <span class="field__label">Portada</span>
-            <PhotoPicker @bind-Value="campaign.Cover" OnPhotoStored="key => _newPhotos.Add(key)" />
+            <CampaignPicture Photo="campaign.Cover" Alt="@campaign.Name" Class="campaign-cover" />
+            <PhotoPicker @bind-Value="campaign.Cover" Aspect="CoverAspect" OutputWidth="800" NoStock="true" CropTitle="Encuadra la portada"
+                         OnPhotoStored="key => _newPhotos.Add(key)" />
         </div>
+
+        <fieldset class="field campaign-rules-edit">
+            <legend class="field__label">Reglas y condiciones</legend>
+            <p class="muted">Lo que cambia en esta campaña: cómo se gana, qué se arrastra, normas de la casa… Mete fotos donde quieras.</p>
+            <CampaignBlocksEditor Blocks="campaign.Rules" Placeholder="Por ejemplo: quien gane dos misiones seguidas se lleva la nevera."
+                                  OnPhotoStored="key => _newPhotos.Add(key)" />
+        </fieldset>
+
+        <fieldset class="field campaign-options">
+            <legend class="field__label">Entre partida y partida</legend>
+            <label class="campaign-check">
+                <input type="checkbox" @bind="campaign.Persistence" />
+                <span>
+                    <strong>Persistencia de modificadores e inventario</strong>
+                    <small>Lo que gana o sufre cada mini (Atributos tocados, objetos, consumibles y estados) pasa a la siguiente partida. Para tu banda y para cada banda rival.</small>
+                </span>
+            </label>
+            <label class="campaign-check">
+                <input type="checkbox" @bind="campaign.SeriousInjuries" />
+                <span>
+                    <strong>Heridas graves (regla de la casa)</strong>
+                    <small>No es del reglamento. Al guardar cada partida, las minis abatidas tiran 1D10 en la tabla de heridas.</small>
+                </span>
+            </label>
+            @if (campaign.SeriousInjuries)
+            {
+                <InjuryTable />
+            }
+        </fieldset>
 
         @if (_error is not null)
         {
@@ -84,7 +115,7 @@ else
         {
             await Campaigns.SaveAsync(_campaign!);
             _saved = true;
-            await DiscardUnusedAsync(_campaign!.Cover?.Key);
+            await DiscardUnusedAsync(_campaign!.StoredPhotoKeys().ToHashSet());
             Navigation.NavigateTo(BackHref);
         }
         catch (CampaignException ex)
@@ -103,9 +134,12 @@ else
         Navigation.NavigateTo("campanas", replace: true);
     }
 
-    private async Task DiscardUnusedAsync(string? keep)
+    /// <summary>Proporción de las ilustraciones de la Punkomunidad (800 × 390).</summary>
+    private const double CoverAspect = 800d / 390d;
+
+    private async Task DiscardUnusedAsync(IReadOnlySet<string> keep)
     {
-        foreach (var key in _newPhotos.Where(k => k != keep))
+        foreach (var key in _newPhotos.Where(k => !keep.Contains(k)))
         {
             await Photos.DeleteAsync(key);
         }
@@ -117,7 +151,7 @@ else
     {
         if (!_saved)
         {
-            await DiscardUnusedAsync(null);
+            await DiscardUnusedAsync(new HashSet<string>());
         }
     }
 }

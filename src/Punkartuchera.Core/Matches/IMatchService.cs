@@ -86,6 +86,12 @@ public interface IMatchService
     /// <summary>Mete la partida de pantalla en una campaña (o la saca con null). Solo en este dispositivo.</summary>
     Task SetCampaignAsync(MatchCampaign? campaign, CancellationToken cancellationToken = default);
 
+    /// <summary>Cambia lo que arrastra una mini en una partida de campaña (solo en este dispositivo); null lo quita.</summary>
+    Task SetCarryAsync(MatchSide side, int index, Campaigns.MemberCarry? carry, CancellationToken cancellationToken = default);
+
+    /// <summary>Pone de golpe lo que arrastra cada mini al empezar una partida de campaña; las muertas salen de baja.</summary>
+    Task SetCarriesAsync(IReadOnlyDictionary<string, Campaigns.MemberCarry> carries, CancellationToken cancellationToken = default);
+
     /// <summary>Apunta el mapa de la partida (o lo quita con null). Solo en este dispositivo.</summary>
     Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default);
 

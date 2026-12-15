@@ -1,0 +1,55 @@
+@using Punkartuchera.Core.Campaigns
+@inject IRulesCatalog Rules
+
+@* Resumen de lo que arrastra una mini, en una línea por cosa. *@
+@if (Carry is not { IsEmpty: false } carry)
+{
+    <p class="sheet__small">Va limpia: nada que arrastrar.</p>
+}
+else
+{
+    <ul class="carry-summary__list">
+        @if (carry.Dead)
+        {
+            <li class="carry-summary__dead">Muerta para la campaña</li>
+        }
+        @if (Stats(carry) is { Length: > 0 } stats)
+        {
+            <li>@stats</li>
+        }
+        @if (carry.Movement != 0)
+        {
+            <li>Movimiento @Signed(carry.Movement) cm</li>
+        }
+        @foreach (var item in carry.Items)
+        {
+            <li>@item.Name@(item.Count > 1 ? $" ×{item.Count}" : "")</li>
+        }
+        @if (carry.States.Count > 0)
+        {
+            <li>Estados: @string.Join(", ", carry.States)</li>
+        }
+        @if (carry.LostGear.Count > 0)
+        {
+            <li>Ha perdido: @string.Join(", ", carry.LostGear)</li>
+        }
+        @if (carry.LostAmmo)
+        {
+            <li>Sin balas</li>
+        }
+        @foreach (var injury in carry.Injuries)
+        {
+            <li class="carry-summary__injury">@injury</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public MemberCarry? Carry { get; set; }
+
+    private static string Signed(int value) => value > 0 ? $"+{value}" : $"−{-value}";
+
+    private string Stats(MemberCarry carry) => string.Join(" · ", Rules.Stats
+        .Where(s => carry.StatDelta(s.Key) != 0)
+        .Select(s => $"{s.Abbreviation} {Signed(carry.StatDelta(s.Key))}"));
+}

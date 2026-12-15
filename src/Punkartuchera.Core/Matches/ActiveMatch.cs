@@ -124,6 +124,16 @@ public sealed class ActiveMatch
     /// <summary>Campaña a la que va la partida al terminarla. Solo en este dispositivo.</summary>
     public MatchCampaign? Campaign { get; set; }
 
+    /// <summary>
+    /// Lo que arrastra cada mini en una partida de campaña con persistencia o heridas graves,
+    /// por <see cref="CarryKey"/>. Es solo de este dispositivo.
+    /// </summary>
+    public Dictionary<string, Campaigns.MemberCarry> Carry { get; set; } = [];
+
+    public static string CarryKey(MatchSide side, int index) => $"{(side == MatchSide.Own ? "own" : "rival")}/{index}";
+
+    public Campaigns.MemberCarry? CarryOf(MatchSide side, int index) => Carry.GetValueOrDefault(CarryKey(side, index));
+
     public string? Code => Ticket?.Code;
 
     public bool IsOnline => Mode != MatchMode.Local;

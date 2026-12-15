@@ -1,0 +1,31 @@
+@inject PhotoUrlProvider PhotoUrls
+
+@* Foto grande de una campaña: portada o foto de las reglas y de los pasos. *@
+@if (_url is not null && !_broken)
+{
+    <img class="@Class" src="@_url" alt="@Alt" loading="lazy" @onerror="() => _broken = true" />
+}
+
+@code {
+    [Parameter] public PhotoRef? Photo { get; set; }
+
+    [Parameter] public string Alt { get; set; } = string.Empty;
+
+    [Parameter] public string Class { get; set; } = "campaign-picture";
+
+    private string? _url;
+    private bool _broken;
+    private PhotoRef? _loaded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == Photo && (_url is not null || Photo is null))
+        {
+            return;
+        }
+
+        _loaded = Photo;
+        _broken = false;
+        _url = await PhotoUrls.GetUrlAsync(Photo);
+    }
+}

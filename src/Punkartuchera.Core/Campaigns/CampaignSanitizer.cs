@@ -20,6 +20,21 @@ public static class CampaignSanitizer
         campaign.Description = NullIfEmpty(RivalBandSanitizer.CleanText(campaign.Description, Campaign.MaxDescriptionLength));
         campaign.BandName = RivalBandSanitizer.CleanText(campaign.BandName, BandService.MaxNameLength);
         campaign.Cover = Photo(campaign.Cover, rules);
+        campaign.Rules = Blocks(campaign.Rules, rules);
+        campaign.Carry = (campaign.Carry ?? [])
+            .Where(c => c?.Carry is not null && c.BandId != Guid.Empty && c.MemberId != Guid.Empty)
+            .GroupBy(c => (c.BandId, c.MemberId))
+            .Select(g => g.Last())
+            .Take(Campaign.MaxCarry)
+            .ToList();
+        foreach (var carry in campaign.Carry)
+        {
+            carry.MemberName = RivalBandSanitizer.CleanText(carry.MemberName, BandService.MaxNameLength);
+            carry.BandName = RivalBandSanitizer.CleanText(carry.BandName, BandService.MaxNameLength);
+            carry.Carry.Tidy();
+        }
+
+        campaign.Carry.RemoveAll(c => c.Carry.IsEmpty);
         if (campaign.Minicampaign is not null && !CampaignService.Minicampaigns.Contains(campaign.Minicampaign))
         {
             campaign.Minicampaign = null;
@@ -53,8 +68,9 @@ public static class CampaignSanitizer
 
             step.MissionId = MissionCatalog.Find(step.MissionId)?.Id;
             step.Title = NullIfEmpty(RivalBandSanitizer.CleanText(step.Title, CampaignStep.MaxTitleLength));
-            step.Text = NullIfEmpty(RivalBandSanitizer.CleanText(step.Text, CampaignStep.MaxTextLength));
-            step.Photo = Photo(step.Photo, rules);
+            // Los pasos de antes tenían un texto y una foto: pasan a ser sus primeros bloques.
+            step.EnsureBlocks();
+            step.Blocks = step.MissionId is null ? Blocks(step.Blocks, rules) : [];
             step.HiddenProfiles = (step.HiddenProfiles ?? []).Where(profileIds.Contains).Distinct().ToList();
         }
 
@@ -110,6 +126,29 @@ public static class CampaignSanitizer
                 profile.FactionId = profile.MissionId = profile.CreatureId = null;
                 break;
         }
+    }
+
+    /// <summary>Bloques con tope: sin vacíos, cada uno texto o foto, y como mucho las fotos que caben.</summary>
+    private static List<CampaignBlock> Blocks(List<CampaignBlock>? blocks, IRulesCatalog rules)
+    {
+        var result = new List<CampaignBlock>();
+        var photos = 0;
+        foreach (var block in (blocks ?? []).OfType<CampaignBlock>())
+        {
+            if (Photo(block.Photo, rules) is { } photo)
+            {
+                if (photos++ < CampaignBlock.MaxPhotos)
+                {
+                    result.Add(CampaignBlock.OfPhoto(photo));
+                }
+            }
+            else if (NullIfEmpty(RivalBandSanitizer.CleanText(block.Text, CampaignBlock.MaxTextLength)) is { } text)
+            {
+                result.Add(CampaignBlock.OfText(text));
+            }
+        }
+
+        return result.Take(CampaignBlock.MaxBlocks).ToList();
     }
 
     private static PhotoRef? Photo(PhotoRef? photo, IRulesCatalog rules) => photo switch

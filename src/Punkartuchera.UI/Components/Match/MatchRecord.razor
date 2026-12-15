@@ -9,6 +9,33 @@
 @inject ILogger<MatchRecord> Logger
 
 <section class="match-record" aria-label="Misión, mapa, fotos y notas">
+    @if (Match.Campaign is { } link && Campaign?.Id == link.Id)
+    {
+        @if (Campaign.StepOf(link.Number) is { MissionId: null } step && step.Blocks.Count > 0)
+        {
+            <details class="match-fold" open>
+            <summary class="section-title match-fold__head">
+                <span>Paso @link.Number</span>
+                <span class="match-fold__meta">@(step.Title ?? "escrito a mano")</span>
+            </summary>
+            <div class="paper match-mission">
+                <CampaignBlocksView Blocks="step.Blocks" Alt="@(step.Title ?? "Paso de la campaña")" />
+            </div>
+            </details>
+        }
+        @if (Campaign.Rules.Count > 0)
+        {
+            <details class="match-fold">
+            <summary class="section-title match-fold__head">
+                <span>Reglas de la campaña</span>
+                <span class="match-fold__meta">@Campaign.Name</span>
+            </summary>
+            <div class="paper match-mission">
+                <CampaignBlocksView Blocks="Campaign.Rules" Alt="@($"Reglas de {Campaign.Name}")" />
+            </div>
+            </details>
+        }
+    }
     <details class="match-fold">
     <summary class="section-title match-fold__head">
         <span>Misión</span>
@@ -141,6 +168,9 @@
 
 @code {
     [Parameter, EditorRequired] public ActiveMatch Match { get; set; } = default!;
+
+    /// <summary>Campaña de la partida, para enseñar su paso escrito a mano y sus reglas.</summary>
+    [Parameter] public Punkartuchera.Core.Campaigns.Campaign? Campaign { get; set; }
 
     private readonly Dictionary<string, string?> _urls = [];
     private ElementReference _cameraInput;

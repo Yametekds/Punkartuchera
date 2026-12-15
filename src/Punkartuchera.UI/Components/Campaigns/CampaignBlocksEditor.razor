@@ -1,0 +1,87 @@
+@using Punkartuchera.Core.Campaigns
+
+@* Editor de texto y fotos en orden: se añaden trozos de texto o fotos, se mueven y se quitan. *@
+<div class="blocks-editor">
+    @for (var i = 0; i < Blocks.Count; i++)
+    {
+        var index = i;
+        var block = Blocks[index];
+        <div class="blocks-editor__item">
+            @if (IsPhoto(block))
+            {
+                <CampaignPicture Photo="block.Photo" Alt="Foto" />
+                <PhotoPicker Value="block.Photo" ValueChanged="photo => SetPhoto(block, photo)" Whole="true" NoStock="true"
+                             OnPhotoStored="OnPhotoStored" />
+            }
+            else
+            {
+                <label class="field">
+                    <span class="visually-hidden">Texto @(index + 1)</span>
+                    <textarea class="field__input" rows="5" maxlength="@CampaignBlock.MaxTextLength" placeholder="@Placeholder"
+                              @bind="block.Text" @bind:event="oninput"></textarea>
+                </label>
+            }
+            <div class="blocks-editor__tools">
+                <button type="button" class="btn btn--icon" aria-label="Subir" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
+                <button type="button" class="btn btn--icon" aria-label="Bajar" disabled="@(index == Blocks.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
+                <button type="button" class="btn btn--ghost btn--danger-text" @onclick="() => Remove(index)">Quitar</button>
+            </div>
+        </div>
+    }
+    <div class="actions blocks-editor__add">
+        <button type="button" class="btn btn--ghost" disabled="@(Blocks.Count >= CampaignBlock.MaxBlocks)" @onclick="AddText">
+            <Icon Path="@Icons.Plus" /> Texto
+        </button>
+        <button type="button" class="btn btn--ghost" disabled="@(Blocks.Count >= CampaignBlock.MaxBlocks || PhotoCount >= CampaignBlock.MaxPhotos)" @onclick="AddPhoto">
+            <Icon Path="@Icons.Image" /> Foto
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<CampaignBlock> Blocks { get; set; } = [];
+
+    [Parameter] public string Placeholder { get; set; } = string.Empty;
+
+    /// <summary>Se invoca con la clave de cada foto nueva, para poder limpiarla si no se guarda.</summary>
+    [Parameter] public EventCallback<string> OnPhotoStored { get; set; }
+
+    /// <summary>Bloques de foto que aún no tienen foto: siguen siendo de foto hasta que se quitan.</summary>
+    private readonly HashSet<CampaignBlock> _photoSlots = [];
+
+    private int PhotoCount => Blocks.Count(IsPhoto);
+
+    private bool IsPhoto(CampaignBlock block) => block.Photo is not null || _photoSlots.Contains(block);
+
+    private void AddText() => Blocks.Add(new CampaignBlock());
+
+    private void AddPhoto()
+    {
+        var block = new CampaignBlock();
+        _photoSlots.Add(block);
+        Blocks.Add(block);
+    }
+
+    private void SetPhoto(CampaignBlock block, PhotoRef? photo)
+    {
+        block.Photo = photo;
+        _photoSlots.Add(block);
+    }
+
+    private void Move(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= Blocks.Count)
+        {
+            return;
+        }
+
+        (Blocks[index], Blocks[target]) = (Blocks[target], Blocks[index]);
+    }
+
+    private void Remove(int index)
+    {
+        _photoSlots.Remove(Blocks[index]);
+        Blocks.RemoveAt(index);
+    }
+}

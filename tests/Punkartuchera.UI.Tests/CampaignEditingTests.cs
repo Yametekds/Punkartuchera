@@ -31,12 +31,12 @@ public class CampaignEditingTests : UiTestContext
 
         page.FindAll("[role=radio]").Single(b => b.TextContent.Contains("Escrita a mano", StringComparison.Ordinal)).Click();
         page.Find("input.field__input").Change("La alcantarilla");
-        page.Find("textarea").Change("Bajad a por las ratas");
+        page.Find("textarea").Input("Bajad a por las ratas");
         page.FindAll("button").Single(b => b.TextContent.Contains("Guardar paso", StringComparison.Ordinal)).Click();
 
         page.WaitForAssertion(() => WaitForUri($"campanas/{campaign.Id}"));
         var step = (await StoredAsync(campaign.Id))!.Steps.Single();
-        Assert.Equal(("La alcantarilla", "Bajad a por las ratas", (string?)null), (step.Title, step.Text, step.MissionId));
+        Assert.Equal(("La alcantarilla", "Bajad a por las ratas", (string?)null), (step.Title, step.Blocks.Single().Text, step.MissionId));
     }
 
     [Fact]

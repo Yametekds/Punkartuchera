@@ -1,0 +1,177 @@
+@using Punkartuchera.Core.Campaigns
+@inject IRulesCatalog Rules
+
+@* Lo que arrastra una mini en la campaña: atributos, movimiento, objetos, estados, pérdidas y heridas. *@
+<div class="carry-editor">
+    <fieldset class="carry-editor__group">
+        <legend>Atributos</legend>
+        <div class="carry-editor__stats">
+            @foreach (var stat in Rules.Stats)
+            {
+                <Stepper Label="@stat.Abbreviation" Compact="true" Min="-MemberCarry.MaxDelta" Max="MemberCarry.MaxDelta"
+                         Value="_carry.StatDelta(stat.Key)" ValueChanged="value => SetStat(stat.Key, value)" />
+            }
+            <Stepper Label="Mov. cm" Compact="true" Min="-10" Max="10" @bind-Value="_carry.Movement" />
+        </div>
+    </fieldset>
+
+    <fieldset class="carry-editor__group">
+        <legend>Objetos y consumibles</legend>
+        @if (_carry.Items.Count == 0)
+        {
+            <p class="sheet__small">Nada en los bolsillos.</p>
+        }
+        <ul class="carry-editor__list">
+            @foreach (var item in _carry.Items)
+            {
+                <li>
+                    <Stepper Label="@item.Name" Compact="true" Min="0" Max="MemberCarry.MaxItemCount" Value="item.Count" ValueChanged="count => SetCount(item, count)" />
+                </li>
+            }
+        </ul>
+        <div class="carry-editor__add">
+            <input class="field__input" maxlength="@MemberCarry.MaxTextLength" placeholder="Polo de uranio, llave oxidada…" aria-label="Nuevo objeto"
+                   @bind="_newItem" @bind:event="oninput" />
+            <button type="button" class="btn btn--ghost" disabled="@(string.IsNullOrWhiteSpace(_newItem) || _carry.Items.Count >= MemberCarry.MaxEntries)" @onclick="AddItem">
+                <Icon Path="@Icons.Plus" /> Añadir
+            </button>
+        </div>
+    </fieldset>
+
+    <fieldset class="carry-editor__group">
+        <legend>Estados</legend>
+        <ul class="carry-editor__chips">
+            @foreach (var state in _carry.States)
+            {
+                <li class="chip">@state <button type="button" class="carry-editor__x" aria-label="Quitar @state" @onclick="() => _carry.States.Remove(state)">×</button></li>
+            }
+        </ul>
+        <div class="carry-editor__add">
+            <input class="field__input" maxlength="@MemberCarry.MaxTextLength" placeholder="Golpe de calor, resaca…" aria-label="Nuevo estado"
+                   @bind="_newState" @bind:event="oninput" />
+            <button type="button" class="btn btn--ghost" disabled="@(string.IsNullOrWhiteSpace(_newState) || _carry.States.Count >= MemberCarry.MaxEntries)" @onclick="AddState">
+                <Icon Path="@Icons.Plus" /> Añadir
+            </button>
+        </div>
+    </fieldset>
+
+    @if (Injuries || _carry.LostGear.Count > 0 || _carry.LostAmmo || _carry.Dead || _carry.Injuries.Count > 0)
+    {
+        <fieldset class="carry-editor__group">
+            <legend>Heridas graves</legend>
+            @if (_carry.Injuries.Count > 0)
+            {
+                <ul class="carry-editor__chips">
+                    @foreach (var injury in _carry.Injuries)
+                    {
+                        <li class="chip">@injury <button type="button" class="carry-editor__x" aria-label="Olvidar @injury" @onclick="() => _carry.Injuries.Remove(injury)">×</button></li>
+                    }
+                </ul>
+            }
+            @if (_carry.LostGear.Count > 0)
+            {
+                <p class="sheet__small">Ha perdido:</p>
+                <ul class="carry-editor__chips">
+                    @foreach (var gear in _carry.LostGear)
+                    {
+                        <li class="chip">@gear <button type="button" class="carry-editor__x" aria-label="Recuperar @gear" @onclick="() => _carry.LostGear.Remove(gear)">×</button></li>
+                    }
+                </ul>
+            }
+            <label class="campaign-check">
+                <input type="checkbox" @bind="_carry.LostAmmo" />
+                <span>Sin balas<small>Las perdió todas.</small></span>
+            </label>
+            <label class="campaign-check">
+                <input type="checkbox" @bind="_carry.Dead" />
+                <span>Muerta para la campaña<small>No juega más partidas. La banda no se toca.</small></span>
+            </label>
+        </fieldset>
+    }
+
+    <div class="actions">
+        <button type="button" class="btn btn--primary" disabled="@Busy" @onclick="Save">Guardar</button>
+        @if (OnCancel.HasDelegate)
+        {
+            <button type="button" class="btn btn--ghost" @onclick="() => OnCancel.InvokeAsync()">Cancelar</button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>Lo que lleva ahora; se edita una copia y solo se entrega al guardar.</summary>
+    [Parameter, EditorRequired] public MemberCarry? Carry { get; set; }
+
+    /// <summary>La campaña juega con heridas graves.</summary>
+    [Parameter] public bool Injuries { get; set; }
+
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<MemberCarry> OnSave { get; set; }
+
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private MemberCarry? _source;
+    private MemberCarry _carry = new();
+    private string? _newItem;
+    private string? _newState;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_source, Carry) || _source is null)
+        {
+            _source = Carry;
+            _carry = Carry?.Copy() ?? new MemberCarry();
+        }
+    }
+
+    private void SetStat(string key, int value) => _carry.Stats[key] = value;
+
+    private void SetCount(CarryItem item, int count)
+    {
+        // Un consumible a 0 se ha gastado: fuera de la lista.
+        item.Count = count;
+        if (count <= 0)
+        {
+            _carry.Items.Remove(item);
+        }
+    }
+
+    private void AddItem()
+    {
+        var name = _newItem?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            return;
+        }
+
+        if (_carry.Items.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)) is { } same)
+        {
+            same.Count = Math.Min(MemberCarry.MaxItemCount, same.Count + 1);
+        }
+        else
+        {
+            _carry.Items.Add(new CarryItem { Name = name, Count = 1 });
+        }
+
+        _newItem = null;
+    }
+
+    private void AddState()
+    {
+        var name = _newState?.Trim();
+        if (!string.IsNullOrEmpty(name) && !_carry.States.Contains(name, StringComparer.OrdinalIgnoreCase))
+        {
+            _carry.States.Add(name);
+        }
+
+        _newState = null;
+    }
+
+    private async Task Save()
+    {
+        var result = _carry.Copy();
+        result.Tidy();
+        await OnSave.InvokeAsync(result);
+    }
+}

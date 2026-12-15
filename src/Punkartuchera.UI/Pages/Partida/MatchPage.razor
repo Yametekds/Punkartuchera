@@ -358,9 +358,13 @@ else
     {
         var sheetBand = BandOf(open.Side);
         var sheetAids = AidsOf(open.Side);
-        <MatchMemberSheet Member="Mini(sheetBand, sheetMember, open.Index)" Name="@sheetMember.Name" Role="@sheetMember.Role" Down="sheetMember.Down"
+        <MatchMemberSheet Member="Mini(open.Side, sheetBand, sheetMember, open.Index)" Name="@sheetMember.Name" Role="@sheetMember.Role" Down="sheetMember.Down"
                           FactionId="@sheetBand?.FactionId" SubfactionId="@sheetBand?.SubfactionId"
                           Aids="sheetAids.Of(open.Index)" StatChanges="sheetAids.StatChanges(Counters(open.Side), open.Index)"
+                          CarryEnabled="@(_matchCampaign?.TracksCarry == true)" Carry="CarryOf(open.Side, open.Index)"
+                          Injuries="@(_matchCampaign?.SeriousInjuries == true)" Busy="_busy"
+                          Editable="@((open.Side == MatchSide.Own || !match.IsOnline) && !match.ClosedByRival)"
+                          OnCarry="carry => SetCarry(open.Side, open.Index, carry)"
                           OnClose="() => _sheet = null">
             <AidTemplate Context="aid">
                 @AidView((open.Side, sheetAids, aid, open.Index, true))
@@ -368,12 +372,61 @@ else
         </MatchMemberSheet>
     }
 
+    @if (_injuries is { } injuries)
+    {
+        <Sheet Title="Heridas graves" Class="injury-sheet" OnClose="() => _injuries = null">
+            <p>Regla de la casa: 1D10 por cada mini que ha acabado abatida. Si tiráis en la mesa, cambia el resultado.</p>
+            <ul class="injury-rolls">
+                @foreach (var roll in injuries)
+                {
+                    var injury = SeriousInjuries.Of(roll.Roll);
+                    <li class="injury-roll">
+                        <strong>@roll.Name <small>@roll.BandName</small></strong>
+                        <label class="field">
+                            <span class="visually-hidden">Resultado de @roll.Name</span>
+                            <select class="field__input" @bind="roll.Roll">
+                                @foreach (var option in SeriousInjuries.Table)
+                                {
+                                    <option value="@option.Roll">@option.Roll · @option.Name</option>
+                                }
+                            </select>
+                        </label>
+                        <span class="match-saved__meta">@injury.Detail</span>
+                        @if (injury.Effect == InjuryEffect.Loss)
+                        {
+                            @if (roll.Options.Count == 0)
+                            {
+                                <span class="match-saved__meta">Ni balas ni equipo: no tiene nada que perder.</span>
+                            }
+                            else
+                            {
+                                <label class="field">
+                                    <span class="field__label">Pierde</span>
+                                    <select class="field__input" @bind="roll.Lost">
+                                        @foreach (var option in roll.Options)
+                                        {
+                                            <option value="@option">@(option == SeriousInjuries.Ammo ? "Todas las balas" : option)</option>
+                                        }
+                                    </select>
+                                </label>
+                            }
+                        }
+                    </li>
+                }
+            </ul>
+            <div class="actions">
+                <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="SaveWithInjuries">Apuntar y guardar</button>
+                <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="RollInjuries"><Icon Path="@Icons.Dice" /> Otra tirada</button>
+            </div>
+        </Sheet>
+    }
+
     @if (_rule is not null)
     {
         <RuleSheet Info="_rule" Title="@_ruleTitle" OnClose="() => _rule = null" />
     }
 
-    <MatchRecord Match="match" />
+    <MatchRecord Match="match" Campaign="_matchCampaign" />
 
     <DiceRoller Mission="MissionCatalog.Find(match.MissionId)" />
 
@@ -483,21 +536,22 @@ else
 
             <ul class="match-members">
                 @{
-                    var agilities = side.Members.Select((m, i) => Agility(band, Mini(band, m, i))).ToList();
+                    var agilities = side.Members.Select((m, i) => Agility(band, Mini(side.Side, band, m, i), CarryOf(side.Side, i))).ToList();
                 }
                 @foreach (var index in AgilityOrder.Sort(agilities))
                 {
                     var member = side.Members[index];
-                    var mini = Mini(band, member, index);
+                    var mini = Mini(side.Side, band, member, index);
                     var memberAids = aids.Of(index);
                     var agility = agilities[index];
-                    <li class="match-member @(member.Down ? "is-down" : null) @(member.Activated ? "is-activated" : null)">
+                    var dead = CarryOf(side.Side, index) is { Dead: true };
+                    <li class="match-member @(member.Down ? "is-down" : null) @(member.Activated ? "is-activated" : null) @(dead ? "is-dead" : null)">
                         <span class="match-member__ag" title="Agilidad @(agility?.ToString() ?? "desconocida")"><small>AG</small><b>@(agility?.ToString() ?? "–")</b></span>
                         <button type="button" class="match-member__open" aria-label="Ver la ficha de @member.Name" @onclick="() => _sheet = (side.Side, index)">
                             <MiniPortrait Photo="mini?.Photo" Alt="@member.Name" Size="sm" />
                             <span class="match-member__name">
                                 <strong>@member.Name</strong>
-                                <small>@member.Role</small>
+                                <small>@(dead ? "Muerta para la campaña" : member.Role)</small>
                             </span>
                         </button>
                         <button type="button" class="chip match-toggle @(member.Activated || member.Down ? null : "match-toggle--pending")" aria-pressed="@(member.Activated ? "true" : "false")"
@@ -604,11 +658,24 @@ else
     private Band? BandOf(MatchSide side) =>
         side == MatchSide.Own ? Band(Matches.Current?.OwnBandId) : Band(Matches.Current?.RivalBandId);
 
-    private static Miniature? Mini(Band? band, MatchMember member, int index) =>
-        member.MemberId is { } id ? band?.FindMember(id) : band?.Members.ElementAtOrDefault(index);
+    /// <summary>La ficha con la que juega: sin lo que perdió en la campaña.</summary>
+    private Miniature? Mini(MatchSide side, Band? band, MatchMember member, int index) =>
+        CarryEffects.Apply(member.MemberId is { } id ? band?.FindMember(id) : band?.Members.ElementAtOrDefault(index), CarryOf(side, index));
 
-    private int? Agility(Band? band, Miniature? mini) =>
-        mini is null ? null : AgilityOrder.Of(mini, Loadout.For(mini, band?.FactionId, band?.SubfactionId).GetValueOrDefault(AgilityOrder.StatKey));
+    /// <summary>Lo que arrastra de la campaña; nada si la campaña no arrastra.</summary>
+    private MemberCarry? CarryOf(MatchSide side, int index) =>
+        _matchCampaign?.TracksCarry == true ? Matches.Current?.CarryOf(side, index) : null;
+
+    private int? Agility(Band? band, Miniature? mini, MemberCarry? carry) =>
+        mini is not null && AgilityOrder.Of(mini, Loadout.For(mini, band?.FactionId, band?.SubfactionId).GetValueOrDefault(AgilityOrder.StatKey)) is { } value
+            ? Math.Max(0, CarryEffects.Stat(AgilityOrder.StatKey, value, carry?.StatDelta(AgilityOrder.StatKey) ?? 0))
+            : null;
+
+    private Task SetCarry(MatchSide side, int index, MemberCarry carry) => RunAsync(async () =>
+    {
+        await Matches.SetCarryAsync(side, index, carry);
+        _aidCache.Clear();
+    });
 
     private MatchMember? SheetMember((MatchSide Side, int Index) open) =>
         Matches.Current?.MembersOf(open.Side).ElementAtOrDefault(open.Index);
@@ -626,7 +693,7 @@ else
             return cached.Aids;
         }
 
-        var minis = members.Select((m, i) => Mini(band, m, i)).ToList();
+        var minis = members.Select((m, i) => Mini(side, band, m, i)).ToList();
         var aids = AidCatalog.For(band, members.Select((m, i) => minis[i]?.Role ?? m.Role).ToList(), minis);
         _aidCache[side] = (key.band, key.Count, aids);
         return aids;
@@ -825,9 +892,70 @@ else
         }
     }
 
-    private Task SaveToCampaign() => RunAsync(async () =>
+    /// <summary>Tirada de heridas graves de una mini, con lo que elige perder en un 9.</summary>
+    private sealed class InjuryChoice
     {
-        var campaign = await Campaigns.SaveCurrentAsync();
+        public required MatchSide Side { get; init; }
+
+        public required int Index { get; init; }
+
+        public required string Name { get; init; }
+
+        public required string BandName { get; init; }
+
+        public required IReadOnlyList<string> Options { get; init; }
+
+        public int Roll { get; set; }
+
+        public string? Lost { get; set; }
+    }
+
+    private List<InjuryChoice>? _injuries;
+
+    private Task SaveToCampaign()
+    {
+        if (_matchCampaign?.SeriousInjuries == true && Matches.Current is { } match && CampaignService.RollInjuries(match, Random.Shared).Count > 0)
+        {
+            RollInjuries();
+            return Task.CompletedTask;
+        }
+
+        return SaveCampaignAsync(null);
+    }
+
+    private void RollInjuries()
+    {
+        var match = Matches.Current!;
+        _injuries = CampaignService.RollInjuries(match, Random.Shared).Select(roll =>
+        {
+            var band = BandOf(roll.Side);
+            var options = SeriousInjuries.LossOptions(Mini(roll.Side, band, match.MembersOf(roll.Side)[roll.Index], roll.Index), CarryOf(roll.Side, roll.Index));
+            return new InjuryChoice
+            {
+                Side = roll.Side,
+                Index = roll.Index,
+                Name = roll.Name,
+                BandName = roll.Side == MatchSide.Own ? match.OwnBandName : match.RivalBandName ?? "Rival",
+                Options = options,
+                Roll = roll.Injury.Roll,
+                Lost = options.FirstOrDefault(),
+            };
+        }).ToList();
+    }
+
+    private Task SaveWithInjuries() => SaveCampaignAsync(_injuries?.Select(choice =>
+    {
+        var injury = SeriousInjuries.Of(choice.Roll);
+        return new InjuryRoll(choice.Side, choice.Index, choice.Name, injury)
+        {
+            LostGear = injury.Effect == InjuryEffect.Loss && choice.Options.Contains(choice.Lost) ? choice.Lost : null,
+        };
+    }).ToList());
+
+    private Task SaveCampaignAsync(IReadOnlyList<InjuryRoll>? injuries) => RunAsync(async () =>
+    {
+        var campaign = await Campaigns.SaveCurrentAsync(injuries);
+        _injuries = null;
         Navigation.NavigateTo($"campanas/{campaign.Id}");
     });
 

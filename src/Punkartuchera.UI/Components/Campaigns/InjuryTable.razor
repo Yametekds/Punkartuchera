@@ -1,0 +1,15 @@
+@using Punkartuchera.Core.Campaigns
+
+@* La tabla de heridas graves, para tenerla a mano. *@
+<table class="injury-table">
+    <caption>Heridas graves · 1D10</caption>
+    <tbody>
+        @foreach (var injury in SeriousInjuries.Table)
+        {
+            <tr>
+                <th scope="row">@injury.Roll</th>
+                <td><strong>@injury.Name</strong> <span>@injury.Detail</span></td>
+            </tr>
+        }
+    </tbody>
+</table>
