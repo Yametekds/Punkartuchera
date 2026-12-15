@@ -38,8 +38,8 @@ public class MissionLuckTests
     [Fact]
     public void Missions_without_random_stuff_get_nothing()
     {
-        Assert.Empty(MissionLuck.TablesOf(MissionCatalog.All[0]));
-        Assert.Null(MissionLuck.DirectionOf(MissionCatalog.All[0]));
+        Assert.Empty(MissionLuck.TablesOf(MissionCatalog.Find("agente-toxico")));
+        Assert.Null(MissionLuck.DirectionOf(MissionCatalog.Find("agente-toxico")));
         Assert.Empty(MissionLuck.TablesOf(null));
         Assert.Null(MissionLuck.DirectionOf(null));
         Assert.NotNull(MissionLuck.DirectionOf(MissionCatalog.Find("semillas-espaciales")));
@@ -53,5 +53,16 @@ public class MissionLuckTests
         {
             Assert.InRange(MissionLuck.Roll(8, random), 1, 8);
         }
+    }
+
+    [Fact]
+    public void Official_missions_with_moving_objectives_bring_the_compass_and_their_tables()
+    {
+        string[] moving = ["abrazame-y-boom", "gestion-de-estres", "no-hay-huevos", "sondas-del-espacio-exterior", "vampirizame", "vaya-caos"];
+        Assert.All(moving, id => Assert.NotNull(MissionLuck.DirectionOf(MissionCatalog.Find(id))));
+
+        string[] withTables = ["cementerio-de-olvifantes", "flipabobos", "mundo-vegano", "sueltalo", "vaya-caos"];
+        Assert.All(withTables, id => Assert.NotEmpty(MissionLuck.TablesOf(MissionCatalog.Find(id))));
+        Assert.Equal("7-10", MissionLuck.TablesOf(MissionCatalog.Find("sueltalo"))[0].RowFor(8).Label);
     }
 }

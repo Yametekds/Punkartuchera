@@ -5,6 +5,9 @@
 @inject CloseCombat CloseCombat
 @inject LoadoutModifiers LoadoutModifiers
 @inject MemberArmor MemberArmor
+@inject MemberWeapons Weapons
+@inject LoadoutAdvisor Advisor
+@inject UnitCostCalculator Costs
 
 @* Ficha de miembro estilo datacard: cabecera de chapa con atributos y cuerpo de papel. *@
 <article class="datacard">
@@ -38,7 +41,10 @@
                 var conditional = gear?.Conditional ?? [];
                 <div class="statbox @(change != 0 || carried != 0 ? "statbox--changed" : null) @(_openStat == stat.Key ? "statbox--open" : null)" title="@StatTitle(stat, change, gear, carried)">
                     <dt>@stat.Abbreviation</dt>
-                    <dd>@StatValue(stat, change, gear, carried)</dd>
+                    <dd>@StatValue(stat, change, gear, carried)@if (WithConditional(stat, change, gear, carried) is { } alt)
+                        {
+                            <span class="statbox__alt">(@alt)</span>
+                        }</dd>
                     @if (mark != 0)
                     {
                         <span class="statbox__mod statbox__mod--@(mark > 0 ? "up" : "down")" aria-hidden="true">@Signed(mark)</span>
@@ -60,7 +66,7 @@
             </div>
             @if (ShowAmmo)
             {
-                <div class="statbox statbox--ammo" title="@(HideAmmo ? "Las balas del rival son secreto" : "Balas")">
+                <div class="statbox statbox--ammo @AmmoClass" title="@AmmoTitle">
                     <dt>Balas</dt>
                     <dd>@(HideAmmo ? "?" : Member.Ammo)</dd>
                 </div>
@@ -73,7 +79,7 @@
             var openCarried = CarryChanges?.GetValueOrDefault(open.Key) ?? 0;
             <button type="button" class="statpop__shade" aria-label="Cerrar" @onclick="() => _openStat = null"></button>
             <div class="statpop" role="dialog" aria-label="Modificadores de @open.Name">
-                <p class="statpop__title">@open.Name @Member.GetStat(open.Key, open.Default) → @StatValue(open, openChange, openGear, openCarried)</p>
+                <p class="statpop__title">@open.Name @(StatValue(open, openChange, openGear, openCarried) == Member.GetStat(open.Key, open.Default) ? null : $"{Member.GetStat(open.Key, open.Default)} → ")@StatValue(open, openChange, openGear, openCarried)</p>
                 <ul class="statpop__list">
                     @foreach (var fixedMod in openGear?.Fixed ?? [])
                     {
@@ -89,7 +95,7 @@
                     }
                     @foreach (var cond in openGear?.Conditional ?? [])
                     {
-                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition)</small></span></li>
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition) Queda en @(StatValue(open, openChange, openGear, openCarried) + cond.Delta).</small></span></li>
                     }
                 </ul>
             </div>
@@ -104,7 +110,7 @@
                 <ul>
                     @foreach (var cond in _situational)
                     {
-                        <li><span class="modchip modchip--cond">@Signed(cond.Delta) @StatAbbreviation(cond.StatKey)*</span><span>@cond.Source: @cond.Condition</span></li>
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta) @StatAbbreviation(cond.StatKey)*</span><span>@cond.Source: @cond.Condition (@StatAbbreviation(cond.StatKey) @SituationalValue(cond))</span></li>
                     }
                     @foreach (var effect in _rival)
                     {
@@ -293,6 +299,26 @@
     private int StatValue(StatDefinition stat, int change, StatAdjustment? gear, int carried = 0) =>
         Math.Max(0, CarryEffects.Stat(stat.Key, Member.GetStat(stat.Key, stat.Default), carried) + change + (gear?.Pending ?? 0));
 
+    /// <summary>
+    /// El valor con lo condicional sumado, como en los perfiles oficiales ("5 (9)"): uno por cada resultado
+    /// distinto, de menor a mayor ("4 (3/5)"); con más, el tramo ("5 (6–9)").
+    /// </summary>
+    private string? WithConditional(StatDefinition stat, int change, StatAdjustment? gear, int carried = 0)
+    {
+        var totals = (gear?.Conditional ?? []).Select(c => Math.Max(0, StatValue(stat, change, gear, carried) + c.Delta)).Distinct().Order().ToList();
+        return totals.Count switch
+        {
+            0 => null,
+            1 or 2 => string.Join("/", totals),
+            _ => $"{totals[0]}–{totals[^1]}",
+        };
+    }
+
+    private int SituationalValue(StatModifier cond) =>
+        Rules.Stats.FirstOrDefault(s => s.Key == cond.StatKey) is { } stat
+            ? Math.Max(0, StatValue(stat, StatChanges?.GetValueOrDefault(stat.Key) ?? 0, _modifiers?.GetValueOrDefault(stat.Key), CarryChanges?.GetValueOrDefault(stat.Key) ?? 0) + cond.Delta)
+            : cond.Delta;
+
     /// <summary>"+2*" si todos los condicionales dan lo mismo; "*" si no.</summary>
     private static string ConditionalMark(IReadOnlyList<StatModifier> conditional) =>
         conditional.Select(m => m.Delta).Distinct().Count() == 1 ? $"{Signed(conditional[0].Delta)}*" : "*";
@@ -346,6 +372,8 @@
     private IReadOnlyList<StatModifier> _situational = [];
     private IReadOnlyList<RivalEffect> _rival = [];
 
+    private AmmoState _ammo;
+
     protected override void OnParametersSet()
     {
         _rules = UnitRules.For(Member, FactionId, SubfactionId);
@@ -354,7 +382,35 @@
         _armor = MemberArmor.For(Member, FactionId, SubfactionId);
         _situational = Rules.Stats.SelectMany(st => _modifiers.GetValueOrDefault(st.Key)?.Conditional ?? []).ToList();
         _rival = LoadoutModifiers.Rival(Member, FactionId, SubfactionId);
+        _ammo = ShowAmmo && !HideAmmo
+            ? Weapons.Ammo(Member, FactionId, Costs.FindTroop(Member.Role, FactionId, SubfactionId) is not null, Options()).State
+            : AmmoState.Ready;
     }
+
+    // Solo se calcula lo que puede comprar si hace falta saber si puede llevar un arma de fuego.
+    private IEnumerable<LoadoutOption> Options()
+    {
+        foreach (var option in Advisor.Advise(Member, FactionId, SubfactionId).Gear)
+        {
+            yield return option;
+        }
+    }
+
+    private string? AmmoClass => _ammo switch
+    {
+        AmmoState.NeedsFirearm => "is-locked",
+        AmmoState.Never => "is-never",
+        AmmoState.Surplus => "is-surplus",
+        _ => null,
+    };
+
+    private string AmmoTitle => HideAmmo ? "Las balas del rival son secreto" : _ammo switch
+    {
+        AmmoState.NeedsFirearm => "Balas: necesita un arma de fuego",
+        AmmoState.Never => "Su ficha no admite armas de fuego",
+        AmmoState.Surplus => "Le sobran las balas: no lleva arma de fuego",
+        _ => "Balas",
+    };
 
     /// <summary>"Blindaje 5 por Pura chapa".</summary>
     private string ArmorTitle() =>

@@ -1,5 +1,7 @@
 @* Avisa de las restricciones de creación de banda que no se cumplen. No bloquea: sólo avisa. *@
 @inject Rulebook Book
+@inject MemberWeapons Weapons
+@inject UnitCostCalculator Costs
 
 @if (Issues.Count > 0)
 {
@@ -20,5 +22,15 @@
     [Parameter, EditorRequired]
     public Band Band { get; set; } = default!;
 
-    private IReadOnlyList<BandLimitIssue> Issues => new BandComposition(Book).Check(Band);
+    private IReadOnlyList<BandLimitIssue> Issues => [.. new BandComposition(Book).Check(Band), .. AmmoIssues()];
+
+    private IEnumerable<BandLimitIssue> AmmoIssues()
+    {
+        var surplus = Weapons.SurplusAmmo(Band, Costs);
+        if (surplus.Count > 0)
+        {
+            yield return new("Balas sin arma de fuego: no le sirven y cuestan puntos.",
+                $"Las lleva {string.Join(", ", surplus.Select(m => m.Name))}.");
+        }
+    }
 }

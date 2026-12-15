@@ -109,7 +109,7 @@
     { "name": "Armadura quitinosa", "armor": "5", "notes": "Se rompe si el rival saca un 10 en la tirada de Fuerza contra Dureza." }
   ],
   "gear": [
-    { "name": "Aceite de ballenorca", "cost": 3, "text": "Escurridizo." }
+    { "name": "Aceite de ballenorca", "text": "Escurridizo." }
   ],
   "extras": [
     {

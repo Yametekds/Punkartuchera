@@ -133,20 +133,37 @@ else
                     }
                 </div>
             }
-            @if (_canBuyAmmo || _member.Ammo > 0)
+            @switch (_ammo.State)
             {
-                <div class="ammo-stepper">
-                    <Stepper Label="Balas" Min="0" Max="@(_canBuyAmmo ? 99 : _member.Ammo)" @bind-Value="_member.Ammo" @bind-Value:after="Recalculate" />
-                    <span class="ammo-stepper__price">@_cost.BulletPrice ptos por bala</span>
-                </div>
-            }
-            @if (!_canBuyAmmo)
-            {
-                <p class="muted">Sin balas: ninguna de sus armas es Arma de fuego.</p>
-                @if (_member.Ammo > 0)
-                {
-                    <p class="notice notice--warning"><span>Lleva balas pero ninguna de sus armas es Arma de fuego. Quítaselas: no le sirven y cuestan puntos.</span></p>
-                }
+                case AmmoState.Ready:
+                case AmmoState.Surplus:
+                    <div class="ammo-stepper @(_ammo.State == AmmoState.Surplus ? "ammo-stepper--surplus" : null)">
+                        <Stepper Label="Balas" Min="0" Max="@(_ammo.State == AmmoState.Ready ? 99 : _member.Ammo)" @bind-Value="_member.Ammo" @bind-Value:after="Recalculate" />
+                        <span class="ammo-stepper__price">@_cost.BulletPrice ptos por bala</span>
+                    </div>
+                    @if (_ammo.State == AmmoState.Surplus)
+                    {
+                        <p class="notice notice--danger"><span>Lleva balas pero ninguna de sus armas es Arma de fuego. Quítaselas: no le sirven y cuestan puntos.</span></p>
+                    }
+                    break;
+                case AmmoState.NeedsFirearm:
+                    <div class="ammo-lock">
+                        <div class="ammo-stepper" inert>
+                            <Stepper Label="Balas" Min="0" Max="0" Value="0" />
+                            <span class="ammo-stepper__price">@_cost.BulletPrice ptos por bala</span>
+                        </div>
+                        <span class="ammo-lock__tape">Ponle un arma de fuego</span>
+                    </div>
+                    <div class="ammo-lock__buy">
+                        @foreach (var option in _ammo.Firearms)
+                        {
+                            <button type="button" class="btn btn--primary" disabled="@(!option.CanAdd)" title="@option.Blocked" @onclick="() => Buy(option)">+ @option.Name <span class="ammo-lock__cost">@option.Cost</span></button>
+                        }
+                    </div>
+                    break;
+                default:
+                    <p class="muted">Su ficha no tiene armas de fuego: nada de balas.</p>
+                    break;
             }
         </section>
 
@@ -255,7 +272,7 @@ else
 
     private IReadOnlyList<TroopChoice> _choices = [];
     private Loadout _loadout = new([], [], null, 0, false, false, []);
-    private bool _canBuyAmmo = true;
+    private AmmoStatus _ammo = new(AmmoState.Ready, []);
     private LoadoutSlot? _picker;
     private UnitCost _cost = new([], UnitCostCalculator.DefaultBulletPrice);
     private TroopChoice? _picked;
@@ -402,7 +419,7 @@ else
         SyncGear();
         _cost = Costs.Calculate(_member, _band.FactionId, _band.SubfactionId);
         _loadout = Advisor.Advise(_member, _band.FactionId, _band.SubfactionId, _band.Members);
-        _canBuyAmmo = Weapons.CanBuyAmmo(_member, _band.FactionId);
+        _ammo = Weapons.Ammo(_member, _band.FactionId, HasOfficialProfile, _loadout.Gear);
     }
 
     private void SetBaseCost(ChangeEventArgs e)

@@ -30,6 +30,7 @@
       ],
       "armor": "Ropas resistentes",
       "armorOptions": [{ "name": "Cuero endurecido", "cost": 5 }],
+      "equipmentOptions": [{ "name": "Chismeciclo", "cost": 8 }],
       "rules": [
         { "name": "Risa difícil", "text": "Quien le Dispare o Combata mira su tirada de Precisión o Combate: si es par suma 2 (máx. 10), si es impar resta 2 (mín. 1)." },
         { "name": "Zapatones", "text": "Si se queda a 2,5 cm o menos de llegar a un Asalto, llega igualmente. También le pasa a quien le Asalte a él." },
@@ -118,9 +119,9 @@
   ],
   "gear": [
     { "name": "Fiera", "page": 64, "text": "Solo Domadores, hasta 2 cada uno. Va en su propia peana de 40 mm con garras y dientes y Bestia, y cuenta para el máximo de miniaturas." },
-    { "name": "Cañón lanzador", "cost": 10, "page": 70, "text": "Se despliega en tu zona (peana de 40 mm). Un Pachacho o Acróbata en contacto gasta 1 Acción en dispararse hasta 90 cm con su Precisión (sin rangos ni Apuntar). Si impacta: F7, Pen 10, queda trabado con el objetivo y cae salvo que saque un 1. Si falla, sale de la mesa Abatido. Uno por banda." },
-    { "name": "Chismeciclo", "cost": 8, "page": 70, "text": "Para un Pachacho: una vez por activación, en Terreno chachi, Raudo durante un Movimiento. Gana Montada y pierde Zapatones." },
-    { "name": "Coche de Pachachos", "cost": 25, "page": 70, "text": "Antes de desplegar, colócalo fuera de las zonas de despliegue. Cada Pachacho puede intentar desplegar pegado al coche con una tirada según la distancia a tu zona (0-10 cm 2+, hasta 20 cm 4+, 30 cm 6+, 40 cm 7+, 50 cm 8+, 60 cm 9+). Al primer fallo, el resto despliega normal. Luego es escenografía de tamaño 1 y protección pesada. Uno por banda." }
+    { "name": "Cañón lanzador", "cost": 10, "band": true, "page": 70, "text": "Se despliega en tu zona (peana de 40 mm). Un Pachacho o Acróbata en contacto gasta 1 Acción en dispararse hasta 90 cm con su Precisión (sin rangos ni Apuntar). Si impacta: F7, Pen 10, queda trabado con el objetivo y cae salvo que saque un 1. Si falla, sale de la mesa Abatido. Uno por banda." },
+    { "name": "Chismeciclo", "page": 70, "text": "Para un Pachacho: una vez por activación, en Terreno chachi, Raudo durante un Movimiento. Gana Montada y pierde Zapatones." },
+    { "name": "Coche de Pachachos", "cost": 25, "band": true, "page": 70, "text": "Antes de desplegar, colócalo fuera de las zonas de despliegue. Cada Pachacho puede intentar desplegar pegado al coche con una tirada según la distancia a tu zona (0-10 cm 2+, hasta 20 cm 4+, 30 cm 6+, 40 cm 7+, 50 cm 8+, 60 cm 9+). Al primer fallo, el resto despliega normal. Luego es escenografía de tamaño 1 y protección pesada. Uno por banda." }
   ],
   "extras": [
     {

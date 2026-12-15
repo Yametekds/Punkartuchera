@@ -16,6 +16,25 @@ public enum ShotKind
     SingleUse,
 }
 
+/// <summary>Si una miniatura puede llevar balas.</summary>
+public enum AmmoState
+{
+    /// <summary>Lleva un arma de fuego (o es una ficha hecha a mano): puede cargar balas.</summary>
+    Ready,
+
+    /// <summary>Puede comprar un arma de fuego, pero aún no lleva ninguna.</summary>
+    NeedsFirearm,
+
+    /// <summary>Su ficha no admite armas de fuego.</summary>
+    Never,
+
+    /// <summary>Lleva balas sin tener arma de fuego: le sobran.</summary>
+    Surplus,
+}
+
+/// <summary>Cómo va de balas y qué armas de fuego puede comprar para cargarlas.</summary>
+public sealed record AmmoStatus(AmmoState State, IReadOnlyList<LoadoutOption> Firearms);
+
 /// <summary>Un arma a distancia que lleva un miembro y cómo dispara.</summary>
 /// <param name="Name">Nombre tal como va en la ficha ("Pistola de mecha", "Lucy").</param>
 /// <param name="ReloadActions">Acciones para recargar (Lentorra); 0 si no se sabe o no recarga.</param>
@@ -66,11 +85,44 @@ public sealed partial class MemberWeapons(GearLookup lookup)
         Of(member, factionId).Any(w => w.Kind == ShotKind.Bullets);
 
     /// <summary>
-    /// Se le pueden comprar balas: lleva un Arma de fuego. Si ninguna pieza de su equipo está en el
-    /// reglamento (fichas hechas a mano), no se le quita la opción.
+    /// Se le pueden comprar balas: lleva un Arma de fuego. En una ficha hecha a mano (sin tropa del
+    /// reglamento) en la que ninguna pieza del equipo está en el reglamento, no se le quita la opción.
     /// </summary>
-    public bool CanBuyAmmo(Miniature member, string? factionId) =>
-        UsesBullets(member, factionId) || !member.Gear.Any(g => lookup.Find(g.Name, factionId) is not null);
+    public bool CanBuyAmmo(Miniature member, string? factionId, bool officialTroop = false) =>
+        UsesBullets(member, factionId)
+        || (!officialTroop && !member.Gear.Any(g => lookup.Find(g.Name, factionId) is not null));
+
+    /// <summary>
+    /// Cómo va de balas: si puede cargarlas, si antes tiene que ponerse un arma de fuego (y cuáles
+    /// puede comprar), si su ficha no admite ninguna o si lleva balas que no le sirven.
+    /// </summary>
+    /// <param name="options">Lo que puede comprar ahora (<see cref="Loadout.Gear"/>).</param>
+    public AmmoStatus Ammo(Miniature member, string? factionId, bool officialTroop, IEnumerable<LoadoutOption> options)
+    {
+        if (CanBuyAmmo(member, factionId, officialTroop))
+        {
+            return new AmmoStatus(AmmoState.Ready, []);
+        }
+
+        var firearms = options
+            .Where(o => o.Slot == LoadoutSlot.Weapon && Of([o.Name], factionId).Any(w => w.Kind == ShotKind.Bullets))
+            .ToList();
+        if (member.Ammo > 0 || SpecialBullets(member) > 0)
+        {
+            return new AmmoStatus(AmmoState.Surplus, firearms);
+        }
+
+        return new AmmoStatus(firearms.Count > 0 ? AmmoState.NeedsFirearm : AmmoState.Never, firearms);
+    }
+
+    /// <summary>Miembros de una banda propia que llevan balas sin tener arma de fuego.</summary>
+    public IReadOnlyList<Miniature> SurplusAmmo(Band band, UnitCostCalculator costs) =>
+        band.IsReadOnly
+            ? []
+            : band.Members
+                .Where(m => (m.Ammo > 0 || SpecialBullets(m) > 0)
+                    && !CanBuyAmmo(m, band.FactionId, costs.FindTroop(m.Role, band.FactionId, band.SubfactionId) is not null))
+                .ToList();
 
     /// <summary>Balas que lleva compradas como equipo (balas apañadas, munición irradiada…), además de las normales.</summary>
     public static int SpecialBullets(Miniature member) =>
@@ -97,6 +149,9 @@ public sealed partial class MemberWeapons(GearLookup lookup)
             // "Lucy (pistola)", "Garrapata (ballesta)": el arma va entre paréntesis.
             info = lookup.Find(inner, factionId);
         }
+
+        // "2 pistolas": el reglamento la nombra en singular.
+        info ??= lookup.Find(UnitCostCalculator.Singular(RulesText.Fold(label)), factionId);
 
         return info?.Kind switch
         {

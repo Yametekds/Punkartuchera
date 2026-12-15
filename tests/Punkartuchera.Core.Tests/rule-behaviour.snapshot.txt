@@ -235,8 +235,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Cacharras del oficio [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Bala apañada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bala apañada [Gear] NO: Necesita llevar arma de fuego
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros · Engranaje
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -251,9 +251,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Bala apañada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bala apañada [Gear] NO: Necesita llevar arma de fuego
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros · Pistón
 límite: 1-2
 base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -268,9 +267,8 @@ base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglame
 - Armadura metálica [Armor] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Bala apañada [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bala apañada [Gear] NO: Necesita llevar arma de fuego
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros · Sonda
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -279,9 +277,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Pistola [Weapon] Bl 1 (Ropas resistentes) · dist: Pistola:Bullets
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Bala apañada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bala apañada [Gear] NO: Necesita llevar arma de fuego
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros · Caronte
 límite: -
 base: Bl 3 (Carcasa) · dist: -
@@ -296,9 +293,7 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Pistola [Weapon] Bl 1 (Ropas resistentes) · dist: Pistola:Bullets
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Trampa [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 - Acusica [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Ajustador [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Emboscador [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -321,8 +316,7 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Trampa [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros/carroneros · Señor Lao
 límite: -
 base: Bl 3 (Cuero endurecido) · dist: -
@@ -336,9 +330,8 @@ base: Bl 5 (Exoarmadura) · dist: - · avisos: Le falta un arma: el reglamento p
 - Lanzaarpones acoplado [Weapon] Bl 5 (Exoarmadura) · dist: Lanzaarpones acoplado:Reload1
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] NO: Ya lo lleva
-- Bala apañada [Gear] Bl 5 (Exoarmadura) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 5 (Exoarmadura) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 5 (Exoarmadura) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bala apañada [Gear] NO: Necesita llevar arma de fuego
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros/innovadores · El Profesor
 límite: -
 base: Bl 1 (Ropas resistentes) · dist: -
@@ -356,9 +349,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Mochila cohete [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] NO: Ya lo lleva
-- Bala apañada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cacharras del oficio [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Mira telescópica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bala apañada [Gear] NO: Necesita llevar arma de fuego
+- Mira telescópica [Gear] NO: Necesita llevar rifle o pistola
 ## chatarreros/pioneros · Lucky Lucy
 límite: -
 base: Bl 3 (Cuero endurecido) · dist: -
@@ -591,7 +583,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Walkie-talkie [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Die Glocke (la Campana) [Gear] Bl 1 (Ropas resistentes) sit: Die Glocke (la Campana): Se despliega en tu zona antes que las miniaturas · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich/organizacion-kraken · Gólem
 límite: 1-2
 base: Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -603,7 +594,6 @@ base: Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el regla
 - Walkie-talkie [Gear] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Die Glocke (la Campana) [Gear] Bl 4 (Armadura metálica) sit: Die Glocke (la Campana): Se despliega en tu zona antes que las miniaturas · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## v-reich/organizacion-kraken · Casco Rojo
 límite: -
 base: Bl 4 (Armadura metálica) · dist: pistola:Bullets
@@ -731,8 +721,8 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Maza ligera [Weapon] Bl 0 () · dist: -
 - Filo pequeño [Weapon] Bl 0 () · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados · Discípulo
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -743,8 +733,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Escopeta [Weapon] Bl 1 (Ropas resistentes) · dist: Escopeta:Bullets
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados · Penitente
 límite: 1-1
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -754,8 +744,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Lanzarresiduos [Weapon] Bl 1 (Ropas resistentes) · dist: Lanzarresiduos:Reload2
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados · Cardenal Nuclear
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -771,8 +761,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Armadura metálica [Armor] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Chaleco antibalas [Armor] Bl 3 (Chaleco antibalas) sit: 5/6/7 contra Arma de fuego (Chaleco antibalas) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados · Paladín
 límite: 1-2
 base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -783,8 +773,8 @@ base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglame
 - Armadura metálica [Armor] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Escudo [Gear] Bl 3 (Cuero endurecido) sit: Escudo: Cuerpo a cuerpo: +2 al Blindaje y -1 al Combate · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados · El Portador de las Reliquias
 límite: -
 base: Bl 3 (Cuero endurecido) · dist: -
@@ -799,8 +789,8 @@ base: Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Maza [Weapon] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Filo medio [Weapon] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
-- Munición contaminada [Gear] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 - Aleación especial [Skill] Bl 5 (Aleación especial) · dist: -
 - Análisis de objetivos [Skill] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Brillante culo metálico [Skill] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
@@ -819,8 +809,8 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Filo pequeño [Weapon] Bl 0 () · dist: -
 - Arco [Weapon] Bl 0 () · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados/inquisicion-atomica · Inquisidor
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -831,8 +821,8 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Filo medio [Weapon] Bl 1 (Ropas resistentes) · dist: -
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
 ## irradiados/inquisicion-atomica · La Gran Inquisidora
 límite: -
 base: Bl 2 (Armadura de fe) · dist: -
@@ -846,9 +836,9 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Rifle de fusión [Weapon] Bl 1 (Ropas resistentes) · dist: Rifle de fusión:Reload1
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Munición irradiada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición contaminada [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Munición atómica [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Munición irradiada [Gear] NO: Necesita llevar arma de fuego
+- Munición contaminada [Gear] NO: Necesita llevar arma de fuego
+- Munición atómica [Gear] NO: Necesita llevar arma de fuego
 ## troupe · Pachacho
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -860,11 +850,9 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Cañón de confeti [Weapon] Bl 1 (Ropas resistentes) · dist: Cañón de confeti:Reload1
 - Escopeta [Weapon] Bl 1 (Ropas resistentes) · dist: Escopeta:Bullets
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Chismeciclo [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cañón lanzador [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chismeciclo [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Coche de Pachachos [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bocina [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bomba fétida [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Cojín de pedos [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -880,9 +868,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Fiera [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## troupe · Acróbata
 límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -892,9 +877,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Filo medio [Weapon] Bl 0 () · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bocina [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bomba fétida [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Cojín de pedos [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -911,9 +893,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Ropas resistentes [Armor] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bocina [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bomba fétida [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Cojín de pedos [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -930,9 +909,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Ropas resistentes [Armor] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## troupe · François el Mimo
 límite: -
 base: Bl 0 () · dist: -
@@ -952,9 +928,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 0).
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 0).
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 0).
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 0).
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 0).
 - Ancas [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Enanismo [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 5).
 - Faquir [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 6).
@@ -978,9 +951,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Ropas resistentes [Armor] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## troupe/cirque-du-no-se · Acróbata
 límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Especialidades de Acróbata.
@@ -990,9 +960,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Filo medio [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Especialidades de Acróbata.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Especialidades de Acróbata.
-- Cañón lanzador [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Especialidades de Acróbata.
-- Chismeciclo [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Especialidades de Acróbata.
-- Coche de Pachachos [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Especialidades de Acróbata.
 - Acróbata [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Funambulista [Skill] Bl 0 () · dist: -
 - Lanzador de cuchillos [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -1074,8 +1041,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Chaleco antibalas [Armor] Bl 3 (Chaleco antibalas) sit: 5/6/7 contra Arma de fuego (Chaleco antibalas) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Hierbas alucinógenas [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Tótem [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## unami/apostadores · Croupier
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -1086,7 +1051,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Hierbas alucinógenas [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## craabianos · Grumete
 límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -1101,7 +1065,6 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Cuero endurecido [Armor] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Aceite de ballenorca [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## craabianos · Marinero
 límite: 1-2
 base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -1162,7 +1125,6 @@ base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglame
 - Armadura quitinosa [Armor] Bl 5 (Armadura quitinosa) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Aceite de ballenorca [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Cadena del naufragio [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Cáliz de salmuera [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Caracola del umbral [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -1189,13 +1151,11 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Cuero endurecido [Armor] Bl 4 (Cuero endurecido, +1 Piel escamosa) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Aceite de ballenorca [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## craabianos/mariscadores · Tenacero
 límite: -
 base: Bl 5 (Armadura quitinosa) · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 5 (Armadura quitinosa) · dist: -
-- Aceite de ballenorca [Gear] Bl 5 (Armadura quitinosa) · dist: -
 ## craabianos/resacados · Barman
 límite: 1-2
 base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -1206,7 +1166,6 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Trabuco [Weapon] Bl 1 (Ropas resistentes) · dist: Trabuco:Reload1
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Aceite de ballenorca [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## banda-del-comic · Paul
 límite: -
 base: Bl 0 () · dist: -
@@ -1224,7 +1183,7 @@ límite: -
 base: Bl 1 (Ropas resistentes) · dist: Rifle con mira telescópica:Bullets
 ## banda-del-comic · Dan
 límite: -
-base: Bl 3 (Chaleco antibalas) sit: 5/6/7 contra Arma de fuego (Chaleco antibalas) · dist: -
+base: Bl 3 (Chaleco antibalas) sit: 5/6/7 contra Arma de fuego (Chaleco antibalas) · dist: pistolas:Bulletsx2
 ## banda-del-comic · Rita
 límite: -
 base: Bl 3 (Cuero endurecido) · dist: ballesta:Reload1
