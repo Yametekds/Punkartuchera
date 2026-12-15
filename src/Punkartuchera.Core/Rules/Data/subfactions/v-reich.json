@@ -181,7 +181,7 @@
       { "name": "Cañón de Xerum", "kind": "Ranged", "cost": 15, "range": "25/50/75", "strength": "A elegir", "penetration": "4", "rules": ["A dos manos", "Escasa"], "page": 15, "notes": "Elige la Fuerza antes de disparar. Si impacta, tira 1d10: si sale más que la Fuerza elegida funciona; si no, falla y no hace daño." }
     ],
     "gear": [
-      { "name": "Die Glocke (la Campana)", "cost": 30, "page": 15, "text": "Se despliega en tu zona antes que las miniaturas. Una vez por Turno, una miniatura en contacto gasta 1 Acción y tira Técnica: si la supera, se teletransporta con la Campana a 30 cm o más; si falla no se mueve; con un 10 ambas desaparecen para siempre. Siempre, todo a 10 cm de la Campana pierde 1 de Dureza permanente (el usuario solo si no se movió). Da Blindaje +8 como escenografía." }
+      { "name": "Die Glocke (la Campana)", "cost": 30, "perBand": 1, "band": true, "page": 15, "text": "Se despliega en tu zona antes que las miniaturas. Una vez por Turno, una miniatura en contacto gasta 1 Acción y tira Técnica: si la supera, se teletransporta con la Campana a 30 cm o más; si falla no se mueve; con un 10 ambas desaparecen para siempre. Siempre, todo a 10 cm de la Campana pierde 1 de Dureza permanente (el usuario solo si no se movió). Da Blindaje +8 como escenografía." }
     ]
   }
 ]
