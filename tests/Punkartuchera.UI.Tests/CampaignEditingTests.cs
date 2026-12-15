@@ -105,7 +105,10 @@ public class CampaignEditingTests : UiTestContext
         page.FindAll("button").Single(b => b.TextContent.Contains("NPC al azar", StringComparison.Ordinal)).Click();
         page.Find("dialog select").Change("chatarreros");
         page.Find("dialog input[type=number]").Change("200");
+        Assert.Equal("3", page.FindAll("dialog input[type=number]")[1].GetAttribute("value"));
+        page.FindAll("dialog input[type=number]")[1].Change("2");
         page.FindAll("dialog button").Single(b => b.TextContent.Contains("Tirar", StringComparison.Ordinal)).Click();
+        Assert.InRange(page.FindAll(".campaign-roll li").Count, 1, 2);
         page.FindAll("dialog button").Single(b => b.TextContent.Contains("Fichar", StringComparison.Ordinal)).Click();
 
         var stored = (await StoredAsync(campaign.Id))!;

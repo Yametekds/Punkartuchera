@@ -280,11 +280,16 @@ else
     else if (_sheet == SheetKind.Random)
     {
         <Sheet Title="NPC al azar" OnClose="() => _sheet = null">
-            <p>Dime de dónde y cuántos puntos. Cada uno sale con al menos un arma, y si es de fuego, con 1 a 3 balas de regalo que no cuentan.</p>
+            <p>Dime de dónde, cuántos puntos y cuántos NPC como mucho. Cada uno sale con al menos un arma, y si es de fuego, con 1 a 3 balas de regalo que no cuentan.</p>
             @FactionSelect()
             <label class="field">
                 <span class="field__label">Puntos</span>
-                <input class="field__input" type="number" inputmode="numeric" min="1" max="@NpcGenerator.MaxPoints" @bind="_points" />
+                <input class="field__input" type="number" inputmode="numeric" min="1" max="@NpcGenerator.MaxPoints" @bind="_points" @bind:after="PointsChanged" />
+            </label>
+            <label class="field">
+                <span class="field__label">Máximo de NPC</span>
+                <input class="field__input" type="number" inputmode="numeric" min="1" max="@NpcGenerator.MaxNpcs" @bind="_maxNpcs" @bind:after="() => _maxTouched = true" />
+                <span class="sheet__small">Sugerencia: @NpcGenerator.SuggestedPer400 por cada 400 puntos.</span>
             </label>
             <div class="actions">
                 <button type="button" class="btn btn--ghost" @onclick="Roll"><Icon Path="@Icons.Dice" /> @(_rolled is null ? "Tirar" : "Otra tirada")</button>
@@ -306,7 +311,7 @@ else
                             </li>
                         }
                     </ul>
-                    <p class="sheet__small">Total: @rolled.Sum(n => n.Cost ?? 0) de @_points puntos.</p>
+                    <p class="sheet__small">Total: @rolled.Sum(n => n.Cost ?? 0) de @_points puntos · @rolled.Count de @_maxNpcs NPC.</p>
                     <div class="actions">
                         <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="AddRolled">Fichar a los @rolled.Count</button>
                     </div>
@@ -361,6 +366,8 @@ else
     private SheetKind? _sheet;
     private string _factionId = string.Empty;
     private int _points = 150;
+    private int _maxNpcs = NpcGenerator.SuggestedMax(150);
+    private bool _maxTouched;
     private IReadOnlyList<Miniature>? _rolled;
     private readonly Dictionary<string, string?> _urls = [];
     private Band? _band;
@@ -453,7 +460,20 @@ else
         _sheet = SheetKind.Random;
     }
 
-    private void Roll() => _rolled = Generator.Generate(_factionId, _points, Random.Shared);
+    private void PointsChanged()
+    {
+        _rolled = null;
+        if (!_maxTouched)
+        {
+            _maxNpcs = NpcGenerator.SuggestedMax(_points);
+        }
+    }
+
+    private void Roll()
+    {
+        _maxNpcs = Math.Clamp(_maxNpcs, 1, NpcGenerator.MaxNpcs);
+        _rolled = Generator.Generate(_factionId, _points, Random.Shared, _maxNpcs);
+    }
 
     private Task AddRolled() => ChangeAsync(campaign =>
     {

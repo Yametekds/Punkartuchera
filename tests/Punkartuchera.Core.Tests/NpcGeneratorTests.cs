@@ -65,4 +65,35 @@ public class NpcGeneratorTests
         Assert.Empty(Generator.Generate("chatarreros", 1, new Random(3)));
         Assert.Throws<CampaignException>(() => Generator.Generate("inventada", 100, new Random(3)));
     }
+
+    [Theory]
+    [MemberData(nameof(FactionIds))]
+    public void A_cap_limits_how_many_npcs_come_out(string factionId)
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var npcs = Generator.Generate(factionId, 400, new Random(seed), maxNpcs: 4);
+
+            Assert.InRange(npcs.Count, 1, 4);
+            Assert.True(npcs.Sum(n => n.Cost ?? 0) <= 400);
+        }
+    }
+
+    [Fact]
+    public void A_cap_spends_more_points_per_npc()
+    {
+        var free = Enumerable.Range(0, 20).Average(seed => Generator.Generate("craabianos", 400, new Random(seed)).Average(n => n.Cost ?? 0));
+        var capped = Enumerable.Range(0, 20).Average(seed => Generator.Generate("craabianos", 400, new Random(seed), maxNpcs: 4).Average(n => n.Cost ?? 0));
+
+        Assert.True(capped > free, $"{capped} <= {free}");
+    }
+
+    [Theory]
+    [InlineData(400, 6)]
+    [InlineData(200, 3)]
+    [InlineData(150, 2)]
+    [InlineData(10, 1)]
+    [InlineData(2000, 20)]
+    public void Six_npcs_are_suggested_every_400_points(int points, int expected) =>
+        Assert.Equal(expected, NpcGenerator.SuggestedMax(points));
 }

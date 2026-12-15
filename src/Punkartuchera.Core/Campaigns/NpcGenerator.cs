@@ -16,18 +16,35 @@ public sealed class NpcGenerator(Rulebook book, RosterBuilder roster, LoadoutAdv
     public const int MaxNpcs = 20;
 
     /// <summary>Facciones de las que se pueden sacar NPC: las de las bandas, sin los mercenarios sueltos.</summary>
+    /// <summary>NPC que se sugieren por cada 400 puntos.</summary>
+    public const int SuggestedPer400 = 6;
+
+    /// <summary>Máximo de NPC que se sugiere para esos puntos: 6 por cada 400, redondeando, y al menos 1.</summary>
+    public static int SuggestedMax(int points) =>
+        Math.Clamp((int)Math.Round(Math.Clamp(points, 0, MaxPoints) * SuggestedPer400 / 400.0, MidpointRounding.AwayFromZero), 1, MaxNpcs);
+
     public IEnumerable<FactionRules> Factions => book.Factions.Where(f => !f.IsMercenaries && f.Troops.Any(t => !t.Personality));
 
-    public IReadOnlyList<Miniature> Generate(string factionId, int points, Random random)
+    /// <summary>
+    /// Reparte los puntos en NPC. Con <paramref name="maxNpcs"/> no saca más de esos, y para aprovechar
+    /// los puntos tira antes de las tropas caras que de las baratas.
+    /// </summary>
+    public IReadOnlyList<Miniature> Generate(string factionId, int points, Random random, int? maxNpcs = null)
     {
+        var limit = maxNpcs is { } max ? Math.Clamp(max, 1, MaxNpcs) : MaxNpcs;
         var faction = book.FindFaction(factionId) ?? throw new CampaignException("Esa facción no existe.");
         var remaining = Math.Clamp(points, 0, MaxPoints);
         var troops = faction.Troops.Where(t => !t.Personality).ToList();
         var generated = new List<Miniature>();
 
-        while (generated.Count < MaxNpcs)
+        while (generated.Count < limit)
         {
             var affordable = troops.Where(t => t.Cost <= remaining).ToList();
+            if (maxNpcs is not null)
+            {
+                affordable = Pricier(affordable, remaining / (limit - generated.Count));
+            }
+
             Miniature? npc = null;
             while (npc is null && affordable.Count > 0)
             {
@@ -47,6 +64,22 @@ public sealed class NpcGenerator(Rulebook book, RosterBuilder roster, LoadoutAdv
 
         Rename(generated);
         return generated;
+    }
+
+    /// <summary>
+    /// Con tope de NPC, las tropas que se acercan a lo que toca por cabeza; las baratas solo si no hay otras.
+    /// La mitad cara de las que caben, como poco una.
+    /// </summary>
+    private static List<Troop> Pricier(List<Troop> affordable, int perNpc)
+    {
+        var near = affordable.Where(t => t.Cost * 2 >= perNpc).ToList();
+        if (near.Count > 0)
+        {
+            return near;
+        }
+
+        var sorted = affordable.OrderByDescending(t => t.Cost).ToList();
+        return sorted.Take(Math.Max(1, sorted.Count / 2)).ToList();
     }
 
     /// <summary>Un NPC de esa tropa que quepa en los puntos, o null si no cabe.</summary>
