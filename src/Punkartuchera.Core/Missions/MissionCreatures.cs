@@ -36,6 +36,14 @@ public static class MissionDetails
 
     private static readonly Dictionary<string, IReadOnlyList<MissionCreature>> CreaturesById = new(StringComparer.Ordinal)
     {
+        ["control-de-plagas"] =
+        [
+            new("mordedor", "Mordedor", 1,
+                [S("C", 4), S("F", 4), S("D", 3), S("Pen", 2)],
+                null,
+                "Sale de la guarida cuando alguien falla la tirada de Técnica para destruirla y le mete un Combate en el acto. Del mordedor no te puedes Separar del Combate.",
+                3),
+        ],
         ["a-que-te-mato"] =
         [
             new("pollito", "Der Polliter (el Pollito)", 1,

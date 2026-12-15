@@ -65,4 +65,13 @@ public class MissionDetailsTests
             ["el-hacha-de-la-paz", "la-sombra-de-la-raptura", "majauchsuwi-awakens"],
             MissionCatalog.All.Where(MissionDetails.ScoresPotObjective).Select(m => m.Id).Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public void Pest_control_brings_the_biter()
+    {
+        var biter = Assert.Single(MissionDetails.CreaturesOf(MissionCatalog.Find("control-de-plagas")));
+
+        Assert.Equal("Mordedor", biter.Name);
+        Assert.Equal(3, biter.Toughness);
+    }
 }
