@@ -217,6 +217,10 @@
                                                 {
                                                     <span class="print-stats__mod">@Signed(gear.Delta)</span>
                                                 }
+                                                @if (gear?.Conditional.Select(c => Math.Max(0, member.GetStat(stat.Key, stat.Default) + gear.Pending + c.Delta)).Distinct().Order().ToList() is { Count: > 0 } alts)
+                                                {
+                                                    <span class="print-stats__alt">(@(alts.Count <= 2 ? string.Join("/", alts) : $"{alts[0]}–{alts[^1]}"))</span>
+                                                }
                                             </td>
                                         }
                                     </tr>

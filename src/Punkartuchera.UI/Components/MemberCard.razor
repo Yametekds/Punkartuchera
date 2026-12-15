@@ -36,7 +36,10 @@
                 var conditional = gear?.Conditional ?? [];
                 <div class="statbox @(change != 0 ? "statbox--changed" : null) @(_openStat == stat.Key ? "statbox--open" : null)" title="@StatTitle(stat, change, gear)">
                     <dt>@stat.Abbreviation</dt>
-                    <dd>@StatValue(stat, change, gear)</dd>
+                    <dd>@StatValue(stat, change, gear)@if (WithConditional(stat, change, gear) is { } alt)
+                        {
+                            <span class="statbox__alt">(@alt)</span>
+                        }</dd>
                     @if (mark != 0)
                     {
                         <span class="statbox__mod statbox__mod--@(mark > 0 ? "up" : "down")" aria-hidden="true">@Signed(mark)</span>
@@ -70,7 +73,7 @@
             var openGear = _modifiers?.GetValueOrDefault(open.Key);
             <button type="button" class="statpop__shade" aria-label="Cerrar" @onclick="() => _openStat = null"></button>
             <div class="statpop" role="dialog" aria-label="Modificadores de @open.Name">
-                <p class="statpop__title">@open.Name @Member.GetStat(open.Key, open.Default) → @StatValue(open, openChange, openGear)</p>
+                <p class="statpop__title">@open.Name @(StatValue(open, openChange, openGear) == Member.GetStat(open.Key, open.Default) ? null : $"{Member.GetStat(open.Key, open.Default)} → ")@StatValue(open, openChange, openGear)</p>
                 <ul class="statpop__list">
                     @foreach (var fixedMod in openGear?.Fixed ?? [])
                     {
@@ -82,7 +85,7 @@
                     }
                     @foreach (var cond in openGear?.Conditional ?? [])
                     {
-                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition)</small></span></li>
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta)*</span><span>@cond.Source<small>@Sentence(cond.Condition) Queda en @(StatValue(open, openChange, openGear) + cond.Delta).</small></span></li>
                     }
                 </ul>
             </div>
@@ -97,7 +100,7 @@
                 <ul>
                     @foreach (var cond in _situational)
                     {
-                        <li><span class="modchip modchip--cond">@Signed(cond.Delta) @StatAbbreviation(cond.StatKey)*</span><span>@cond.Source: @cond.Condition</span></li>
+                        <li><span class="modchip modchip--cond">@Signed(cond.Delta) @StatAbbreviation(cond.StatKey)*</span><span>@cond.Source: @cond.Condition (@StatAbbreviation(cond.StatKey) @SituationalValue(cond))</span></li>
                     }
                     @foreach (var effect in _rival)
                     {
@@ -282,6 +285,26 @@
 
     private int StatValue(StatDefinition stat, int change, StatAdjustment? gear) =>
         Math.Max(0, Member.GetStat(stat.Key, stat.Default) + change + (gear?.Pending ?? 0));
+
+    /// <summary>
+    /// El valor con lo condicional sumado, como en los perfiles oficiales ("5 (9)"): uno por cada resultado
+    /// distinto, de menor a mayor ("4 (3/5)"); con más, el tramo ("5 (6–9)").
+    /// </summary>
+    private string? WithConditional(StatDefinition stat, int change, StatAdjustment? gear)
+    {
+        var totals = (gear?.Conditional ?? []).Select(c => Math.Max(0, StatValue(stat, change, gear) + c.Delta)).Distinct().Order().ToList();
+        return totals.Count switch
+        {
+            0 => null,
+            1 or 2 => string.Join("/", totals),
+            _ => $"{totals[0]}–{totals[^1]}",
+        };
+    }
+
+    private int SituationalValue(StatModifier cond) =>
+        Rules.Stats.FirstOrDefault(s => s.Key == cond.StatKey) is { } stat
+            ? Math.Max(0, StatValue(stat, StatChanges?.GetValueOrDefault(stat.Key) ?? 0, _modifiers?.GetValueOrDefault(stat.Key)) + cond.Delta)
+            : cond.Delta;
 
     /// <summary>"+2*" si todos los condicionales dan lo mismo; "*" si no.</summary>
     private static string ConditionalMark(IReadOnlyList<StatModifier> conditional) =>
