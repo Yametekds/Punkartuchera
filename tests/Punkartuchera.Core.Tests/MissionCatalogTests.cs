@@ -181,6 +181,26 @@ public class MissionCatalogTests
         Assert.Equal([1, 2, 3], dead.Select(m => m.CampaignStep!.Value));
         Assert.Equal("Minicampaña veraniega del Páramo · 2 de 3", MissionCatalog.CampaignLabel(summer[1]));
         Assert.Null(MissionCatalog.CampaignLabel(MissionCatalog.Find("la-fosa")!));
-        Assert.All(MissionCatalog.All.Where(m => m.Campaign is not null), m => Assert.True(m.IsCommunity));
+        Assert.All(MissionCatalog.All.Where(m => m.Campaign is not null && m.Source != MissionCatalog.FreakWars2026), m => Assert.True(m.IsCommunity));
+    }
+
+    [Fact]
+    public void Adds_the_freak_wars_minicampaign_in_story_order()
+    {
+        var freak = MissionCatalog.All.Where(m => m.Source == MissionCatalog.FreakWars2026).ToList();
+
+        Assert.Equal(["el-craabnaval", "la-comitiva-funesta", "el-des-entierro-de-la-sardina"], freak.Select(m => m.Id));
+        Assert.Equal([2, 3, 1], freak.Select(m => m.Page));
+        Assert.Equal([2, 0, 2], freak.Select(m => m.ContaminatedZones!.Value));
+        Assert.All(freak, m =>
+        {
+            Assert.Equal(MissionCatalog.SardineCampaign, m.Campaign);
+            Assert.False(m.IsCommunity);
+            Assert.True(m.HasArt);
+            Assert.False(m.ShowsMap);
+            Assert.Null(MissionCatalog.PdfLink(m));
+            Assert.Equal("Freak Wars 2026", MissionCatalog.PdfLabel(m));
+        });
+        Assert.Equal("Minicampaña El entierro de la sardina · 3 de 3", MissionCatalog.CampaignLabel(freak[2]));
     }
 }
