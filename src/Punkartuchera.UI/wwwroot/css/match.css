@@ -768,6 +768,12 @@
 .injury-table th { width: 2.4em; font-family: var(--punk-font-display); color: var(--punk-blood); text-align: center; vertical-align: top; }
 .injury-table th, .injury-table td { padding: 5px 4px; border-bottom: 1px dashed rgba(29, 23, 18, .3); }
 .injury-table td span { color: var(--punk-ink-muted); }
+.campaign-profile__photo { position: relative; flex: none; padding: 0; background: none; border: 0; cursor: pointer; }
+.campaign-profile__photo-tag {
+    position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px;
+    background: var(--punk-blood); color: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+.campaign-profile__photo-tag svg { width: 13px; height: 13px; }
 .carry-rows { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .carry-rows__band { margin: 8px 0 6px; font-size: 1rem; }
 .carry-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }

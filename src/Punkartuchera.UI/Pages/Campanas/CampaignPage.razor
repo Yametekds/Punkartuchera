@@ -157,7 +157,10 @@ else
             @foreach (var profile in campaign.Profiles)
             {
                 <li class="card campaign-profile">
-                    <MiniPortrait Photo="profile.Photo" Alt="@profile.Name" Size="sm" />
+                    <button type="button" class="campaign-profile__photo" aria-label="Poner foto a @profile.Name" @onclick="() => _photoProfile = profile">
+                        <MiniPortrait Photo="profile.Photo" Alt="@profile.Name" Size="sm" />
+                        <span class="campaign-profile__photo-tag"><Icon Path="@Icons.Camera" /></span>
+                    </button>
                     <span class="campaign-profile__info">
                         <strong>@profile.Name@(profile.Count > 1 ? $" ×{profile.Count}" : "")</strong>
                         <span class="match-saved__meta">@KindText(profile)</span>
@@ -321,6 +324,15 @@ else
     }
 }
 
+@if (_photoProfile is { } photoProfile)
+{
+    <Sheet Title="@($"Foto de {photoProfile.Name}")" OnClose="() => _photoProfile = null">
+        <p class="sheet__small">Hazle una foto a la mini de la mesa y sabrás cuál es cuál en la partida.</p>
+        <MiniPortrait Photo="photoProfile.Photo" Alt="@photoProfile.Name" Size="lg" />
+        <PhotoPicker Value="photoProfile.Photo" ValueChanged="photo => SetProfilePhoto(photoProfile, photo)" />
+    </Sheet>
+}
+
 @if (_carryEdit is { } edit && _campaign is { } editing)
 {
     <Sheet Title="@edit.MemberName" OnClose="() => _carryEdit = null">
@@ -371,6 +383,7 @@ else
     private IReadOnlyList<Miniature>? _rolled;
     private readonly Dictionary<string, string?> _urls = [];
     private Band? _band;
+    private CampaignProfile? _photoProfile;
     private (Guid BandId, Guid MemberId, string MemberName, string BandName)? _carryEdit;
 
     protected override async Task OnParametersSetAsync()
@@ -490,6 +503,20 @@ else
     {
         campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Mission, MissionId = missionId, CreatureId = creatureId });
         _sheet = null;
+    });
+
+    private Task SetProfilePhoto(CampaignProfile profile, PhotoRef? photo) => ChangeAsync(campaign =>
+    {
+        if (campaign.Profiles.FirstOrDefault(p => p.Id == profile.Id) is { } stored)
+        {
+            stored.Photo = photo;
+            if (stored.Npc is { } npc)
+            {
+                npc.Photo = photo;
+            }
+        }
+
+        _photoProfile = null;
     });
 
     private Task RemoveProfile(CampaignProfile profile) => ChangeAsync(campaign => campaign.Profiles.RemoveAll(p => p.Id == profile.Id));

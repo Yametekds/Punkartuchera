@@ -149,4 +149,22 @@ public class CampaignEditingTests : UiTestContext
         Assert.Contains("Pistola", npc.QuerySelector(".gear-item__name")!.TextContent, StringComparison.Ordinal);
         Assert.NotNull(npc.QuerySelector(".gear-item__data:not(.gear-item__data--missing)"));
     }
+
+    [Fact]
+    public async Task A_profile_gets_a_photo_straight_from_the_list()
+    {
+        var campaign = await CampaignAsync();
+        campaign.Profiles.Add(new CampaignProfile { Kind = CampaignProfileKind.Npc, FactionId = "chatarreros", Name = "Arponero 2", Npc = new Miniature { Name = "Arponero 2" } });
+        await Get<CampaignService>().SaveAsync(campaign);
+        var page = Render<CampaignPage>(p => p.Add(x => x.Id, campaign.Id));
+        page.WaitForAssertion(() => page.Find(".campaign-profile__photo"));
+
+        page.Find(".campaign-profile__photo").Click();
+        page.FindAll("dialog button").Single(b => b.TextContent.Contains("Retratos", StringComparison.Ordinal)).Click();
+        page.FindAll("dialog .stock-grid__item")[0].Click();
+
+        var profile = (await StoredAsync(campaign.Id))!.Profiles.Single();
+        Assert.NotNull(profile.Photo);
+        Assert.Equal(profile.Photo, profile.Npc!.Photo);
+    }
 }
