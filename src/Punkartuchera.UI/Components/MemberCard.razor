@@ -4,6 +4,9 @@
 @inject CloseCombat CloseCombat
 @inject LoadoutModifiers LoadoutModifiers
 @inject MemberArmor MemberArmor
+@inject MemberWeapons Weapons
+@inject LoadoutAdvisor Advisor
+@inject UnitCostCalculator Costs
 
 @* Ficha de miembro estilo datacard: cabecera de chapa con atributos y cuerpo de papel. *@
 <article class="datacard">
@@ -61,7 +64,7 @@
             </div>
             @if (ShowAmmo)
             {
-                <div class="statbox statbox--ammo" title="@(HideAmmo ? "Las balas del rival son secreto" : "Balas")">
+                <div class="statbox statbox--ammo @AmmoClass" title="@AmmoTitle">
                     <dt>Balas</dt>
                     <dd>@(HideAmmo ? "?" : Member.Ammo)</dd>
                 </div>
@@ -354,6 +357,8 @@
     private IReadOnlyList<StatModifier> _situational = [];
     private IReadOnlyList<RivalEffect> _rival = [];
 
+    private AmmoState _ammo;
+
     protected override void OnParametersSet()
     {
         _rules = UnitRules.For(Member, FactionId, SubfactionId);
@@ -362,7 +367,35 @@
         _armor = MemberArmor.For(Member, FactionId, SubfactionId);
         _situational = Rules.Stats.SelectMany(st => _modifiers.GetValueOrDefault(st.Key)?.Conditional ?? []).ToList();
         _rival = LoadoutModifiers.Rival(Member, FactionId, SubfactionId);
+        _ammo = ShowAmmo && !HideAmmo
+            ? Weapons.Ammo(Member, FactionId, Costs.FindTroop(Member.Role, FactionId, SubfactionId) is not null, Options()).State
+            : AmmoState.Ready;
     }
+
+    // Solo se calcula lo que puede comprar si hace falta saber si puede llevar un arma de fuego.
+    private IEnumerable<LoadoutOption> Options()
+    {
+        foreach (var option in Advisor.Advise(Member, FactionId, SubfactionId).Gear)
+        {
+            yield return option;
+        }
+    }
+
+    private string? AmmoClass => _ammo switch
+    {
+        AmmoState.NeedsFirearm => "is-locked",
+        AmmoState.Never => "is-never",
+        AmmoState.Surplus => "is-surplus",
+        _ => null,
+    };
+
+    private string AmmoTitle => HideAmmo ? "Las balas del rival son secreto" : _ammo switch
+    {
+        AmmoState.NeedsFirearm => "Balas: necesita un arma de fuego",
+        AmmoState.Never => "Su ficha no admite armas de fuego",
+        AmmoState.Surplus => "Le sobran las balas: no lleva arma de fuego",
+        _ => "Balas",
+    };
 
     /// <summary>"Blindaje 5 por Pura chapa".</summary>
     private string ArmorTitle() =>

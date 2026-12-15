@@ -316,7 +316,7 @@ public sealed partial class UnitCostCalculator(Rulebook book)
     }
 
     /// <summary>"pistolas" → "pistola", "cuchillos arrojadizos" → "cuchillo arrojadizo".</summary>
-    private static string Singular(string key) =>
+    internal static string Singular(string key) =>
         string.Join(' ', key.Split(' ').Select(w => w.Length > 3 && w.EndsWith('s') ? w[..^1] : w));
 
     /// <summary>Si dos nombres son el mismo objeto: "Pistolas" y "pistola", "Bomba (humo)" y "Bomba".</summary>

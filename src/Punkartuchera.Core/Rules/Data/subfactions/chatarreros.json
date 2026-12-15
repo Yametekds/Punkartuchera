@@ -56,7 +56,7 @@
       }
     ],
     "gear": [
-      { "name": "Trampa", "cost": 5, "page": 5, "text": "Un marcador por Vigía. Se colocan antes de desplegar, a ras de suelo, fuera de la zona rival y a 20 cm entre sí. La primera miniatura que se acerque a 2,5 cm tira 1d10: 1-3 nada; 4-6 disparo de Precisión 4 y F3 con Veneno (5); 7-9 marcador de Fuego con Incendiaria (3); 10 plantilla de lágrima centrada en ella, F5 y Pen 4 a todos los tocados." }
+      { "name": "Trampa", "page": 5, "text": "Un marcador por Vigía. Se colocan antes de desplegar, a ras de suelo, fuera de la zona rival y a 20 cm entre sí. La primera miniatura que se acerque a 2,5 cm tira 1d10: 1-3 nada; 4-6 disparo de Precisión 4 y F3 con Veneno (5); 7-9 marcador de Fuego con Incendiaria (3); 10 plantilla de lágrima centrada en ella, F5 y Pen 4 a todos los tocados." }
     ],
     "extras": [
       {
@@ -179,8 +179,8 @@
       }
     ],
     "gear": [
-      { "name": "Mochila cohete", "cost": 20, "page": 14, "text": "Combustible (5), Escasa. Antes de usarla tira 1d10 y supera el número indicado o ve a la tabla de fallos.\n• Asalto propulsado (1 carga, 3+): +2 al Combate en un Asalto en línea recta.\n• Chorro de llamas (2 cargas, 4+): 1 Acción, plantilla de lágrima hacia atrás ignorando Coberturas, F4, Pen 3.\n• Salto (1 carga, 3+): Raudo y Salto esta activación.\n• Surcar los cielos (3 cargas, 5+): sale de la mesa; en su siguiente activación aterriza a 10 cm o más de enemigos con tirada de Técnica (se desvía 10 cm por punto fallado; fuera de la mesa queda Abatido)." },
-      { "name": "Ciclohete", "cost": 15, "page": 14, "text": "Combustible (3), Escasa, Montada, Raudo. Antes de usarlo tira 1d10 y supera el número indicado o ve a la tabla de fallos.\n• Apretar el turbo (1 carga, 3+): mueve 30 cm en línea recta sin girar.\n• Potencia bruta (1 carga, 4+): +2 al Combate en un Asalto.\nEl coste figura como 15 en la ficha del Cohetero y 12 en la página de equipo." }
+      { "name": "Mochila cohete", "page": 14, "text": "Combustible (5), Escasa. Antes de usarla tira 1d10 y supera el número indicado o ve a la tabla de fallos.\n• Asalto propulsado (1 carga, 3+): +2 al Combate en un Asalto en línea recta.\n• Chorro de llamas (2 cargas, 4+): 1 Acción, plantilla de lágrima hacia atrás ignorando Coberturas, F4, Pen 3.\n• Salto (1 carga, 3+): Raudo y Salto esta activación.\n• Surcar los cielos (3 cargas, 5+): sale de la mesa; en su siguiente activación aterriza a 10 cm o más de enemigos con tirada de Técnica (se desvía 10 cm por punto fallado; fuera de la mesa queda Abatido)." },
+      { "name": "Ciclohete", "page": 14, "text": "Combustible (3), Escasa, Montada, Raudo. Antes de usarlo tira 1d10 y supera el número indicado o ve a la tabla de fallos.\n• Apretar el turbo (1 carga, 3+): mueve 30 cm en línea recta sin girar.\n• Potencia bruta (1 carga, 4+): +2 al Combate en un Asalto.\nEl coste figura como 15 en la ficha del Cohetero y 12 en la página de equipo." }
     ]
   }
 ]

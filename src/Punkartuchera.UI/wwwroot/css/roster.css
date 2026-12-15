@@ -154,6 +154,38 @@
     color: var(--punk-ink);
 }
 
+/* Estados de la bala: gris si aún no lleva arma de fuego, apagada si su ficha no admite ninguna, roja si le sobran */
+.datacard__stats .statbox--ammo.is-locked,
+.ammo-lock .stepper__value {
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, .28) 0 18%, transparent 30% 70%, rgba(0, 0, 0, .3) 85%),
+        linear-gradient(180deg, #8d8f93 0 36%, #9a948a 36% 100%);
+}
+.datacard__stats .statbox--ammo.is-never { opacity: .4; filter: grayscale(1); }
+.datacard__stats .statbox--ammo.is-surplus,
+.ammo-stepper--surplus .stepper__value {
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, .28) 0 18%, transparent 30% 70%, rgba(0, 0, 0, .3) 85%),
+        linear-gradient(180deg, #8d8f93 0 36%, var(--punk-danger) 36% 100%);
+    color: var(--punk-text);
+}
+.datacard__stats .statbox--ammo.is-surplus dt,
+.datacard__stats .statbox--ammo.is-surplus dd { color: var(--punk-text); text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+
+/* Balas precintadas hasta que lleve un arma de fuego */
+.ammo-lock { position: relative; width: fit-content; }
+.ammo-lock .ammo-stepper { opacity: .55; }
+.ammo-lock__tape {
+    position: absolute; left: -10px; right: -10px; top: 50%;
+    transform: translateY(-50%) rotate(-4deg);
+    padding: 4px 10px;
+    background: var(--punk-tape); border-top: 1px dashed var(--punk-ink-muted); border-bottom: 1px dashed var(--punk-ink-muted);
+    color: var(--punk-ink); font-family: var(--punk-font-scribble); font-size: 1rem; text-align: center;
+    pointer-events: none;
+}
+.ammo-lock__buy { display: flex; flex-wrap: wrap; gap: 8px; }
+.ammo-lock__cost { font-family: var(--punk-font-display); color: var(--punk-blood); }
+
 /* Fotos oficiales de las miniaturas */
 .official-minis { display: grid; gap: 6px; }
 .official-minis__list {
