@@ -8,6 +8,9 @@
 @inject CloseCombat CloseCombat
 @inject LoadoutModifiers LoadoutModifiers
 @inject MemberArmor MemberArmor
+@inject MemberWeapons Weapons
+@inject UnitCostCalculator Costs
+@inject BandExtras Extras
 @inject PhotoUrlProvider PhotoUrls
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
@@ -24,6 +27,8 @@
         {
             <button type="button" class="btn btn--blood" @onclick="Print"><Icon Path="@Icons.Document" /> Guardar en PDF</button>
             <p class="print-toolbar__hint">En el diálogo de impresión elige «Guardar como PDF» como impresora.</p>
+            @* Solo en pantalla: avisa antes de guardar, pero no sale en la hoja. *@
+            <div class="print-toolbar__limits"><BandLimitsNotice Band="_band" /></div>
         }
     </div>
 
@@ -100,6 +105,18 @@
                                     }
                                 </tr>
                             }
+                            @foreach (var extra in _extras)
+                            {
+                                <tr class="print-roster__extra">
+                                    <td><strong>@extra.Name@(extra.Count > 1 ? $" ×{extra.Count}" : "")</strong></td>
+                                    <td>Para toda la banda</td>
+                                    @if (!_band.IsReadOnly)
+                                    {
+                                        <td class="num">–</td>
+                                        <td class="num">@(extra.Cost?.ToString() ?? "–")</td>
+                                    }
+                                </tr>
+                            }
                         </tbody>
                         @if (!_band.IsReadOnly && _band.Cost is { } total)
                         {
@@ -112,6 +129,25 @@
                             </tfoot>
                         }
                     </table>
+                </section>
+            }
+
+            @if (_extras.Count > 0)
+            {
+                <section class="print-section print-extras">
+                    <h2 class="print-section__title">Para toda la banda</h2>
+                    <dl class="print-rules print-rules--faction">
+                        @foreach (var extra in _extras)
+                        {
+                            <div class="print-rules__item">
+                                <dt>@extra.Name@(extra.Count > 1 ? $" ×{extra.Count}" : "")@if (!_band.IsReadOnly && extra.Cost is { } extraCost)
+                                    {
+                                        <small class="print-extras__cost">@extraCost ptos</small>
+                                    }</dt>
+                                <dd>@(extra.Text ?? "No está en el reglamento.")</dd>
+                            </div>
+                        }
+                    </dl>
                 </section>
             }
 
@@ -233,12 +269,24 @@
                             </span>
                             @if (!_band.IsReadOnly)
                             {
-                                <span class="print-bullet" role="img" aria-label="@member.Ammo balas">@BulletShape<span>@member.Ammo</span></span>
+                                <span class="print-bullet @BulletClass(sheet)" role="img" aria-label="@member.Ammo balas@(sheet.SurplusAmmo ? ", le sobran" : "")">@BulletShape<span>@member.Ammo</span></span>
                             }
                         </div>
                         @if (ProfileNotes(sheet) is { Count: > 0 } notes)
                         {
                             <p class="print-profile__mods">@string.Join(" · ", notes)</p>
+                        }
+                        @if (Situational(sheet) is { Count: > 0 } situational)
+                        {
+                            <div class="print-situ">
+                                <span class="print-situ__label">Según situación</span>
+                                <ul>
+                                    @foreach (var line in situational)
+                                    {
+                                        <li>@line</li>
+                                    }
+                                </ul>
+                            </div>
                         }
                     </div>
 
@@ -376,6 +424,7 @@
     /// <summary>Reglas de la facción madre y, si la hay, las de la subfacción, con su texto entero.</summary>
     private IReadOnlyList<FactionRules> _factionRules = [];
     private IReadOnlyList<MemberSheet> _sheets = [];
+    private IReadOnlyList<ExtraLine> _extras = [];
 
     /// <summary>Fotos que no se han podido cargar (sin conexión con la tienda): mejor sin foto que un hueco roto.</summary>
     private readonly HashSet<Guid> _brokenPhotos = [];
@@ -401,7 +450,11 @@
         IReadOnlyList<MeleeFallback> Melee,
         IReadOnlyDictionary<string, StatAdjustment> Modifiers,
         ArmorRating Armor,
-        IReadOnlyList<RivalEffect> Rival);
+        IReadOnlyList<RivalEffect> Rival,
+        bool SurplusAmmo);
+
+    /// <summary>Una compra para toda la banda, agrupada por nombre.</summary>
+    private sealed record ExtraLine(string Name, int Count, int? Cost, string? Text);
 
     /// <summary>Facciones con emblema en img/facciones (sacados de los PDF oficiales de cada facción).</summary>
     private static readonly HashSet<string> FactionLogos =
@@ -419,24 +472,43 @@
 
     private string? _logoSvg;
 
-    /// <summary>"Agilidad −1 por Cañón de mano (Armatoste)", "Blindaje 5 por Armadura quitinosa", lo situacional.</summary>
+    /// <summary>Lo que siempre cuenta: "Agilidad −1 por Cañón de mano (Armatoste)", "Blindaje 5 por Armadura quitinosa".</summary>
     private List<string> ProfileNotes(MemberSheet sheet)
     {
         var notes = sheet.Modifiers
             .Where(m => m.Value.Delta != 0)
             .Select(m => $"{StatName(m.Key)} {Signed(m.Value.Delta)} por {string.Join(", ", m.Value.Sources)}")
             .ToList();
-        notes.AddRange(Rules.Stats.SelectMany(s => sheet.Modifiers.GetValueOrDefault(s.Key)?.Conditional ?? [])
-            .Select(c => $"{StatName(c.StatKey)} {Signed(c.Delta)} por {c.Source}, {c.Condition}"));
-        notes.AddRange(sheet.Rival.Select(r => $"Al rival por {r.Source}: {r.Text}"));
         if (sheet.Armor.Sources.Count > 0)
         {
             notes.Add($"Blindaje {sheet.Armor.Value} por {string.Join(", ", sheet.Armor.Sources)}");
         }
 
-        notes.AddRange(sheet.Armor.Situational);
+        if (sheet.SurplusAmmo)
+        {
+            notes.Add("Le sobran las balas: no lleva arma de fuego");
+        }
+
         return notes;
     }
+
+    /// <summary>"+4 C por Maza pesada, en cuerpo a cuerpo (C 9)", los efectos al rival y el Blindaje según situación.</summary>
+    private List<string> Situational(MemberSheet sheet)
+    {
+        var lines = Rules.Stats
+            .SelectMany(stat => (sheet.Modifiers.GetValueOrDefault(stat.Key)?.Conditional ?? [])
+                .Select(c => $"{Signed(c.Delta)} {stat.Abbreviation} por {c.Source}, {c.Condition} ({stat.Abbreviation} {Math.Max(0, BaseValue(sheet, stat) + c.Delta)})"))
+            .ToList();
+        lines.AddRange(sheet.Rival.Select(r => $"Al rival por {r.Source}: {r.Text}"));
+        lines.AddRange(sheet.Armor.Situational);
+        return lines;
+    }
+
+    private static int BaseValue(MemberSheet sheet, StatDefinition stat) =>
+        Math.Max(0, sheet.Member.GetStat(stat.Key, stat.Default) + (sheet.Modifiers.GetValueOrDefault(stat.Key)?.Pending ?? 0));
+
+    private static string BulletClass(MemberSheet sheet) =>
+        sheet.Member.Ammo == 0 ? "print-bullet--empty" : "";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -444,6 +516,7 @@
         _band = await Bands.GetAsync(Id);
         if (_band is not null)
         {
+            var surplus = Weapons.SurplusAmmo(_band, Costs).Select(m => m.Id).ToHashSet();
             var sheets = new List<MemberSheet>();
             foreach (var member in _band.Members)
             {
@@ -454,10 +527,19 @@
                     CloseCombat.For(member, _band.FactionId),
                     LoadoutModifiers.For(member, _band.FactionId, _band.SubfactionId),
                     MemberArmor.For(member, _band.FactionId, _band.SubfactionId),
-                    LoadoutModifiers.Rival(member, _band.FactionId, _band.SubfactionId)));
+                    LoadoutModifiers.Rival(member, _band.FactionId, _band.SubfactionId),
+                    surplus.Contains(member.Id)));
             }
 
             _sheets = sheets;
+            _extras = _band.Extras
+                .GroupBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new ExtraLine(
+                    g.First().Name,
+                    g.Count(),
+                    g.Any(e => e.Cost is not null) ? g.Sum(e => e.Cost ?? 0) : null,
+                    Extras.Find(g.Key, _band.FactionId, _band.SubfactionId)?.Text))
+                .ToList();
             _brief = FactionBrief.For(Book, _band.FactionId, _band.SubfactionId);
             _factionRules = new[] { _brief?.Parent, _brief?.Faction }
                 .OfType<FactionRules>()

@@ -27,6 +27,9 @@
     margin: 0 auto 14px;
 }
 
+.print-toolbar__limits { flex-basis: 100%; }
+.print-toolbar__limits:empty { display: none; }
+
 .print-toolbar__hint {
     flex-basis: 100%;
     margin: 0;
@@ -516,6 +519,9 @@
 
 .print-bullet__shape { position: absolute; inset: 0; width: 100%; height: 100%; }
 
+/* Sin balas: bala apagada. */
+.print-bullet--empty { opacity: .4; }
+
 .print-bullet span {
     position: absolute;
     top: 38.5%;
@@ -536,6 +542,29 @@
     margin: 0;
     color: var(--print-ink-muted);
     font-size: 7.5pt;
+}
+
+/* Lo que solo cuenta en una situación, una línea por cosa */
+.print-situ {
+    margin: 1mm 0 0;
+    font-size: 7.5pt;
+}
+
+.print-situ__label {
+    color: var(--print-red);
+    font-family: var(--punk-font-heading);
+    font-size: 8pt;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.print-situ ul { margin: .5mm 0 0; padding-left: 4mm; }
+.print-situ li + li { margin-top: .4mm; }
+
+.print-extras__cost {
+    margin-left: 1.5mm;
+    color: var(--print-red);
+    font-weight: 700;
 }
 
 .print-doc .print-profile__label {
