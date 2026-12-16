@@ -86,10 +86,13 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
         var gear = new List<LoadoutOption>();
         var skills = new List<LoadoutOption>();
-        if (!closed)
+        // Las Personalidades y los Mercenarios van cerrados, salvo lo que su propia ficha deja comprar (las fieras de Martin Oldman).
+        var own = closed ? troop!.EquipmentOptions : [];
+        if (!closed || own.Count > 0)
         {
             var seen = new List<string>();
-            foreach (var candidate in Candidates(troop, factionId, subfactionId, member))
+            foreach (var candidate in Candidates(troop, factionId, subfactionId, member)
+                .Where(c => !closed || own.Any(o => UnitCostCalculator.SameItem(o.Name, c.Name))))
             {
                 if (seen.Any(name => UnitCostCalculator.SameItem(name, candidate.Name)))
                 {

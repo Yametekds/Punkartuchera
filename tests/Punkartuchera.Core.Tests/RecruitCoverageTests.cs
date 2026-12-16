@@ -82,6 +82,32 @@ public class RecruitCoverageTests
         Assert.Equal(choice.Troop.Cost + option.Cost, Costs.Calculate(member, factionId, subfactionId).Total);
     }
 
+    [Theory]
+    [InlineData("troupe", "freak-show", "Barnum y Bailey", 90)]
+    [InlineData("irradiados", "herederos-mecanicos", "PR0F3T4", 90)]
+    [InlineData("troupe", null, "Martin Oldman, Masca", 80)]
+    public void Personalities_can_be_recruited_with_their_cost(string factionId, string? subfactionId, string name, int cost)
+    {
+        var choice = Builder.ChoicesFor(factionId, subfactionId).Single(c => c.Troop.Name == name);
+        var member = Builder.FromTroop(choice.Troop, factionId);
+
+        Assert.True(choice.Troop.Personality);
+        Assert.Equal(cost, Costs.Calculate(member, factionId, subfactionId).Total);
+    }
+
+    [Fact]
+    public void Martin_Oldman_can_buy_up_to_two_beasts_like_a_tamer()
+    {
+        var choice = Builder.ChoicesFor("troupe").Single(c => c.Troop.Name == "Martin Oldman, Masca");
+        var member = Builder.FromTroop(choice.Troop, "troupe");
+
+        var beast = Assert.Single(Advisor.Advise(member, "troupe").Gear);
+        Assert.Equal("Fiera", beast.Name);
+        member.Gear.Add(new Equipment { Name = "Fiera" });
+        member.Gear.Add(new Equipment { Name = "Fiera" });
+        Assert.Equal(80 + 2 * 12, Costs.Calculate(member, "troupe").Total);
+    }
+
     [Fact]
     public void The_sling_replaces_the_throwing_knives_only_in_the_fraus()
     {

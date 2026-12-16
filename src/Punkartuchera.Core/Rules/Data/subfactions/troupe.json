@@ -37,6 +37,26 @@
           { "name": "Hermanos de desgracias", "text": "+1 a Combate por cada Bicho raro a 10 cm (máximo +3) y -1 por cada Bicho raro Abatido a 10 cm." },
           { "name": "Presentar a los Bichos raros", "text": "Si el Jefe de pista los presenta con El mayor espectáculo del mundo, ese Turno Hermanos de desgracias llega a 20 cm." }
         ]
+      },
+      {
+        "name": "Barnum y Bailey", "cost": 90, "page": 3, "personality": true,
+        "stats": { "a": "3", "c": "4", "p": "4", "ag": "4", "f": "3", "d": "3", "t": "5" },
+        "weapons": "Látigo", "armor": "Ropas resistentes",
+        "specialRules": ["Personalidad"],
+        "rules": [
+          { "name": "Dos cabezas no siempre piensan mejor", "text": "Al principio de cada Turno tira 1d10 para ver quién manda en el cuerpo:",
+            "table": { "columns": ["1d10", "Efecto"], "rows": [
+              ["1", "Se ponen a discutir a gritos: pierden 1 Acción y no usan ninguna de sus Reglas especiales."],
+              ["2-5", "Manda Barnum: solo usa las reglas de Barnum."],
+              ["6-9", "Manda Bailey: solo usa las reglas de Bailey."],
+              ["10", "Se ponen de acuerdo: usan las reglas de los dos."]
+            ] } },
+          { "name": "Anatomía compartida", "text": "Si caen Abatidos, sortea (par o impar) cuál de los dos la palma; no se pone marcador de Abatido. El que sobrevive sigue actuando sin tirar en la tabla, pero arrastrando el cadáver: -1 a todos sus Atributos, y -1 más el Turno siguiente. Al Turno después (o si vuelve a caer antes) se desploma y se pone el marcador de Abatido normal." },
+          { "name": "Jefe de pista (Barnum)", "text": "Puede usar El mayor espectáculo del mundo como un Jefe de pista, pero no cuenta para el máximo de un Jefe de pista." },
+          { "name": "Charlatán (Barnum)", "text": "1 Acción: suelta un discurso a un enemigo a 25 cm y en visión. Si falla una tirada de Técnica, pierde 1 Acción en su próxima activación del puro estupor." },
+          { "name": "Domadora (Bailey)", "text": "Hace de Domadora para las Fieras de los otros Domadores de la banda: pueden estar a 15 cm de ella como si fuera su Domador, y puede usar Avivar con ellas." },
+          { "name": "¡Quieto parao! (Bailey)", "text": "Un enemigo que se ponga a 5 cm de Bailey hace una Tirada enfrentada de su Dureza contra la Fuerza de Bailey. Si pierde, queda fustigado y no puede Moverse más este Turno: si estaba activándose se frena en seco, y si aún no había actuado no podrá Mover cuando le toque." }
+        ]
       }
     ],
     "extras": [

@@ -15,7 +15,7 @@
       "Máximo un Gato parameño."
     ],
     "limits": [
-      {"kind": "Max", "troops": ["Cardenal Nuclear"], "max": 1, "text": "Máximo un Cardenal Nuclear."},
+      {"kind": "Max", "troops": ["Cardenal Nuclear", "PR0F3T4"], "max": 1, "text": "Máximo un Cardenal Nuclear (PR0F3T4 cuenta como uno)."},
       {"kind": "Characters", "max": 1, "text": "Máximo una Personalidad o Mercenario."},
       {"kind": "NotMoreThanRest", "troops": ["Mártir"], "text": "No puede haber más Mártires que el resto de la banda junta."}
     ],
@@ -34,6 +34,18 @@
         "rules": [
           { "name": "Ensamblaje", "text": "Puede llevar dos Mejoras mecánicas pagando su coste." },
           { "name": "Material cutre", "text": "Al empezar su Fase de activación tira 1d10: con un 1 no actúa." }
+        ]
+      },
+      {
+        "name": "PR0F3T4", "cost": 90, "page": 4, "personality": true,
+        "stats": { "a": "2", "c": "5 (6)", "p": "5", "ag": "4", "f": "4 (6)", "d": "4", "t": "7" },
+        "weapons": "Filo medio y pistola", "armor": "Armadura metálica",
+        "specialRules": ["Personalidad", "Radioinmune"],
+        "rules": [
+          { "name": "Alucinaciones", "text": "Como las IA de ahora, alucina: si saca un 1 en una tirada de Combate o un 10 en una de Precisión entra en bucle, y cada Turno siguiente tiene -1 permanente y acumulable al Atributo que usó." },
+          { "name": "Cardenal Nuclear", "text": "Cuenta como Cardenal Nuclear para las restricciones de la banda (sin Volveré, que ya se ha destapado) y puede dar Sermones. Al lanzar uno tira 1d10: con 6 o más funciona; con 1-5 se vuelve en contra y son los rivales quienes eligen repetir la tirada de Fuerza contra Dureza, la de Precisión o la de Radiación." },
+          { "name": "Maquinero", "text": "Si está en la banda, los Robotrones no tienen Material cutre." },
+          { "name": "Modo ahorro de energía", "text": "Si en un Turno hace 1 Acción o menos, el Turno siguiente tiene 1 Acción extra." }
         ]
       }
     ],
