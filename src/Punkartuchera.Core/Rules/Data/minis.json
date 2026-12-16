@@ -276,6 +276,14 @@
    "url": "https://www.badrollgames.com/producto/francois-el-mimo/"
   },
   {
+   "troop": "Barnum y Bailey",
+   "factionId": "troupe",
+   "subfactionId": "freak-show",
+   "name": "Barnum y Bailey",
+   "image": "https://www.badrollgames.com/wp-content/uploads/2026/12/BR1TR17A.webp",
+   "url": "https://www.badrollgames.com/producto/barnum-y-bailey/"
+  },
+  {
    "troop": "Madame Destino",
    "factionId": "troupe",
    "name": "Madame Destino",

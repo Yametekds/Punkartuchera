@@ -801,6 +801,9 @@ base: Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Proyectil acoplado [Skill] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Servos mejorados [Skill] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
 - Transportista [Skill] Bl 3 (Cuerpo mecánico (Blindaje 3)) · dist: -
+## irradiados/herederos-mecanicos · PR0F3T4
+límite: -
+base: Bl 4 (Armadura metálica) · dist: pistola:Bullets
 ## irradiados/inquisicion-atomica · Escudero
 límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -915,6 +918,10 @@ base: Bl 0 () · dist: -
 ## troupe · Madame Destino
 límite: -
 base: Bl 1 (Ropas resistentes) · dist: -
+## troupe · Martin Oldman, Masca
+límite: -
+base: Bl 2 (Chistera de la suerte (Blindaje 2)) · dist: -
+- Fiera [Gear] Bl 2 (Chistera de la suerte (Blindaje 2)) · dist: -
 ## troupe/freak-show · Bicho raro
 límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que gastar al menos 10 ptos en Rarezas (lleva 0).
@@ -940,6 +947,9 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Pedregoso [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Piel escamosa [Skill] Bl 2 (+2 Piel escamosa) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Siamés [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+## troupe/freak-show · Barnum y Bailey
+límite: -
+base: Bl 1 (Ropas resistentes) · dist: -
 ## troupe/ilusionistas · Artista
 límite: 1-2
 base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.

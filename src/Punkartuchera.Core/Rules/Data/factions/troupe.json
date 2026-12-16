@@ -110,6 +110,21 @@
             ["7", "El Páramo: -2 Agilidad (mín. 1)."], ["8", "La Torre: +2 Dureza."], ["9", "El Memonio: -1 Acciones (mín. 1)."], ["10", "La Muerte: supera Dureza o queda Abatida."]
           ] } }
       ]
+    },
+    {
+      "name": "Martin Oldman, Masca", "cost": 80, "personality": true,
+      "stats": { "a": "2", "c": "4", "p": "5", "ag": "5", "f": "4", "d": "5", "t": "4" },
+      "weapons": "Filo medio e Indi (látigo)", "armor": "Chistera de la suerte (Blindaje 2)",
+      "specialRules": ["Personalidad"],
+      "equipmentOptions": [{ "name": "Fiera", "cost": 12, "each": true, "max": 2 }],
+      "profiles": [{ "name": "Fiera (+12 ptos)", "stats": { "a": "2", "c": "4", "p": "-", "ag": "4", "f": "3", "d": "3", "t": "-" } }],
+      "rules": [
+        { "name": "Indi", "text": "Su látigo de toda la vida. Cuerpo a cuerpo: Combate +1, Fuerza +2, Penetración 2. A distancia: 20/-/-, F4, Pen 2." },
+        { "name": "Chistera de la suerte", "text": "Blindaje 2. El primer impacto a distancia se lleva la chistera volando y la pierde para siempre." },
+        { "name": "Mr. Domador", "text": "Como cualquier Domador, hasta 2 fieras por +12 ptos cada una (peana de 40 mm, garras y dientes y Bestia), pero con Indi da indicaciones hasta a 20 cm en vez de 15 cm. Si cae Abatido, todas las bestias de la mesa, propias y rivales, tiran en la tabla de Domadores en su siguiente Turno." },
+        { "name": "Avivar a las bestias", "text": "Con el látigo, a 20 cm: +1 a Fuerza y Dureza hasta el inicio de su siguiente Turno a cualquier miniatura con Bestia. A las bestias mutardas, por pura tirria, les da +2 a Fuerza y -2 a Dureza." },
+        { "name": "Ese bicho es mío", "text": "Interactúa con cualquier marcador de bichejo a 20 cm como si estuviera en contacto superando una tirada de Precisión. Superando una de Técnica puede incluso anular el uso del gato." }
+      ]
     }
   ],
   "weapons": [
