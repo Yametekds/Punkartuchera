@@ -38,7 +38,7 @@ public class BandPrintTests : UiTestContext
     }
 
     [Fact]
-    public async Task Bullets_without_a_firearm_are_marked_and_empty_ones_faded()
+    public async Task Empty_bullets_are_faded_and_useless_ones_get_a_note()
     {
         var band = await CreateBandAsync("Los Oxidados", "chatarreros-1");
         var weapons = Get<MemberWeapons>();
@@ -54,8 +54,8 @@ public class BandPrintTests : UiTestContext
 
         var page = Render<BandPrint>(p => p.Add(d => d.Id, band.Id));
 
-        page.WaitForAssertion(() => Assert.Single(page.FindAll(".print-bullet--surplus")), TimeSpan.FromSeconds(15));
-        Assert.Equal(band.Members.Count - 1, page.FindAll(".print-bullet--empty").Count);
+        page.WaitForAssertion(() => Assert.Equal(band.Members.Count - 1, page.FindAll(".print-bullet--empty").Count), TimeSpan.FromSeconds(15));
+        Assert.Empty(page.FindAll(".print-bullet__cross"));
         Assert.Contains("Le sobran las balas", page.Markup, StringComparison.Ordinal);
     }
 

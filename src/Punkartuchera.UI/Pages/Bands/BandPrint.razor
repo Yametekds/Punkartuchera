@@ -269,10 +269,7 @@
                             </span>
                             @if (!_band.IsReadOnly)
                             {
-                                <span class="print-bullet @BulletClass(sheet)" role="img" aria-label="@member.Ammo balas@(sheet.SurplusAmmo ? ", le sobran" : "")">@BulletShape@if (sheet.SurplusAmmo)
-                                    {
-                                        @BulletCross
-                                    }<span>@member.Ammo</span></span>
+                                <span class="print-bullet @BulletClass(sheet)" role="img" aria-label="@member.Ammo balas@(sheet.SurplusAmmo ? ", le sobran" : "")">@BulletShape<span>@member.Ammo</span></span>
                             }
                         </div>
                         @if (ProfileNotes(sheet) is { Count: > 0 } notes)
@@ -406,11 +403,6 @@
         "<svg class=\"print-profile__cost-bg\" viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\" aria-hidden=\"true\">" +
         "<polygon points=\"2,6 98,0 100,52 97,100 3,94 0,48\" fill=\"#a2140a\" stroke=\"#7a0f08\" stroke-width=\"1.6\" vector-effect=\"non-scaling-stroke\"/></svg>");
 
-    // Aspa roja opaca sobre la bala cuando no le sirven: sin arma de fuego no puede dispararlas.
-    private static readonly MarkupString BulletCross = new(
-        "<svg class=\"print-bullet__cross\" viewBox=\"0 0 96 146\" aria-hidden=\"true\">" +
-        "<path d=\"M10 28 L86 128 M86 28 L10 128\" stroke=\"#a2140a\" stroke-width=\"11\" stroke-linecap=\"round\" fill=\"none\"/></svg>");
-
     private static readonly MarkupString BulletShape = new(
         "<svg class=\"print-bullet__shape\" viewBox=\"0 0 96 146\" aria-hidden=\"true\"><defs>" +
         "<linearGradient id=\"bala-punta\"><stop offset=\"0\" stop-color=\"#76432a\"/><stop offset=\".3\" stop-color=\"#eab88e\"/><stop offset=\".55\" stop-color=\"#c47645\"/><stop offset=\"1\" stop-color=\"#6c4026\"/></linearGradient>" +
@@ -516,7 +508,7 @@
         Math.Max(0, sheet.Member.GetStat(stat.Key, stat.Default) + (sheet.Modifiers.GetValueOrDefault(stat.Key)?.Pending ?? 0));
 
     private static string BulletClass(MemberSheet sheet) =>
-        sheet.SurplusAmmo ? "print-bullet--surplus" : sheet.Member.Ammo == 0 ? "print-bullet--empty" : "";
+        sheet.Member.Ammo == 0 ? "print-bullet--empty" : "";
 
     protected override async Task OnParametersSetAsync()
     {

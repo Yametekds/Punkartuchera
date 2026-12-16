@@ -519,8 +519,7 @@
 
 .print-bullet__shape { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-/* Sin arma de fuego: aspa roja encima. Sin balas: bala apagada. */
-.print-bullet__cross { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+/* Sin balas: bala apagada. */
 .print-bullet--empty { opacity: .4; }
 
 .print-bullet span {
