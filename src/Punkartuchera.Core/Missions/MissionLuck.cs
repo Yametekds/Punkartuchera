@@ -304,6 +304,28 @@ public static class MissionLuck
                 R("Impar", "El segundo se queda a 1 y lo que pierde se suma al primero."),
             ]),
         ],
+        ["el-craabnaval"] =
+        [
+            new("Rebuscar en un cofre (por Acción, 2 veces por mini)", 10,
+            [
+                R("1-2", "Carga de profundidad: F6 P6 a todas las minis a 5 cm, que pierden sus complementos. Ese cofre ya no se rebusca más."),
+                R("3-5", "Pez putrefacto: el terreno chachi cuenta como chungo y −1 Ag. Con 2 peces, chachi y chungo como pila chungo y −2 Ag."),
+                R("6-8", "Parche: −1 a Precisión y Combate. Con 2 parches, Precisión y Combate a 0. ¡Bravo!"),
+                R("9", "Sombrero: +2 Técnica y +1 Combate. Con 2, +3 Técnica, +2 Combate y +1 Acción."),
+                R("10", "Pollo de goma con polea: 1 Acción extra una vez por partida. Si te abaten, con 7+ en 1d10 el golpe se lo lleva el pollo."),
+            ]),
+        ],
+        ["el-des-entierro-de-la-sardina"] =
+        [
+            new("Escarbar en un montón de ceniza (por Acción, +1 por pala gastada)", 10,
+            [
+                R("1-2", "Carga de no profundidad: F5 P5 a todas las minis en contacto. El montón se retira."),
+                R("3-4", "No pasa nada."),
+                R("5-6", "Un martinejo: colócalo y tira su movimiento al azar."),
+                R("7-9", "¡Una sardina! Lo que buscabas."),
+                R("10", "Pollo de goma con polea: 1 Acción extra una vez por partida; si te abaten, con 9+ en 1d10 el golpe se lo lleva el pollo. Con 11 o más gracias a las palas, carga de no profundidad."),
+            ]),
+        ],
         ["sus-huevos-gordos"] =
         [
             new("Coger un huevo del nido", 6,
@@ -341,6 +363,8 @@ public static class MissionLuck
         ["salvad-la-punkanavidad"] = new("Santabot al colocarlo", Reroll),
         ["semillas-espaciales"] = new("Las semillas, 1d10×2 cm al empezar cada Turno", Reroll),
         ["sus-huevos-gordos"] = new("El Cabronosaurio", Reroll),
+        ["la-comitiva-funesta"] = new("Las Viudas Lloronas, 20 cm al acabar las inspecciones de cada Turno", Reroll),
+        ["el-des-entierro-de-la-sardina"] = new("El martinejo recién desenterrado", Reroll),
     };
 
     /// <summary>Tablas de la misión, en el orden del escenario.</summary>

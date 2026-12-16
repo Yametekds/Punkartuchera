@@ -77,6 +77,9 @@ public static class MissionCatalog
     public static MissionSource Punkalabazas { get; } =
         new("punkalabazas", "Punkalabazas", 2026, "https://punkapocalyptic.com/descargasweb/Punkalabazas.pdf");
 
+    /// <summary>Freak Wars 2026: su dossier de escenarios no está colgado en la web.</summary>
+    public static MissionSource FreakWars2026 { get; } = new("freak-wars-2026", "Freak Wars", 2026, null);
+
     /// <summary>Recopilatorio «Escenarios de la Punkomunidad» (v1.5, 2025): escenarios no oficiales de la comunidad.</summary>
     public static MissionSource Punkomunidad { get; } = new("punkomunidad", "Punkomunidad", 2025, null, Community: true);
 
@@ -152,6 +155,18 @@ public static class MissionCatalog
             "Unos granjeros de Puentechatarra abonaron el huerto con un bidón de «complejo vitamínico» y ahora las calabazas muerden. Dos Punkalabazas se pasean a su bola, escupen pinchos y te atrapan con raíces: trinca una y que no se te escape, que la élite las paga a precio de oro.",
             "4 por cada Punkalabaza que tenga tu peña al acabar; 6 si quien la lleva está en tu zona de despliegue.", 2,
             Punkalabazas, HasArt: false),
+        new("el-craabnaval", "El Craabnaval", 2,
+            "Si no vas disfrazado de pirata craabiano no te dejan ni enterrar la sardina. Cinco cofres en cuadrado: ábrelos, tira 1d10 y cárgate con lo que salga, que puede ser un sombrero chulo, un parche que te deja cegato o una carga de profundidad en toda la boca.",
+            "1 por complemento que lleve tu peña al acabar, 1 más por cada pollo con polea y 1 por cada complemento distinto, hasta 4.", 2,
+            FreakWars2026, HasMap: false, Campaign: SardineCampaign, CampaignStep: 1),
+        new("la-comitiva-funesta", "La comitiva funesta", 3,
+            "Dos ataúdes por banda con un pez dentro y hasta cuatro porteadores cada uno. Pasea el muerto hasta el despliegue rival y entiérralo, mientras dos Viudas Lloronas vigilan que vayas bien disfrazado.",
+            "5 por ataúd enterrado, −2 por ataúd que se quede sin enterrar en tu lado y 1 por cada pala que pilles.", 0,
+            FreakWars2026, HasMap: false, Campaign: SardineCampaign, CampaignStep: 2),
+        new("el-des-entierro-de-la-sardina", "El des-entierro de la sardina", 1,
+            "Nueve montones de ceniza donde los guiris enterraron sus sardinas de casquillos. Gasta Acciones en escarbar, tira 1d10 y ayúdate con las palas, pero ojo, que alguna carga de no profundidad te revienta en la jeta.",
+            "3 por sardina, 1 a 3 por martinejo y 1 por pollo con polea que lleve tu peña al acabar.", 2,
+            FreakWars2026, HasMap: false, Campaign: SardineCampaign, CampaignStep: 3),
         new("a-la-caza-del-marrano-mecanico", "A la caza del marrano mecánico", 6,
             "Cochinillo, un cerdo de tuberías con motor de cortacésped que tira de aceite de freír, se ha escapado y va dando tumbos por el centro. Échale el cable de remolque con Técnica o Fuerza y arrástralo a tu lado antes de que te lo suelte el rival.",
             "1 cada vez que una mini tuya se haga con el marrano y 3 si lo tienes al acabar.", 2,
@@ -371,6 +386,9 @@ public static class MissionCatalog
 
     /// <summary>Minicampaña El día de todos tus muertos (Punkomunidad).</summary>
     public const string DeadCampaign = "Minicampaña El día de todos tus muertos";
+
+    /// <summary>Minicampaña El entierro de la sardina (Freak Wars 2026).</summary>
+    public const string SardineCampaign = "Minicampaña El entierro de la sardina";
 
     /// <summary>"Minicampaña … · 2 de 3", o null si la misión no es de ninguna.</summary>
     public static string? CampaignLabel(Mission mission) =>
