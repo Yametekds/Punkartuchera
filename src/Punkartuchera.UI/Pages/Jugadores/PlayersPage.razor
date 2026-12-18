@@ -1,0 +1,266 @@
+@page "/jugadores"
+@using Punkartuchera.Core.Players
+@implements IDisposable
+@inject IPlayerFinderApi Api
+@inject DeviceFlags Flags
+
+<PageTitle>Jugadores · Punkartuchera</PageTitle>
+
+<header class="page-header">
+    <div class="page-header__title">
+        <span class="page-kicker">Bronca a domicilio</span>
+        <h1 class="page-title distress">Jugadores</h1>
+    </div>
+</header>
+
+@if (!_loaded)
+{
+    <p class="muted" role="status">Rebuscando en la chatarra…</p>
+}
+else if (!_enabled)
+{
+    <p class="notice notice--warning" role="status">
+        <span>Esto todavía está en el taller. Cuando funcione de verdad, lo verás en el menú.</span>
+    </p>
+}
+else
+{
+    <PlayersPrivacyNotice Simulated="Api.IsSimulated" />
+
+    @if (_error is not null)
+    {
+        <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+    }
+
+    @if (_account is null)
+    {
+        <section class="paper tape stack players-login" aria-labelledby="login-title">
+            <h2 id="login-title" class="section-title">Entra con tu cuenta</h2>
+            <p>
+                El buscador va con tu cuenta de la web de Punkapocalyptic. Te mandamos a su página, entras allí
+                (o te haces una si no tienes) y vuelves aquí con la sesión abierta. Tu contraseña no la vemos nunca.
+            </p>
+            <div class="actions">
+                <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="SignIn">Entrar con mi cuenta de Punkapocalyptic</button>
+            </div>
+        </section>
+    }
+    else
+    {
+        <p class="players-account muted">
+            <span>Dentro como <strong>@_account.Alias</strong></span>
+            <button type="button" class="btn btn--ghost players-account__out" @onclick="SignOut">Salir</button>
+        </p>
+
+        <PageTabs Tabs="Tabs" Active="@ActiveTabLabel" ActiveChanged="SelectTab" />
+
+        @switch (_tab)
+        {
+            case Tab.Profile:
+                <PlayerProfileForm Profile="_profile" ProfileChanged="ProfileSaved" />
+                break;
+            case Tab.Rivals:
+                <section class="stack players-rivals" aria-label="Rivales cerca">
+                    @if (_profile is null)
+                    {
+                        <p class="punk-empty scribble">Primero apunta tu zona en «Mi ficha» y guárdala. Sin zona no hay a quién buscar.</p>
+                    }
+                    else
+                    {
+                        @if (!_profile.Active)
+                        {
+                            <p class="notice notice--warning"><span>Estás lamiéndote las heridas: no le sales a nadie, pero puedes cotillear.</span></p>
+                        }
+
+                        @if (_found.Count == 0)
+                        {
+                            <p class="punk-empty scribble">Ni un alma en tu radio. Prueba a ampliarlo en «Mi ficha».</p>
+                        }
+                        else
+                        {
+                            <ul class="players-list">
+                                @foreach (var player in _found)
+                                {
+                                    <li class="players-card paper">
+                                        <div class="players-card__info">
+                                            <strong class="players-card__alias">@player.Alias</strong>
+                                            <span class="players-card__place">@player.City, @player.Country</span>
+                                            <span class="players-card__distance">@Distance(player.DistanceKm)</span>
+                                        </div>
+                                        <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="() => Write(player)">Escribirle</button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    }
+                </section>
+                break;
+            case Tab.Chats:
+                @if (_openChat is { } chat)
+                {
+                    <PlayerChat Chat="chat" OnClose="CloseChat" OnGone="ChatGone" />
+                }
+                else if (_chats.Count == 0)
+                {
+                    <p class="punk-empty scribble">Aún no has abierto la boca. Busca rivales y escríbeles.</p>
+                }
+                else
+                {
+                    <ul class="players-list">
+                        @foreach (var item in _chats)
+                        {
+                            <li>
+                                <button type="button" class="players-chat-row paper" @onclick="() => _openChat = item">
+                                    <span class="players-chat-row__alias">@item.PlayerAlias</span>
+                                    <span class="players-chat-row__last muted">@(item.LastText ?? "Sin mensajes todavía")</span>
+                                    @if (item.Unread > 0)
+                                    {
+                                        <span class="players-badge" aria-label="@($"{item.Unread} sin leer")">@item.Unread</span>
+                                    }
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+                break;
+        }
+    }
+}
+
+@code {
+    /// <summary>Marca de este navegador que enseña el buscador mientras está en pruebas.</summary>
+    public const string Flag = "buscador-jugadores";
+
+    private enum Tab { Profile, Rivals, Chats }
+
+    private bool _loaded;
+    private bool _enabled;
+    private bool _busy;
+    private string? _error;
+    private PlayerAccount? _account;
+    private SearchProfile? _profile;
+    private IReadOnlyList<FoundPlayer> _found = [];
+    private IReadOnlyList<ChatSummary> _chats = [];
+    private ChatSummary? _openChat;
+    private Tab _tab = Tab.Profile;
+
+    private int Unread => _chats.Sum(c => c.Unread);
+
+    private IReadOnlyList<string> Tabs => ["Mi ficha", "Rivales", Unread > 0 ? $"Chats ({Unread})" : "Chats"];
+
+    private string ActiveTabLabel => Tabs[(int)_tab];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _enabled = await Flags.IsSetAsync(Flag);
+        if (_enabled)
+        {
+            Api.MessageReceived += OnMessage;
+            await RunAsync(async () =>
+            {
+                _account = await Api.GetAccountAsync();
+                await LoadAsync();
+            });
+        }
+
+        _loaded = true;
+    }
+
+    private Task SignIn() => RunAsync(async () =>
+    {
+        _account = await Api.SignInAsync();
+        await LoadAsync();
+    });
+
+    private Task SignOut() => RunAsync(async () =>
+    {
+        await Api.SignOutAsync();
+        _account = null;
+        _profile = null;
+        _found = [];
+        _chats = [];
+        _openChat = null;
+        _tab = Tab.Profile;
+    });
+
+    private async Task LoadAsync()
+    {
+        if (_account is null)
+        {
+            return;
+        }
+
+        _profile = await Api.GetProfileAsync();
+        _found = _profile is null ? [] : await Api.FindPlayersAsync();
+        _chats = await Api.GetChatsAsync();
+    }
+
+    private Task SelectTab(string label) => RunAsync(async () =>
+    {
+        _tab = (Tab)Tabs.ToList().IndexOf(label);
+        _openChat = null;
+        await LoadAsync();
+    });
+
+    private Task ProfileSaved(SearchProfile? profile) => RunAsync(async () =>
+    {
+        _profile = profile;
+        _found = profile is null ? [] : await Api.FindPlayersAsync();
+    });
+
+    private Task Write(FoundPlayer player) => RunAsync(async () =>
+    {
+        _openChat = await Api.OpenChatAsync(player.Id);
+        _tab = Tab.Chats;
+    });
+
+    private async Task CloseChat()
+    {
+        _openChat = null;
+        await RunAsync(LoadAsync);
+    }
+
+    private async Task ChatGone()
+    {
+        _openChat = null;
+        await RunAsync(LoadAsync);
+    }
+
+    private void OnMessage(ChatMessage message) => _ = InvokeAsync(async () =>
+    {
+        // Si la conversación está abierta, la lee el propio chat y no cuenta como pendiente.
+        if (_account is null || _openChat?.Id == message.ChatId)
+        {
+            return;
+        }
+
+        _chats = await Api.GetChatsAsync();
+        StateHasChanged();
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (PlayerFinderException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Punkapocalyptic no contesta. Prueba en un rato; el resto de la app sigue a tope.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Distance(int km) => km == 0 ? "En tu misma zona" : $"A unos {km} km";
+
+    public void Dispose() => Api.MessageReceived -= OnMessage;
+}

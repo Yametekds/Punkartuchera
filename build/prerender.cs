@@ -166,6 +166,7 @@ File.WriteAllText(Path.Combine(root, "robots.txt"), $"""
     Disallow: {site.AbsolutePath}partida
     Disallow: {site.AbsolutePath}campanas
     Disallow: {site.AbsolutePath}usuario
+    Disallow: {site.AbsolutePath}jugadores
     Disallow: {site.AbsolutePath}torneo/
     Disallow: {site.AbsolutePath}carcasa
     Allow: {site.AbsolutePath}torneo/reglas

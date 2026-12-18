@@ -1,0 +1,26 @@
+@* Aviso completo de privacidad que abre el buscador de jugadores. *@
+<section class="paper tape stack players-privacy" aria-labelledby="privacy-title">
+    <h2 id="privacy-title" class="section-title">Aquí la Punkartuchera no se queda nada</h2>
+    <p>
+        Ni tu cuenta, ni tu zona, ni tus mensajes. <strong>Todo lo guarda y lo gestiona Punkapocalyptic</strong>,
+        en sus servidores y bajo su política de privacidad. La app solo hace de pantalla: tu móvil habla
+        directamente con Punkapocalyptic y por aquí no pasa ni un dato.
+    </p>
+    <ul class="players-privacy__list">
+        <li>Tu ubicación solo se pide si pulsas el botón. Se redondea en tu móvil a unos 5 km y solo sirve para saber tu ciudad. Se guarda la ciudad, nunca la calle ni tus coordenadas.</li>
+        <li>La búsqueda usa la ficha que guardas, nunca dónde estás en ese momento.</li>
+        <li>Tu radio no lo ve nadie: solo decide a quién le apareces.</li>
+        <li>Puedes borrar tu ficha y tus conversaciones cuando te dé la gana.</li>
+        <li>Para ver, corregir o borrar tus datos, habla con Punkapocalyptic: son suyos de guardar, no nuestros.</li>
+    </ul>
+    @if (Simulated)
+    {
+        <p class="notice notice--warning players-privacy__test">
+            <span><strong>Versión de pruebas.</strong> Los jugadores son inventados y nada sale de tu móvil: todo se borra al recargar.</span>
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter] public bool Simulated { get; set; }
+}
