@@ -192,6 +192,67 @@ public class OnlineTournamentTests
     }
 
     [Fact]
+    public async Task Organizer_who_plays_marks_their_table_and_it_counts_when_the_rival_agrees()
+    {
+        var (t, anaCopy) = await StartedWithOrganizerPlayingAsync();
+        var table = t.CurrentRound!.Pairings.Single();
+
+        await _ana.Online.ReportAsync(anaCopy.Id, 1, table.Table, MatchOutcome.WinA, 9, 3, ResultExtras.None);
+        await _organizer.Online.ReportAsync(t.Id, 1, table.Table, MatchOutcome.WinA, 9, 3, ResultExtras.None);
+
+        var result = (await _organizer.Store.GetAsync(t.Id))!.CurrentRound!.Pairings[0].Result!;
+        Assert.Equal(ResultSource.Players, result.Source);
+        var anaView = (await _ana.Store.GetAsync(anaCopy.Id))!;
+        Assert.NotNull(anaView.CurrentRound!.Pairings[0].Result);
+        Assert.Equal(t.HostPlayerId, anaView.HostPlayerId);
+        Assert.Equal("Orga", anaView.HostPlayer!.Name);
+    }
+
+    [Fact]
+    public async Task Organizer_who_plays_and_disagrees_with_the_rival_gets_the_usual_alert()
+    {
+        var (t, anaCopy) = await StartedWithOrganizerPlayingAsync();
+        var conflicts = new List<int>();
+        _organizer.Online.Conflict += (_, table) =>
+        {
+            conflicts.Add(table);
+            return Task.CompletedTask;
+        };
+
+        await _organizer.Online.ReportAsync(t.Id, 1, 1, MatchOutcome.WinA, 9, 3, ResultExtras.None);
+        Assert.Null((await _organizer.Store.GetAsync(t.Id))!.CurrentRound!.Pairings[0].Result);
+        await _ana.Online.ReportAsync(anaCopy.Id, 1, 1, MatchOutcome.WinB, 3, 9, ResultExtras.None);
+
+        Assert.Equal([1], conflicts);
+        Assert.Null((await _organizer.Store.GetAsync(t.Id))!.CurrentRound!.Pairings[0].Result);
+        Assert.True((await _ana.Store.GetAsync(anaCopy.Id))!.Online!.Tables.Single().Conflict);
+    }
+
+    [Fact]
+    public async Task Organizer_who_only_directs_cannot_mark_a_result_as_a_player()
+    {
+        var (t, _, _) = await StartedWithTwoPlayersAsync();
+
+        await Assert.ThrowsAsync<TournamentException>(() => _organizer.Online.ReportAsync(t.Id, 1, 1, MatchOutcome.Draw, 0, 0, ResultExtras.None));
+    }
+
+    [Fact]
+    public async Task Nobody_can_take_the_organizer_seat_with_the_same_band()
+    {
+        var t = await _organizer.Tournaments.OpenAsync("Torneo del garaje");
+        t = await _organizer.Online.GoOnlineAsync(t.Id);
+        t = await _organizer.Tournaments.SetHostBandAsync(t.Id, _organizer.BandId);
+        // La misma banda restaurada desde una copia de seguridad en otro móvil.
+        await _ana.Bands.SaveAsync(new Band { Id = _organizer.BandId, Name = "Banda de Orga", FactionId = "chatarreros" });
+
+        await _ana.Online.JoinAsync(t.Online!.Code, _organizer.BandId);
+
+        var atOrganizer = (await _organizer.Store.GetAsync(t.Id))!;
+        Assert.Single(atOrganizer.Players);
+        Assert.Empty(atOrganizer.Online!.Seats);
+    }
+
+    [Fact]
     public void Messages_from_players_are_validated()
     {
         Assert.False(TournamentMessage.TryParse("""{"type":"report","from":"x","round":1,"table":1,"outcome":"WinA","a":-1,"b":3}""", out _));
@@ -218,6 +279,16 @@ public class OnlineTournamentTests
         // Los resultados se marcan en el orden de la mesa (A y B), así que da igual quién sea A.
         t = await _organizer.Tournaments.StartAsync(t.Id);
         return (t, ana, beto);
+    }
+
+    private async Task<(Tournament Organizer, Tournament Ana)> StartedWithOrganizerPlayingAsync()
+    {
+        var t = await _organizer.Tournaments.OpenAsync("Torneo del garaje");
+        t = await _organizer.Online.GoOnlineAsync(t.Id);
+        await _organizer.Tournaments.SetHostBandAsync(t.Id, _organizer.BandId);
+        var ana = await _ana.Online.JoinAsync(t.Online!.Code, _ana.BandId);
+        t = await _organizer.Tournaments.StartAsync(t.Id);
+        return (t, ana);
     }
 
     private sealed class Phone

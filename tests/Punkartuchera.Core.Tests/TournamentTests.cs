@@ -22,6 +22,68 @@ public class TournamentTests
     }
 
     [Fact]
+    public async Task Organizer_can_play_with_a_band_of_this_phone_and_stop_playing_before_the_draw()
+    {
+        await _profile.SaveAsync(new UserProfile { Nickname = "Orga" });
+        var mine = await SaveBandAsync("Mi banda");
+        var other = await SaveBandAsync("Otra mía");
+        var rival = await SaveBandAsync("La del rival");
+        var t = await _service.OpenAsync("Torneo");
+        t = await _service.AddPlayerAsync(t.Id, rival.Id, "Rival");
+
+        t = await _service.SetHostBandAsync(t.Id, mine.Id);
+        Assert.Equal("Orga", t.HostPlayer!.Name);
+        Assert.Equal(mine.Id, t.HostPlayer.BandId);
+
+        t = await _service.SetHostBandAsync(t.Id, other.Id);
+        Assert.Equal(["Rival", "Orga"], t.Players.Select(p => p.Name));
+        Assert.Equal(other.Id, t.HostPlayer!.BandId);
+
+        t = await _service.SetHostBandAsync(t.Id, null);
+        Assert.Null(t.HostPlayerId);
+        Assert.Equal(["Rival"], t.Players.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task Organizer_mode_is_fixed_once_drawn_and_dropping_keeps_the_organizer_in_charge()
+    {
+        var mine = await SaveBandAsync("Mi banda");
+        var rival = await SaveBandAsync("La del rival");
+        var t = await _service.OpenAsync("Torneo");
+        await _service.AddPlayerAsync(t.Id, rival.Id, "Rival");
+        t = await _service.SetHostBandAsync(t.Id, mine.Id);
+        t = await _service.StartAsync(t.Id);
+        var host = t.HostPlayerId!.Value;
+
+        Assert.True(t.CurrentRound!.Pairings.Single().Involves(host));
+        await Assert.ThrowsAsync<TournamentException>(() => _service.SetHostBandAsync(t.Id, null));
+
+        t = await _service.RecordResultAsync(t.Id, 1, 1, MatchOutcome.Draw, 4, 4);
+        t = await _service.SetDroppedAsync(t.Id, host, true);
+        Assert.Equal(host, t.HostPlayerId);
+        Assert.True(t.HostPlayer!.Dropped);
+    }
+
+    [Fact]
+    public async Task Removing_the_organizer_band_by_hand_means_the_organizer_only_directs()
+    {
+        var mine = await SaveBandAsync("Mi banda");
+        var t = await _service.OpenAsync("Torneo");
+        t = await _service.SetHostBandAsync(t.Id, mine.Id);
+
+        t = await _service.RemovePlayerAsync(t.Id, t.HostPlayerId!.Value);
+
+        Assert.Null(t.HostPlayerId);
+    }
+
+    private async Task<Band> SaveBandAsync(string name)
+    {
+        var band = new Band { Name = name, FactionId = "chatarreros" };
+        await _bands.SaveAsync(band);
+        return band;
+    }
+
+    [Fact]
     public async Task Exported_band_carries_the_sender_nickname_in_file_and_qr()
     {
         var senderBands = new InMemoryBandRepository();
