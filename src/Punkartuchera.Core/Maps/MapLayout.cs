@@ -49,7 +49,4 @@ public sealed record MapLayout(
 
     /// <summary>Suma de lo que aportan al Blindaje las Coberturas de ese lado; sirve para comparar.</summary>
     public int ArmourOn(MapSide side) => Pieces.Where(p => p.Side == side).Sum(p => (int)p.Material.Grade);
-
-    /// <summary>Piezas de cada tamaño (índices 0 a 3), para compararlas con lo que pide el reglamento.</summary>
-    public int CountOfSize(int size) => Pieces.Count(p => p.Type.Size == size);
 }

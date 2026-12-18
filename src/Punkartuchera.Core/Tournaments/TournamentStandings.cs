@@ -13,8 +13,6 @@ public sealed record StandingRow(
     int ScoreFor,
     int ScoreAgainst)
 {
-    public int Played => Wins + Draws + Losses;
-
     public int ScoreDifference => ScoreFor - ScoreAgainst;
 }
 
