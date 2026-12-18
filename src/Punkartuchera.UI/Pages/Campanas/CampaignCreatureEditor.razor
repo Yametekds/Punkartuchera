@@ -35,7 +35,7 @@ else
     <div class="stack">
         <div class="field">
             <span class="field__label">Foto</span>
-            <PhotoPicker @bind-Value="profile.Photo" OnPhotoStored="key => _newPhotos.Add(key)" />
+            <PhotoPicker @bind-Value="profile.Photo" OnPhotoStored="NewPhotos.Add" />
         </div>
         <label class="field">
             <span class="field__label">Nombre</span>
@@ -94,9 +94,9 @@ else
     private CampaignProfile? _profile;
     private bool _loading = true;
     private bool _busy;
-    private bool _saved;
     private string? _error;
-    private readonly List<string> _newPhotos = [];
+    private PendingPhotos? _pendingPhotos;
+    private PendingPhotos NewPhotos => _pendingPhotos ??= new(Photos);
 
     private string BackHref => $"campanas/{Id}";
 
@@ -150,8 +150,7 @@ else
         try
         {
             await Campaigns.SaveAsync(_campaign!);
-            _saved = true;
-            await DiscardUnusedAsync(_profile?.Photo?.Key);
+            await NewPhotos.KeepAsync([_profile?.Photo?.Key]);
             Navigation.NavigateTo(BackHref);
         }
         catch (CampaignException ex)
@@ -168,21 +167,5 @@ else
         }
     }
 
-    private async Task DiscardUnusedAsync(string? keep)
-    {
-        foreach (var key in _newPhotos.Where(k => k != keep))
-        {
-            await Photos.DeleteAsync(key);
-        }
-
-        _newPhotos.Clear();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (!_saved)
-        {
-            await DiscardUnusedAsync(null);
-        }
-    }
+    public ValueTask DisposeAsync() => _pendingPhotos?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

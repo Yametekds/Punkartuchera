@@ -43,14 +43,14 @@ else
             <span class="field__label">Portada</span>
             <CampaignPicture Photo="campaign.Cover" Alt="@campaign.Name" Class="campaign-cover" />
             <PhotoPicker @bind-Value="campaign.Cover" Aspect="CoverAspect" OutputWidth="800" NoStock="true" CropTitle="Encuadra la portada"
-                         OnPhotoStored="key => _newPhotos.Add(key)" />
+                         OnPhotoStored="NewPhotos.Add" />
         </div>
 
         <fieldset class="field campaign-rules-edit">
             <legend class="field__label">Reglas y condiciones</legend>
             <p class="muted">Lo que cambia en esta campaña: cómo se gana, qué se arrastra, normas de la casa… Mete fotos donde quieras.</p>
             <CampaignBlocksEditor Blocks="campaign.Rules" Placeholder="Por ejemplo: quien gane dos misiones seguidas se lleva la nevera."
-                                  OnPhotoStored="key => _newPhotos.Add(key)" />
+                                  OnPhotoStored="NewPhotos.Add" />
         </fieldset>
 
         <fieldset class="field campaign-options">
@@ -95,9 +95,9 @@ else
     private Campaign? _campaign;
     private bool _loading = true;
     private bool _busy;
-    private bool _saved;
     private string? _error;
-    private readonly List<string> _newPhotos = [];
+    private PendingPhotos? _pendingPhotos;
+    private PendingPhotos NewPhotos => _pendingPhotos ??= new(Photos);
 
     private string BackHref => $"campanas/{Id}";
 
@@ -114,8 +114,7 @@ else
         try
         {
             await Campaigns.SaveAsync(_campaign!);
-            _saved = true;
-            await DiscardUnusedAsync(_campaign!.StoredPhotoKeys().ToHashSet());
+            await NewPhotos.KeepAsync(_campaign!.StoredPhotoKeys());
             Navigation.NavigateTo(BackHref);
         }
         catch (CampaignException ex)
@@ -137,21 +136,5 @@ else
     /// <summary>Proporción de las ilustraciones de la Punkomunidad (800 × 390).</summary>
     private const double CoverAspect = 800d / 390d;
 
-    private async Task DiscardUnusedAsync(IReadOnlySet<string> keep)
-    {
-        foreach (var key in _newPhotos.Where(k => !keep.Contains(k)))
-        {
-            await Photos.DeleteAsync(key);
-        }
-
-        _newPhotos.Clear();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (!_saved)
-        {
-            await DiscardUnusedAsync(new HashSet<string>());
-        }
-    }
+    public ValueTask DisposeAsync() => _pendingPhotos?.DisposeAsync() ?? ValueTask.CompletedTask;
 }
