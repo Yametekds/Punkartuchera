@@ -59,6 +59,9 @@ public sealed class Tournament
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
+    /// <summary>Jugador que es la propia organización, si además de dirigir juega con una banda de su móvil.</summary>
+    public Guid? HostPlayerId { get; set; }
+
     /// <summary>Enlace con el relé si el torneo va en línea. En los móviles de los jugadores, su copia de solo lectura.</summary>
     public TournamentLink? Online { get; set; }
 
@@ -72,6 +75,9 @@ public sealed class Tournament
 
     [JsonIgnore]
     public TournamentRound? CurrentRound => Rounds.Count > 0 ? Rounds[^1] : null;
+
+    [JsonIgnore]
+    public TournamentPlayer? HostPlayer => HostPlayerId is { } id ? FindPlayer(id) : null;
 
     public TournamentPlayer? FindPlayer(Guid playerId) => Players.FirstOrDefault(p => p.Id == playerId);
 

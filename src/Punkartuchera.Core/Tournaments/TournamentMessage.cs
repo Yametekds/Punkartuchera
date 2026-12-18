@@ -156,6 +156,9 @@ public sealed class TournamentSnapshot
 
     [JsonPropertyName("seed")] public uint Seed { get; set; }
 
+    /// <summary>Jugador que es la organización, si también juega.</summary>
+    [JsonPropertyName("h")] public Guid? HostPlayerId { get; set; }
+
     /// <summary>Identificador de cada móvil en el relé y el jugador que es.</summary>
     [JsonPropertyName("seats")] public Dictionary<string, Guid> Seats { get; set; } = [];
 
@@ -182,6 +185,7 @@ public sealed class TournamentSnapshot
             Finished = t.Finished,
             ScoreCap = t.ScoreCap,
             Seed = t.Seed,
+            HostPlayerId = t.HostPlayerId,
             Seats = t.Online?.Seats ?? [],
             Tables = reports
                 .Where(r => r.Round == round)
@@ -215,6 +219,7 @@ public sealed class TournamentSnapshot
         copy.Finished = Finished;
         copy.ScoreCap = ScoreCap;
         copy.Seed = Seed;
+        copy.HostPlayerId = HostPlayerId;
         if (copy.Online is { } link)
         {
             link.PlayerId = Seats.TryGetValue(link.RelayId, out var me) ? me : null;
@@ -242,7 +247,7 @@ public sealed class TournamentSnapshot
         }
 
         var ids = Players.Select(p => p.Id).ToHashSet();
-        if (ids.Count != Players.Count)
+        if (ids.Count != Players.Count || HostPlayerId is { } host && !ids.Contains(host))
         {
             return false;
         }

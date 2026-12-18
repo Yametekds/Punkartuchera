@@ -11,6 +11,15 @@
 .tourney-band__meta { font-family: var(--punk-font-body); font-size: .75rem; letter-spacing: 0; text-transform: none; color: var(--punk-text-muted); }
 .tourney-band.is-selected .tourney-band__meta { color: var(--punk-text); }
 
+.tourney-mode { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tourney-mode .faction-tile { min-height: 48px; }
+.tourney-host {
+    display: inline-block; margin-left: 6px; padding: 2px 7px 1px; vertical-align: middle;
+    background: var(--punk-ink); color: var(--punk-accent);
+    font-family: var(--punk-font-display); font-size: .7rem; font-weight: normal; letter-spacing: .08em; text-transform: uppercase;
+    clip-path: polygon(2% 0, 100% 4%, 98% 100%, 0 94%);
+}
+
 .tourney-entries { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .tourney-entry { display: flex; align-items: flex-end; gap: 8px; }
 .tourney-entry__field { flex: 1 1 auto; }
