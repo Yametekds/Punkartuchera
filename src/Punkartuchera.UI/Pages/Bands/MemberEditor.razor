@@ -44,7 +44,7 @@ else
     <div class="stack">
         <section class="card member-editor__photo">
             <MiniPortrait Photo="_member.Photo" Alt="@_member.Name" Size="lg" />
-            <PhotoPicker @bind-Value="_member.Photo" OnPhotoStored="key => _newPhotos.Add(key)" OfficialPhotos="OfficialPhotos" />
+            <PhotoPicker @bind-Value="_member.Photo" OnPhotoStored="NewPhotos.Add" OfficialPhotos="OfficialPhotos" />
             @if (_member.Photo is { Source: PhotoSource.Official })
             {
                 <p class="official-grid__credit">Foto oficial de la miniatura (Bad Roll Games). Puedes cambiarla por la tuya.</p>
@@ -264,10 +264,10 @@ else
     private Band? _band;
     private Miniature? _member;
     private List<string> _gearNames = [];
-    private readonly List<string> _newPhotos = [];
+    private PendingPhotos? _pendingPhotos;
+    private PendingPhotos NewPhotos => _pendingPhotos ??= new(Photos);
     private bool _loading = true;
     private bool _saving;
-    private bool _saved;
     private string? _error;
 
     private IReadOnlyList<TroopChoice> _choices = [];
@@ -544,9 +544,8 @@ else
                 await Bands.SaveMemberAsync(_band, _member);
             }
 
-            _saved = true;
             Stamps.Stamp("¡Fichado!");
-            await DiscardUnusedPhotosAsync(_member.Photo);
+            await NewPhotos.KeepAsync([_member.Photo is { Source: PhotoSource.Stored } photo ? photo.Key : null]);
             Navigation.NavigateTo(BandHref);
         }
         catch (BandValidationException ex)
@@ -624,7 +623,7 @@ else
         {
             _campaign.Profiles.RemoveAll(p => p.Id == id);
             await Campaigns.SaveAsync(_campaign);
-            _saved = true;
+            await NewPhotos.KeepAsync([]);
             Navigation.NavigateTo(BandHref, replace: true);
             return;
         }
@@ -633,24 +632,7 @@ else
         Navigation.NavigateTo(BandHref, replace: true);
     }
 
-    /// <summary>Borra las fotos hechas en esta pantalla que no han quedado asignadas.</summary>
-    private async Task DiscardUnusedPhotosAsync(PhotoRef? keep)
-    {
-        foreach (var key in _newPhotos.Where(k => keep is not { Source: PhotoSource.Stored } || keep.Key != k))
-        {
-            await Photos.DeleteAsync(key);
-        }
-
-        _newPhotos.Clear();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (!_saved)
-        {
-            await DiscardUnusedPhotosAsync(null);
-        }
-    }
+    public ValueTask DisposeAsync() => _pendingPhotos?.DisposeAsync() ?? ValueTask.CompletedTask;
 
     private static Miniature Clone(Miniature member)
     {
