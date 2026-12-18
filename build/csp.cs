@@ -59,7 +59,7 @@ if (headersPath is not null)
           X-Content-Type-Options: nosniff
           X-Frame-Options: DENY
           Referrer-Policy: strict-origin-when-cross-origin
-          Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+          Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=(), usb=()
           Cross-Origin-Opener-Policy: same-origin
 
         # Todo lo de _framework lleva la huella en el nombre: si cambia, cambia la dirección.

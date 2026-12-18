@@ -1,0 +1,32 @@
+@* Interruptor de Usuario que enseña el buscador de jugadores mientras está en pruebas. *@
+@inject DeviceFlags Flags
+
+<section class="paper stack players-lab" aria-labelledby="lab-title">
+    <h2 id="lab-title" class="section-title">En el taller</h2>
+    <p class="muted">Cosas a medio soldar. Funcionan con datos de mentira y no salen de tu móvil.</p>
+    <button type="button" class="players-switch @(_on ? "is-on" : null)" role="switch" aria-checked="@(_on ? "true" : "false")"
+            aria-describedby="lab-players-about" @onclick="Toggle">
+        <span class="players-switch__track" aria-hidden="true"><span class="players-switch__thumb"></span></span>
+        <span class="players-switch__text">Buscador de jugadores</span>
+    </button>
+    <p id="lab-players-about" class="muted players-hint">Encuentra rivales cerca y chatea con ellos usando tu cuenta de Punkapocalyptic.</p>
+    @if (_on)
+    {
+        <div class="actions">
+            <a class="btn btn--blood" href="jugadores">Ir al buscador</a>
+        </div>
+    }
+</section>
+
+@code {
+    private bool _on;
+
+    protected override async Task OnInitializedAsync() =>
+        _on = await Flags.IsSetAsync(Punkartuchera.UI.Pages.Jugadores.PlayersPage.Flag);
+
+    private async Task Toggle()
+    {
+        _on = !_on;
+        await Flags.SetValueAsync(Punkartuchera.UI.Pages.Jugadores.PlayersPage.Flag, _on ? "1" : "0");
+    }
+}

@@ -1,0 +1,210 @@
+@* Ficha de búsqueda: zona general, radio y estado. *@
+@inject IPlayerFinderApi Api
+@inject PlayerGeolocation Geolocation
+
+<section class="paper stack players-profile" aria-labelledby="profile-title">
+    <h2 id="profile-title" class="section-title">Mi ficha</h2>
+
+    <div class="field">
+        <span class="field__label">Tu zona</span>
+        <p class="players-place">
+            @if (_place is null)
+            {
+                <span class="muted">Sin zona apuntada</span>
+            }
+            else
+            {
+                <strong>@_place.Label</strong>
+            }
+        </p>
+        <div class="actions">
+            <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="UseLocation">Usar mi ubicación</button>
+        </div>
+        <label class="visually-hidden" for="place-query">Buscar ciudad</label>
+        <input id="place-query" class="field__input" type="search" autocomplete="off" placeholder="O busca tu ciudad a mano"
+               value="@_query" @oninput="Search" />
+        @if (_suggestions.Count > 0)
+        {
+            <ul class="players-suggestions" aria-label="Ciudades">
+                @foreach (var place in _suggestions)
+                {
+                    <li><button type="button" class="players-suggestions__item" @onclick="() => Pick(place)">@place.Label</button></li>
+                }
+            </ul>
+        }
+        else if (_query.Trim().Length >= 2 && !_searching)
+        {
+            <p class="muted">Ni rastro de esa ciudad.</p>
+        }
+    </div>
+
+    <fieldset class="field">
+        <legend class="field__label">Hasta dónde te mueves</legend>
+        <div class="players-radius">
+            @foreach (var km in PlayerFinderRules.RadiusOptions)
+            {
+                <button type="button" class="players-radius__option @(_radius == km ? "is-selected" : null)"
+                        aria-pressed="@(_radius == km ? "true" : "false")" @onclick="() => _radius = km">@km km</button>
+            }
+        </div>
+        <p class="muted players-hint">Nadie ve tu radio. Solo sirve para decidir a quién le apareces: os veis si cada uno cae dentro del radio del otro.</p>
+    </fieldset>
+
+    <div class="field">
+        <span class="field__label" id="status-label">Cómo estás</span>
+        <button type="button" class="players-switch @(_active ? "is-on" : null)" role="switch" aria-labelledby="status-label"
+                aria-checked="@(_active ? "true" : "false")" @onclick="() => _active = !_active">
+            <span class="players-switch__track" aria-hidden="true"><span class="players-switch__thumb"></span></span>
+            <span class="players-switch__text">@(_active ? "A la caza de rivales" : "Lamiéndome las heridas")</span>
+        </button>
+        <p class="muted players-hint">@(_active ? "Sales en las búsquedas de quien te pille cerca." : "Descansando: no le sales a nadie.")</p>
+    </div>
+
+    @if (_error is not null)
+    {
+        <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+    }
+
+    <div class="actions">
+        <button type="button" class="btn btn--primary" disabled="@(_busy || _place is null || !Changed)" @onclick="Save">Guardar ficha</button>
+        @if (Profile is not null)
+        {
+            <ConfirmButton Text="Borrar mi ficha" ConfirmText="Sí, borrarla" OnConfirm="Delete" />
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public SearchProfile? Profile { get; set; }
+
+    [Parameter] public EventCallback<SearchProfile?> ProfileChanged { get; set; }
+
+    private SearchProfile? _shown;
+    private PlayerPlace? _place;
+    private int _radius = PlayerFinderRules.DefaultRadiusKm;
+    private bool _active = true;
+    private string _query = "";
+    private IReadOnlyList<PlayerPlace> _suggestions = [];
+    private bool _searching;
+    private bool _busy;
+    private string? _error;
+
+    private bool Changed => Profile is null || _place != Profile.Place || _radius != Profile.RadiusKm || _active != Profile.Active;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_shown, Profile))
+        {
+            _shown = Profile;
+            _place = Profile?.Place ?? _place;
+            _radius = Profile?.RadiusKm ?? _radius;
+            _active = Profile?.Active ?? _active;
+        }
+    }
+
+    private async Task UseLocation()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var spot = await Geolocation.LocateAsync();
+            if (spot.Latitude is not { } lat || spot.Longitude is not { } lon)
+            {
+                _error = spot.Error == "denied"
+                    ? "Sin permiso no hay ubicación. Búscala a mano, que también vale."
+                    : "Tu móvil no sabe dónde está. Busca tu ciudad a mano.";
+                return;
+            }
+
+            var place = await Api.FindPlaceAsync(lat, lon);
+            if (place is null)
+            {
+                _error = "No pillamos ninguna ciudad cerca. Búscala a mano.";
+                return;
+            }
+
+            Pick(place);
+        }
+        catch (PlayerFinderException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Search(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? "";
+        _searching = true;
+        try
+        {
+            var query = _query;
+            var found = await Api.SearchPlacesAsync(query);
+            if (query == _query)
+            {
+                _suggestions = found;
+            }
+        }
+        finally
+        {
+            _searching = false;
+        }
+    }
+
+    private void Pick(PlayerPlace place)
+    {
+        _place = place;
+        _query = "";
+        _suggestions = [];
+    }
+
+    private async Task Save()
+    {
+        if (_place is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var saved = await Api.SaveProfileAsync(_place, _radius, _active);
+            _shown = saved;
+            await ProfileChanged.InvokeAsync(saved);
+        }
+        catch (PlayerFinderException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task Delete()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.DeleteProfileAsync();
+            _shown = null;
+            _place = null;
+            await ProfileChanged.InvokeAsync(null);
+        }
+        catch (PlayerFinderException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

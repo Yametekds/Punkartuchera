@@ -1,0 +1,157 @@
+@* Conversación con otro jugador. Los mensajes viven en Punkapocalyptic; aquí solo se enseñan. *@
+@implements IDisposable
+@inject IPlayerFinderApi Api
+
+<section class="paper stack players-chat" aria-labelledby="chat-title">
+    <div class="players-chat__head">
+        <button type="button" class="btn btn--icon btn--ghost" aria-label="Volver a los chats" @onclick="OnClose">
+            <Icon Path="@Icons.Back" />
+        </button>
+        <h2 id="chat-title" class="section-title players-chat__title">@Chat.PlayerAlias</h2>
+    </div>
+
+    <ol class="players-messages" aria-live="polite">
+        @if (_messages.Count == 0)
+        {
+            <li class="muted scribble">Rompe el hielo. O la cara, pero en la mesa.</li>
+        }
+        @foreach (var message in _messages)
+        {
+            <li class="players-message @(message.Mine ? "players-message--mine" : null)">
+                <span class="visually-hidden">@(message.Mine ? "Tú:" : $"{Chat.PlayerAlias}:")</span>
+                @message.Text
+                <time class="players-message__time" datetime="@message.SentAt.ToString("O")">@message.SentAt.ToLocalTime().ToString("HH:mm")</time>
+            </li>
+        }
+    </ol>
+
+    <form class="players-compose" @onsubmit="Send" novalidate>
+        <label class="visually-hidden" for="chat-text">Mensaje</label>
+        <textarea id="chat-text" class="field__input players-compose__input" rows="2" maxlength="@PlayerFinderRules.MaxMessageLength"
+                  placeholder="Suelta lo que tengas que decir" @bind="_text" @bind:event="oninput"></textarea>
+        <button type="submit" class="btn btn--primary" disabled="@(_busy || PlayerFinderRules.CleanMessage(_text) is null)">Enviar</button>
+    </form>
+
+    @if (_error is not null)
+    {
+        <p class="notice notice--danger" role="alert"><span>@_error</span></p>
+    }
+
+    @if (_reported)
+    {
+        <p class="notice" role="status"><span>Denuncia enviada a Punkapocalyptic. Ellos se encargan.</span></p>
+    }
+
+    <details class="players-chat__more">
+        <summary>Bloquear, denunciar o borrar</summary>
+        <div class="stack">
+            <label class="field">
+                <span class="field__label">Motivo de la denuncia</span>
+                <select class="field__input" @bind="_reason">
+                    @foreach (var reason in Reasons)
+                    {
+                        <option value="@reason">@reason</option>
+                    }
+                </select>
+            </label>
+            <div class="actions">
+                <button type="button" class="btn btn--ghost" disabled="@(_busy || _reported)" @onclick="Report">Denunciar</button>
+                <ConfirmButton Text="Bloquear" ConfirmText="Sí, bloquear" Destructive="false" OnConfirm="Block" />
+                <ConfirmButton Text="Borrar conversación" OnConfirm="Delete" />
+            </div>
+            <p class="muted players-hint">Si bloqueas a alguien, deja de verte en el buscador y ya no puede escribirte.</p>
+        </div>
+    </details>
+</section>
+
+@code {
+    private static readonly string[] Reasons = ["Insultos o acoso", "Spam o estafa", "Contenido inapropiado", "Otra cosa"];
+
+    [Parameter, EditorRequired] public ChatSummary Chat { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>La conversación se ha borrado o el jugador se ha bloqueado.</summary>
+    [Parameter] public EventCallback OnGone { get; set; }
+
+    private IReadOnlyList<ChatMessage> _messages = [];
+    private string? _text;
+    private string _reason = Reasons[0];
+    private bool _busy;
+    private bool _reported;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Api.MessageReceived += OnMessage;
+        await RunAsync(async () => _messages = await Api.GetMessagesAsync(Chat.Id));
+    }
+
+    private Task Send() => RunAsync(async () =>
+    {
+        if (PlayerFinderRules.CleanMessage(_text) is not { } text)
+        {
+            return;
+        }
+
+        await Api.SendMessageAsync(Chat.Id, text);
+        _text = null;
+        _messages = await Api.GetMessagesAsync(Chat.Id);
+    });
+
+    private Task Report() => RunAsync(async () =>
+    {
+        await Api.ReportAsync(Chat.PlayerId, _reason);
+        _reported = true;
+    });
+
+    private Task Block() => RunAsync(async () =>
+    {
+        await Api.BlockAsync(Chat.PlayerId);
+        await OnGone.InvokeAsync();
+    });
+
+    private Task Delete() => RunAsync(async () =>
+    {
+        await Api.DeleteChatAsync(Chat.Id);
+        await OnGone.InvokeAsync();
+    });
+
+    private void OnMessage(ChatMessage message)
+    {
+        if (message.ChatId != Chat.Id)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            _messages = await Api.GetMessagesAsync(Chat.Id);
+            StateHasChanged();
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (PlayerFinderException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Punkapocalyptic no contesta. Prueba en un rato.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public void Dispose() => Api.MessageReceived -= OnMessage;
+}

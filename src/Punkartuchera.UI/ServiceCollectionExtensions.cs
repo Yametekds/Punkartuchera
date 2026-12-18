@@ -61,6 +61,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<StampNotifier>();
         services.AddScoped<DeviceFlags>();
         services.AddScoped<AppInstall>();
+        services.AddScoped<PlayerGeolocation>();
+        services.AddScoped<Punkartuchera.Core.Players.IPlayerFinderApi, Punkartuchera.Core.Players.SimulatedPlayerFinderApi>();
         services.AddScoped<LocalUserProfileStore>();
         services.AddScoped<IUserProfileStore>(sp => sp.GetRequiredService<LocalUserProfileStore>());
         services.AddScoped<Punkartuchera.Core.Campaigns.ICampaignStore, IndexedDbCampaignStore>();
