@@ -108,6 +108,29 @@ public class AmmoRulesTests
         Assert.DoesNotContain(Gear(Recruit(factionId, troop, subfactionId), factionId, subfactionId), o => o.Name == item);
     }
 
+    [Theory]
+    [InlineData("chatarreros", null, "Engranaje", "Bala apañada", 10)]
+    [InlineData("irradiados", null, "Discípulo", "Munición irradiada", 15)]
+    [InlineData("irradiados", "rebelion-isotopica", "Discípulo", "Munición atómica", 15)]
+    public void Special_bullets_are_bought_one_by_one_with_no_cap_of_three(string factionId, string? subfactionId, string troop, string item, int cost)
+    {
+        var member = Recruit(factionId, troop, subfactionId);
+        member.Gear.Add(new Equipment { Name = "Pistola" });
+        var before = Costs.Calculate(member, factionId, subfactionId).Total;
+
+        for (var i = 0; i < 5; i++)
+        {
+            var option = Gear(member, factionId, subfactionId).Single(o => o.Name == item);
+            Assert.True(option.CanAdd, option.Blocked);
+            var names = member.Gear.Select(g => g.Name).ToList();
+            LoadoutAdvisor.Add(names, option);
+            member.Gear = names.Select(n => new Equipment { Name = n }).ToList();
+        }
+
+        Assert.Equal(5, MemberWeapons.SpecialBullets(member));
+        Assert.Equal(before + (5 * cost), Costs.Calculate(member, factionId, subfactionId).Total);
+    }
+
     [Fact]
     public void Plural_firearms_take_bullets()
     {
