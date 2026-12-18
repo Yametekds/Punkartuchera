@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Punkartuchera.Core.Tournaments;
+using Punkartuchera.UI.Services;
 
 namespace Punkartuchera.UI.Storage;
 
@@ -38,7 +39,7 @@ public sealed class IndexedDbTournamentStore(KeyValueDb db, ILogger<IndexedDbTou
         }
         catch (JsonException ex)
         {
-            logger.LogWarning(ex, "Torneo guardado que no se puede leer ({Length} caracteres): se deja fuera.", json.Length);
+            logger.UnreadableSaved(ex, "Torneo guardado", json.Length);
             return null;
         }
     }

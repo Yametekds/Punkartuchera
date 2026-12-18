@@ -32,3 +32,8 @@ dotnet_sort_system_directives_first = true
 dotnet_diagnostic.CA1305.severity = warning
 dotnet_diagnostic.CA1309.severity = warning
 dotnet_diagnostic.CA1310.severity = warning
+
+# Sugerencias que se dejan apagadas porque el código queda menos claro:
+# "[.. lista.Where(...)]" en vez de ".ToList()" y "?? throw" en condiciones largas.
+dotnet_diagnostic.IDE0305.severity = none
+dotnet_diagnostic.IDE0270.severity = none

@@ -162,7 +162,7 @@
         }
         catch (JSException ex)
         {
-            Logger.LogError(ex, "No se pudo abrir la foto");
+            Logger.PhotoNotOpened(ex);
             _error = "No se pudo abrir la foto. Prueba otra vez.";
         }
         finally
@@ -190,7 +190,7 @@
         }
         catch (JSException ex)
         {
-            Logger.LogError(ex, "No se pudo guardar la foto");
+            Logger.PhotoNotSaved(ex);
             _error = "No se pudo guardar la foto. Prueba otra vez.";
             _cropping = false;
         }

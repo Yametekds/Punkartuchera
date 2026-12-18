@@ -4,6 +4,8 @@ namespace Punkartuchera.Core.Tests;
 
 public class MissionLuckTests
 {
+    private static readonly int[] Dice = [6, 8, 10];
+
     [Fact]
     public void Every_id_points_to_a_mission_of_the_catalog()
     {
@@ -18,7 +20,7 @@ public class MissionLuckTests
         Assert.NotEmpty(tables);
         Assert.All(tables, table =>
         {
-            Assert.Contains(table.Die, new[] { 6, 8, 10 });
+            Assert.Contains(table.Die, Dice);
             var faces = table.Rows.SelectMany(r => r.Faces).Order().ToList();
             Assert.Equal(Enumerable.Range(1, table.Die), faces);
             Assert.All(table.Rows, r => Assert.False(string.IsNullOrWhiteSpace(r.Text)));

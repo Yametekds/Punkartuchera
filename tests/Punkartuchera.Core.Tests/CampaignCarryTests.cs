@@ -10,7 +10,7 @@ using Punkartuchera.Core.Users;
 
 namespace Punkartuchera.Core.Tests;
 
-public class CampaignCarryTests
+public sealed class CampaignCarryTests : IAsyncDisposable
 {
     private static readonly RulebookCatalog Rules = new(RulebookLoader.LoadEmbedded());
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
@@ -347,4 +347,6 @@ public class CampaignCarryTests
 
         Assert.Equal(["Morro", "De fuera"], pruned.Carry.Select(c => c.MemberName));
     }
+
+    public ValueTask DisposeAsync() => _matches.DisposeAsync();
 }

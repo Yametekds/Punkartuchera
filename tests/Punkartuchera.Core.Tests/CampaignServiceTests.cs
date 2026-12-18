@@ -8,7 +8,7 @@ using Punkartuchera.Core.Storage;
 
 namespace Punkartuchera.Core.Tests;
 
-public class CampaignServiceTests
+public sealed class CampaignServiceTests : IAsyncDisposable
 {
     private static readonly RulebookCatalog Rules = new(RulebookLoader.LoadEmbedded());
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3];
@@ -235,4 +235,6 @@ public class CampaignServiceTests
 
         Assert.Equal([creature.Name], (await _campaigns.GetAsync(campaign.Id))!.Profiles.Select(p => p.Name));
     }
+
+    public ValueTask DisposeAsync() => _matches.DisposeAsync();
 }

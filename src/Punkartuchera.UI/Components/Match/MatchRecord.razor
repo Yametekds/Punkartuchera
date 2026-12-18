@@ -232,7 +232,7 @@
         }
         catch (JSException ex)
         {
-            Logger.LogError(ex, "No se pudo guardar la foto de la partida");
+            Logger.MatchPhotoNotSaved(ex);
             _error = "No se pudo guardar la foto. Prueba otra vez.";
         }
         finally
@@ -292,7 +292,7 @@
             }
             catch (JSException ex)
             {
-                Logger.LogError(ex, "No se pudieron guardar las notas de la partida");
+                Logger.MatchNotesNotSaved(ex);
                 _notesDirty = true;
                 _error = "No se han podido guardar las notas. Sigue escribiendo y se intentará otra vez.";
             }

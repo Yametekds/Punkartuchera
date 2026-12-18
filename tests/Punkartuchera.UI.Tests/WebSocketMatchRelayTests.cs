@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
@@ -19,6 +20,7 @@ namespace Punkartuchera.UI.Tests;
 /// El cliente contra un relé de pruebas en Kestrel que se porta como el de Cloudflare:
 /// llave en el subprotocolo, "ready" al aceptar, "pong" al latido y códigos de cierre propios.
 /// </summary>
+[SuppressMessage("Reliability", "CA1001", Justification = "xUnit los libera en IAsyncLifetime.DisposeAsync.")]
 public sealed class WebSocketMatchRelayTests : IAsyncLifetime
 {
     private const string GoodToken = "llave-buena";
@@ -39,7 +41,7 @@ public sealed class WebSocketMatchRelayTests : IAsyncLifetime
     private volatile bool _down;
     private int _connections;
 
-    private RelayTicket Ticket(string token = GoodToken) => new("K7Q2XM", "jugador", token, IsHost: true, DateTimeOffset.UtcNow.AddHours(1));
+    private static RelayTicket Ticket(string token = GoodToken) => new("K7Q2XM", "jugador", token, IsHost: true, DateTimeOffset.UtcNow.AddHours(1));
 
     public async Task InitializeAsync()
     {

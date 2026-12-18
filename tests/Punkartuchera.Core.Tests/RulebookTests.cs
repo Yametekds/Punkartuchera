@@ -187,7 +187,7 @@ public class RulesSearchTests
     [Fact]
     public void Finds_without_accents_or_case()
     {
-        var hit = _search.Search("PENETRACION").First();
+        var hit = _search.Search("PENETRACION")[0];
 
         Assert.Equal("Blindaje y Penetración", hit.Title);
         Assert.Equal("reglas/basicas#blindaje", hit.Href);
@@ -196,7 +196,7 @@ public class RulesSearchTests
     [Fact]
     public void Title_matches_rank_first()
     {
-        var hit = _search.Search("fuego defensivo").First();
+        var hit = _search.Search("fuego defensivo")[0];
 
         Assert.Equal(RuleHitKind.Section, hit.Kind);
         Assert.Equal("Fuego defensivo", hit.Title);

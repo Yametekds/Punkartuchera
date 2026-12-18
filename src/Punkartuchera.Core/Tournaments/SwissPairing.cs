@@ -86,10 +86,10 @@ public static class SwissPairing
         var map = tournament.Players.ToDictionary(p => p.Id, _ => new HashSet<Guid>());
         foreach (var pairing in tournament.Rounds.SelectMany(r => r.Pairings))
         {
-            if (pairing.PlayerB is { } b && map.ContainsKey(pairing.PlayerA) && map.ContainsKey(b))
+            if (pairing.PlayerB is { } b && map.TryGetValue(pairing.PlayerA, out var seenByA) && map.TryGetValue(b, out var seenByB))
             {
-                map[pairing.PlayerA].Add(b);
-                map[b].Add(pairing.PlayerA);
+                seenByA.Add(b);
+                seenByB.Add(pairing.PlayerA);
             }
         }
 

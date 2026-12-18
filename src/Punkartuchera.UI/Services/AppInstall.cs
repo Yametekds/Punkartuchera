@@ -72,9 +72,9 @@ public sealed class AppInstall(IJSRuntime js) : JsModule(js, "punkInstall.js")
     [JSInvokable]
     public void OnInstallChanged(InstallState state) => Changed?.Invoke(state);
 
-    protected override async Task OnDisposingAsync(IJSObjectReference module)
+    protected override async Task OnDisposingAsync(IJSObjectReference jsModule)
     {
-        await module.InvokeVoidAsync("unwatch");
+        await jsModule.InvokeVoidAsync("unwatch");
         _self?.Dispose();
     }
 }

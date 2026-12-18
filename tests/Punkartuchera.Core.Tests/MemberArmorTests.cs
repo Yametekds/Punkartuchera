@@ -34,7 +34,7 @@ public class MemberArmorTests
     [Fact]
     public void Changing_the_armor_changes_the_value()
     {
-        var member = Member("pandilleros", "Bruto", "Filo pesado", "Pura chapa");
+        var member = Member("Bruto", "Filo pesado", "Pura chapa");
         var rating = _armor.For(member, "pandilleros");
 
         Assert.Equal(5, rating.Value);
@@ -47,19 +47,19 @@ public class MemberArmorTests
     [Fact]
     public void A_new_armor_replaces_the_previous_one()
     {
-        Assert.Equal(4, _armor.For(Member("pandilleros", "Bruto", "Ropas resistentes", "Armadura metálica"), "pandilleros").Value);
-        Assert.Equal(1, _armor.For(Member("pandilleros", "Bruto", "Armadura metálica", "Ropas resistentes"), "pandilleros").Value);
-        Assert.Equal(3, _armor.For(Member("mutardos", "Mutardo", "Ropas resistentes", "Piel dura 3"), "mutardos").Value);
+        Assert.Equal(4, _armor.For(Member("Bruto", "Ropas resistentes", "Armadura metálica"), "pandilleros").Value);
+        Assert.Equal(1, _armor.For(Member("Bruto", "Armadura metálica", "Ropas resistentes"), "pandilleros").Value);
+        Assert.Equal(3, _armor.For(Member("Mutardo", "Ropas resistentes", "Piel dura 3"), "mutardos").Value);
     }
 
     [Fact]
     public void Situational_armor_is_listed_apart()
     {
-        var shield = _armor.For(Member("pandilleros", "Jefe", "Cuero endurecido", "Escudo"), "pandilleros");
+        var shield = _armor.For(Member("Jefe", "Cuero endurecido", "Escudo"), "pandilleros");
         Assert.Equal(3, shield.Value);
         Assert.Contains(shield.Situational, s => s.StartsWith("Escudo:", StringComparison.Ordinal));
 
-        var vest = _armor.For(Member("banda-del-comic", "Dan", "Chaleco antibalas"), "banda-del-comic");
+        var vest = _armor.For(Member("Dan", "Chaleco antibalas"), "banda-del-comic");
         Assert.Equal(3, vest.Value);
         Assert.Contains(vest.Situational, s => s.Contains("5/6/7 contra Arma de fuego", StringComparison.Ordinal));
     }
@@ -69,16 +69,16 @@ public class MemberArmorTests
     {
         var troupe = Book.FindFaction("troupe")!.Subfactions.First(s => s.Extras.SelectMany(g => g.Items).Any(i => i.Name == "Piel escamosa"));
         var troop = troupe.Troops.FirstOrDefault() ?? Book.FindFaction("troupe")!.Troops[0];
-        var member = Member("troupe", troop.Name, "Ropas resistentes", "Piel escamosa");
+        var member = Member(troop.Name, "Ropas resistentes", "Piel escamosa");
         Assert.Equal(3, _armor.For(member, "troupe", troupe.Id).Value);
 
         var abisal = Book.FindFaction("craabianos")!.Subfactions.First(s => s.Id == "abisales");
         var scaly = abisal.Troops.First(t => t.Rules.Any(r => r.Name == "Piel escamosa"));
-        Assert.Equal(2, _armor.For(Member("craabianos", scaly.Name, "Ropas resistentes"), "craabianos", "abisales").Value);
-        Assert.Equal(0, _armor.For(Member("craabianos", scaly.Name), "craabianos", "abisales").Value);
+        Assert.Equal(2, _armor.For(Member(scaly.Name, "Ropas resistentes"), "craabianos", "abisales").Value);
+        Assert.Equal(0, _armor.For(Member(scaly.Name), "craabianos", "abisales").Value);
     }
 
-    private static Miniature Member(string factionId, string role, params string[] gear) => new()
+    private static Miniature Member(string role, params string[] gear) => new()
     {
         Role = role,
         Gear = gear.Select(g => new Equipment { Name = g }).ToList(),

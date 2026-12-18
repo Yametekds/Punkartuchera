@@ -12,7 +12,7 @@ public class UnitCostTests
     private readonly RosterBuilder _builder = new(Book, new RulebookCatalog(Book));
     private readonly UnitCostCalculator _costs = new(Book);
 
-    private Troop Troop(string factionId, string name) =>
+    private static Troop Troop(string factionId, string name) =>
         Book.FindFaction(factionId)!.Troops.First(t => t.Name == name);
 
     [Fact]

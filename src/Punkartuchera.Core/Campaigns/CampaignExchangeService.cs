@@ -166,10 +166,7 @@ public sealed class CampaignExchangeService(ICampaignStore store, IBandRepositor
         foreach (var profile in incoming.Profiles)
         {
             profile.Photo = await RestoreAsync(profile.Photo);
-            if (profile.Npc is not null)
-            {
-                profile.Npc.Photo = profile.Photo;
-            }
+            profile.Npc?.Photo = profile.Photo;
         }
 
         foreach (var match in incoming.Matches)

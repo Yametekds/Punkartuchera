@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Punkartuchera.Core.Campaigns;
+using Punkartuchera.UI.Services;
 
 namespace Punkartuchera.UI.Storage;
 
@@ -38,7 +39,7 @@ public sealed class IndexedDbCampaignStore(KeyValueDb db, ILogger<IndexedDbCampa
         }
         catch (JsonException ex)
         {
-            logger.LogWarning(ex, "Campaña guardada que no se puede leer ({Length} caracteres): se deja fuera.", json.Length);
+            logger.UnreadableSaved(ex, "Campaña guardada", json.Length);
             return null;
         }
     }

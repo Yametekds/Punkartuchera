@@ -81,7 +81,11 @@ public class WebSocketMatchRelay(HttpClient http, RelayRoutes routes, RelayTimin
         }
     }
 
-    public ValueTask DisposeAsync() => new(DisconnectAsync());
+    public async ValueTask DisposeAsync()
+    {
+        await DisconnectAsync();
+        GC.SuppressFinalize(this);
+    }
 
     /// <summary>La misma dirección del relé, con ws:// o wss://.</summary>
     private Uri SocketUri(string code)
