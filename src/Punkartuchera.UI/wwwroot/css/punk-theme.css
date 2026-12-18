@@ -9,8 +9,8 @@
    Todos los colores, tipografías y texturas salen de variables; las secciones
    nuevas deben reutilizarlas en vez de definir valores propios.
    Clases compartidas: card, paper, btn, chip, stamp, tag, stepper,
-   stat-strip, notice, field, section-title, page-header, page-title,
-   card-grid, punk-empty, tape, torn-bottom, distress, scribble.
+   notice, field, section-title, page-header, page-title,
+   card-grid, punk-empty, tape, distress, scribble.
    ========================================================================== */
 
 :root {
@@ -105,8 +105,6 @@ h1:focus { outline: none; }
 }
 
 .icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
-.icon--big { width: 2.4rem; height: 2.4rem; }
-.icon--huge { width: 4.5rem; height: 4.5rem; color: var(--punk-rust); }
 
 /* ---------- Utilidades de textura ---------- */
 
@@ -140,9 +138,6 @@ h1:focus { outline: none; }
     box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
     pointer-events: none;
 }
-
-/* Borde inferior rasgado con la textura del propio bloque (ver .paper::after) */
-.torn-bottom { position: relative; background-position: left bottom; }
 
 /* Sello de goma */
 .stamp {
@@ -225,10 +220,6 @@ h1:focus { outline: none; }
 .punk-brand__logo { display: block; width: clamp(12.8rem, 57vw, 18rem); height: auto; max-width: 100%; }
 .punk-brand__user { display: block; flex: none; }
 .punk-brand__mark { display: block; flex: none; height: clamp(2.2rem, 11vw, 3.2rem); width: auto; }
-.punk-brand__sub {
-    font-family: var(--punk-font-scribble); font-size: .95rem;
-    color: var(--punk-accent); transform: rotate(-4deg);
-}
 
 .punk-main {
     flex: 1;
@@ -479,8 +470,6 @@ h1:focus { outline: none; }
     border: 2px solid var(--punk-black);
     box-shadow: var(--punk-shadow);
 }
-.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.toolbar__info { flex: 1 1 100%; color: var(--punk-text-muted); }
 .confirm { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 
 /* ---------- Tarjetas ---------- */
@@ -543,7 +532,7 @@ a.card:active { transform: scale(.99); }
    La textura del bloque va anclada abajo y la del borde arriba, así el dibujo
    sigue sin corte de un lado al otro. Cada hoja enseña otro tramo del mismo
    desgarro (--tear-x), sin cambiar su forma. */
-.paper::after, .torn-bottom::after {
+.paper::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 13px;
     background-color: inherit;
     background-image: var(--punk-paper-burn-sides), var(--paper-fold-v, none), var(--paper-light, none), var(--punk-tex-paper), var(--punk-tex-fibre);
@@ -603,15 +592,6 @@ a.paper:hover { transform: rotate(0deg) translateY(-3px) !important; }
 .card-grid > .paper:nth-child(4n + 3) { transform: rotate(-.35deg) translateY(-2px); }
 .card-grid > .paper:nth-child(4n) { transform: rotate(1.1deg); }
 
-.card--add {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-    min-height: 160px;
-    border: 3px dashed var(--punk-border); background: transparent; box-shadow: none;
-    color: var(--punk-text-muted);
-    font-family: var(--punk-font-display); text-transform: uppercase; letter-spacing: .05em;
-}
-.card--add:hover { color: var(--punk-accent); border-color: var(--punk-accent); }
-
 /* ---------- Bandas ---------- */
 
 .band-hero {
@@ -628,7 +608,6 @@ a.paper:hover { transform: rotate(0deg) translateY(-3px) !important; }
     hyphens: auto;
     color: var(--punk-ink); letter-spacing: .01em; overflow-wrap: anywhere;
 }
-.band-hero__notes { margin: 0; color: var(--punk-ink-muted); white-space: pre-line; max-width: 65ch; }
 .band-hero__counters { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .counter { display: flex; align-items: baseline; gap: 6px; }
 .counter__value { font-family: var(--punk-font-display); font-size: 1.9rem; line-height: 1; color: var(--punk-rust); font-variant-numeric: tabular-nums; }
@@ -646,13 +625,6 @@ a.paper:hover { transform: rotate(0deg) translateY(-3px) !important; }
 
 /* ---------- Fichas de miembro ---------- */
 
-.member-card { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: start; }
-.member-card__top { display: contents; }
-.member-card__id { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-top: 2px; }
-.member-card__name { font-family: var(--punk-font-display); font-size: 1.45rem; line-height: 1; color: var(--punk-ink); overflow-wrap: anywhere; letter-spacing: .01em; }
-.member-card__role { color: var(--punk-ink-muted); font-family: var(--punk-font-heading); text-transform: uppercase; font-size: .85rem; letter-spacing: 1.2px; }
-.member-card .stat-strip, .member-card .tags { grid-column: 1 / -1; }
-
 .ammo {
     display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
     padding: 3px 10px 3px 8px;
@@ -660,28 +632,6 @@ a.paper:hover { transform: rotate(0deg) translateY(-3px) !important; }
     font-family: var(--punk-font-display); font-size: 1rem; letter-spacing: .04em;
     clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%);
 }
-
-/* Fila de atributos, estilo hoja de datos estarcida */
-.stat-strip {
-    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-    margin: 0; border: 3px solid var(--punk-ink); overflow: hidden;
-    background: rgba(255, 255, 255, .18);
-}
-.stat-strip__cell { text-align: center; }
-.stat-strip__cell + .stat-strip__cell { border-left: 2px dashed rgba(29, 23, 18, .55); }
-.stat-strip dt {
-    background: var(--punk-ink); color: var(--punk-accent);
-    font-family: var(--punk-font-display); font-size: .78rem; letter-spacing: .08em; padding: 3px 0 2px;
-}
-.stat-strip dd {
-    margin: 0; padding: 4px 0 2px;
-    font-family: var(--punk-font-display); font-size: 1.6rem; color: var(--punk-ink);
-    font-variant-numeric: tabular-nums;
-}
-.card .stat-strip { border-color: var(--punk-black); background: var(--punk-surface-2); }
-.card .stat-strip dt { background: var(--punk-accent); color: var(--punk-text-on-accent); }
-.card .stat-strip dd { color: var(--punk-text); }
-.card .stat-strip__cell + .stat-strip__cell { border-left-color: var(--punk-black); }
 
 /* ---------- Chips y etiquetas ---------- */
 
@@ -703,15 +653,13 @@ a.paper:hover { transform: rotate(0deg) translateY(-3px) !important; }
     clip-path: polygon(0 6%, 100% 0, 97% 100%, 2% 94%);
 }
 .paper .tag { background: rgba(29, 23, 18, .1); color: var(--punk-ink); }
-/* Marca estarcida delante: rombo lleno para habilidades, hueco para equipo */
-.tag--skill::before, .tag--gear::before {
+/* Marca estarcida delante: rombo lleno */
+.tag--skill::before {
     content: ""; width: 7px; height: 7px; flex: none; margin-right: 2px;
     transform: rotate(45deg);
 }
 .tag--skill::before { background: var(--punk-toxic); }
-.tag--gear::before { border: 2px solid var(--punk-steel); }
 .paper .tag--skill::before, .datacard .tag--skill::before { background: var(--punk-rust); }
-.paper .tag--gear::before, .datacard .tag--gear::before { border-color: var(--punk-ink); }
 .tag__remove {
     display: inline-flex; padding: 2px; margin-right: -4px;
     border: 0; background: transparent; color: inherit; opacity: .7; cursor: pointer;
@@ -1183,7 +1131,6 @@ a.menu-pop__item { text-decoration: none; }
 }
 
 @media (min-width: 900px) {
-    .toolbar__info { flex: 1 1 auto; }
     .band-hero { padding: 28px 28px 26px; }
 }
 

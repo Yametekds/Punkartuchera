@@ -274,7 +274,6 @@
 .modchip--down { background: var(--punk-blood); color: var(--punk-text); }
 .modchip--cond { background: var(--punk-ochre); color: var(--punk-ink); border-style: dashed; }
 .modchip--rival { background: transparent; color: inherit; border-style: dashed; }
-.stat--changed { color: var(--punk-blood); font-weight: 700; }
 .aid__readonly strong { font-family: var(--punk-font-display); }
 
 .match-member__aids {
@@ -831,8 +830,8 @@
 .card--wood:nth-child(2n) { --wood-x: -190px; --wood-y: -61px; --edge-y: -38px; }
 .card--wood:nth-child(3n) { --wood-x: -330px; --wood-y: -140px; --edge-y: -81px; }
 /* Variantes, como la chapa con óxido o balazos: unos tablones han estado en el agua y otros cerca del fuego */
-.card--wood-sea, .card--wood:nth-child(3n + 2) { --wood-over: var(--punk-tex-wood-sea); --over-x: -240px; --over-y: 0px; }
-.card--wood-burnt, .card--wood:nth-child(3n) { --wood-over: var(--punk-tex-wood-burnt); --over-x: -230px; --over-y: -60px; }
+.card--wood:nth-child(3n + 2) { --wood-over: var(--punk-tex-wood-sea); --over-x: -240px; --over-y: 0px; }
+.card--wood:nth-child(3n) { --wood-over: var(--punk-tex-wood-burnt); --over-x: -230px; --over-y: -60px; }
 /* La máscara del canto se come la sombra del tablón: la pone la lista, que sí ve la silueta rota */
 .campaign-steps, .campaign-matches, .match-saved:has(> .card--wood) { filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .7)); }
 

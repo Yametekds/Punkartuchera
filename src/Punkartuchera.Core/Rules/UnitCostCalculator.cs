@@ -56,7 +56,7 @@ public sealed partial class UnitCostCalculator(Rulebook book)
         var (baseCost, includedNames) = Breakdown(member, troop, factionId, subfactionId);
         var lines = new List<CostLine>
         {
-            new(BaseLabel(member, troop), CostLineKind.Base, baseCost),
+            new(BaseLabel(troop), CostLineKind.Base, baseCost),
         };
 
         var included = includedNames.Select(Key).ToList();
@@ -118,10 +118,6 @@ public sealed partial class UnitCostCalculator(Rulebook book)
     /// <summary>Si la tropa compra esto por la mitad de lo que vale ella equipada.</summary>
     public static bool HalfOfCarrier(Troop? troop, string name) =>
         troop is not null && troop.EquipmentOptions.Any(o => o.HalfOfCarrier && SameItem(o.Name, Parse(name).Name));
-
-    /// <summary>Precio de una compra por su nombre, o nulo si el reglamento no le pone precio.</summary>
-    public int? PriceOf(string name, string? factionId, string? subfactionId = null, string? troopName = null) =>
-        Price(Parse(name).Name, FindTroop(troopName, factionId, subfactionId), factionId, subfactionId);
 
     /// <summary>
     /// Lo que puede comprar esta tropa según el reglamento: sus opciones de armas, blindaje y equipo,
@@ -295,7 +291,7 @@ public sealed partial class UnitCostCalculator(Rulebook book)
         return troop is null ? null : book.InSubfaction(troop, faction?.Subfactions.FirstOrDefault(s => s.Id == subfactionId));
     }
 
-    private static string BaseLabel(Miniature member, Troop? troop) =>
+    private static string BaseLabel(Troop? troop) =>
         troop is not null ? $"Coste base ({troop.Name})" : "Coste base";
 
     /// <summary>"2 pistolas" → (2, "pistolas"); "Bomba x3" → (3, "Bomba").</summary>

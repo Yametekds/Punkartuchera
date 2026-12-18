@@ -12,14 +12,6 @@ public sealed record BandLimitIssue(string Rule, string Detail);
 /// </summary>
 public sealed class BandComposition(Rulebook book)
 {
-    /// <summary>Restricciones que se aplican: las de la subfacción si la hay, o las de la facción.</summary>
-    public IReadOnlyList<BandLimit> LimitsFor(string? factionId, string? subfactionId)
-    {
-        var faction = book.FindFaction(factionId);
-        var subfaction = faction?.Subfactions.FirstOrDefault(s => s.Id == subfactionId);
-        return subfaction?.Limits ?? faction?.Limits ?? [];
-    }
-
     public IReadOnlyList<BandLimitIssue> Check(Band band)
     {
         var faction = book.FindFaction(band.FactionId);

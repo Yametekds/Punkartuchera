@@ -69,11 +69,3 @@ export async function put(store, key, value) {
 export async function remove(store, key) {
     await run(store, 'readwrite', s => s.delete(key));
 }
-
-// Pide al navegador que no borre los datos cuando falte espacio.
-export async function requestPersistence() {
-    if (navigator.storage && navigator.storage.persist) {
-        return await navigator.storage.persist();
-    }
-    return false;
-}

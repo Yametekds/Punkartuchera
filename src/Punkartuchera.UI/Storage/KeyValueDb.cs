@@ -40,10 +40,4 @@ public sealed class KeyValueDb(IJSRuntime js) : JsModule(js, "punkDb.js")
         var module = await Module;
         await module.InvokeVoidAsync("remove", cancellationToken, store, key);
     }
-
-    public async Task<bool> RequestPersistenceAsync()
-    {
-        var module = await Module;
-        return await module.InvokeAsync<bool>("requestPersistence");
-    }
 }
