@@ -291,6 +291,12 @@ public sealed class GearItem
     /// <summary>Cuántos puede haber como máximo en toda la banda (Gato parameño, Tótem…).</summary>
     public int? PerBand { get; set; }
 
+    /// <summary>Se compra por unidades (balas especiales: "Precio por bala").</summary>
+    public bool Each { get; set; }
+
+    /// <summary>Cuántas unidades puede llevar una miniatura si se compra por unidades; sin dato, 3.</summary>
+    public int? Max { get; set; }
+
     /// <summary>
     /// Solo se puede comprar si ya lleva una de estas armas (Arma incrustada: hoz, filo pequeño o filo medio)
     /// o un arma con esa regla (Bayoneta: "Arma de fuego").

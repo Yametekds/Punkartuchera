@@ -233,7 +233,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
                 foreach (var g in book.Gear.Where(g => g.Cost is not null && !g.Band && g.FactionId is not null && Fits(g.FactionId, g.SubfactionId)))
                 {
-                    yield return new Candidate(g.Name, g.Cost!.Value, false, null, null, g.PerBand);
+                    yield return new Candidate(g.Name, g.Cost!.Value, g.Each, null, null, g.PerBand, Max: g.Max);
                 }
             }
 
@@ -256,7 +256,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
                 foreach (var g in owner.Gear.Where(g => g.Cost is not null && !g.Band))
                 {
-                    yield return new Candidate(g.Name, g.Cost!.Value, false, null, null, g.PerBand);
+                    yield return new Candidate(g.Name, g.Cost!.Value, g.Each, null, null, g.PerBand, Max: g.Max);
                 }
             }
         }
