@@ -91,7 +91,7 @@ public sealed class BandExchangeService(IBandRepository bands, IPhotoStore photo
     /// la sustituye y conserva las fotos de los miembros que siguen llamándose igual.
     /// </summary>
     public Task<Band> ImportQrAsync(string qrText, CancellationToken cancellationToken = default) =>
-        SaveRivalAsync(BandQrCodec.Decode(qrText), new Dictionary<string, PackagedPhoto>(), cancellationToken);
+        SaveRivalAsync(BandQrCodec.Decode(qrText), [], cancellationToken);
 
     /// <summary>
     /// Pone a un miembro de una banda rival la foto que llega en una partida en línea: la oficial

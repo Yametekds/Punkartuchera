@@ -476,10 +476,7 @@ public sealed partial class MatchService(
             if (starting && match.Mode == MatchMode.Guest)
             {
                 // Lo que elige el rival al entrar solo vale si el anfitrión no eligió nada: reloj 0.
-                if (match.MissionId is null)
-                {
-                    match.MissionId = missionId;
-                }
+                match.MissionId ??= missionId;
             }
             else
             {

@@ -119,10 +119,7 @@ public sealed class Campaign
         foreach (var profile in Profiles)
         {
             profile.Photo = await One(profile.Photo);
-            if (profile.Npc is not null)
-            {
-                profile.Npc.Photo = profile.Photo;
-            }
+            profile.Npc?.Photo = profile.Photo;
         }
     }
 

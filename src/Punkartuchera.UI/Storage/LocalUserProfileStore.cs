@@ -27,7 +27,7 @@ public sealed class LocalUserProfileStore(IJSRuntime js, ILogger<LocalUserProfil
         }
         catch (JsonException ex)
         {
-            logger.LogWarning(ex, "Perfil guardado que no se puede leer: se usan los valores de serie.");
+            logger.UnreadableProfile(ex);
             return new UserProfile();
         }
     }

@@ -199,7 +199,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
     }
 
     /// <summary>Las listas propias que puede comprar esta tropa, con su límite si lo hay.</summary>
-    private IEnumerable<(ExtraGroup Group, ExtraBuyer? Buyer)> ExtrasFor(Troop? troop, FactionRules? faction, FactionRules? subfaction)
+    private static IEnumerable<(ExtraGroup Group, ExtraBuyer? Buyer)> ExtrasFor(Troop? troop, FactionRules? faction, FactionRules? subfaction)
     {
         foreach (var owner in new[] { faction, subfaction }.OfType<FactionRules>())
         {
@@ -689,7 +689,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             .SelectMany(f => f.Extras).SelectMany(g => g.Items)
             .FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, name));
 
-    private static string JoinOr(IReadOnlyList<string> names) =>
+    private static string JoinOr(List<string> names) =>
         (names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} o {names[^1]}").ToLowerInvariant();
 
     /// <summary>
