@@ -233,6 +233,9 @@ public sealed class MatchMember
 
     /// <summary>Fuera de combate.</summary>
     public bool Down { get; set; }
+
+    /// <summary>Infiltrada: aún no ha entrado en la mesa.</summary>
+    public bool Hidden { get; set; }
 }
 
 public enum MatchMode

@@ -857,3 +857,80 @@
 .campaign-kind__summary { font-size: .9rem; line-height: 1.45; }
 .campaign-kind__missions { margin: 0; padding-left: 1.3em; font-size: .85rem; color: var(--punk-accent); }
 .campaign-kind__author { font-size: .78rem; opacity: .8; }
+
+/* Infiltración: la mini espera fuera de la mesa con el borde a rayas y la foto apagada */
+.match-member.is-hidden { border-left-style: dashed; border-left-color: var(--punk-blood); }
+.match-member.is-hidden .match-member__open { opacity: .6; }
+.match-member.is-hidden .portrait img { filter: grayscale(.85) brightness(.7); }
+.match-toggle--appear {
+    grid-column: span 2; padding: 0 16px;
+    background: var(--punk-blood); color: #fff;
+    font-family: var(--punk-font-display); font-size: 1rem; letter-spacing: .08em;
+    clip-path: var(--punk-rough); transform: rotate(-1deg);
+}
+.match-member__infiltrate { grid-column: 1 / -1; justify-self: start; min-height: 40px; font-size: .85rem; }
+.match-infiltration { margin: 0 0 10px; }
+.match-infiltration--late { border-left-color: var(--punk-blood); }
+.match-toggle--undo { grid-column: span 2; }
+@media (max-width: 420px) { .match-toggle--appear, .match-toggle--undo { grid-column: 1 / -1; } }
+
+/* Entrada de la infiltrada: foto que cruza de derecha a izquierda entre brochazos rojos */
+.reveal {
+    position: fixed; inset: 0; z-index: 1200;
+    display: grid; place-items: center; padding: 16px;
+    background: rgba(0, 0, 0, .78);
+    cursor: pointer; overflow: hidden;
+    animation: reveal-fade 3.2s ease both;
+}
+.reveal::before, .reveal::after {
+    content: ""; position: absolute; left: -10%; width: 120%; height: 70px;
+    background: var(--punk-brush-red) center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+.reveal::before { top: calc(50% - 130px); transform: rotate(-6deg); animation: reveal-stroke .35s ease-out .05s both; }
+.reveal::after { top: calc(50% + 40px); transform: rotate(4deg); animation: reveal-stroke .35s ease-out .2s both; }
+.reveal__card {
+    position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: min(340px, 100%); text-align: center;
+    animation: reveal-slide 3.2s cubic-bezier(.2, .9, .25, 1.15) both;
+}
+.reveal__kicker {
+    padding: 4px 22px;
+    background: var(--punk-brush-sand) center / 100% 100% no-repeat;
+    color: var(--punk-ink); font-family: var(--punk-font-display); font-size: .95rem; letter-spacing: .14em; text-transform: uppercase;
+    transform: rotate(-3deg);
+}
+.reveal__photo {
+    width: 190px; height: 190px; display: grid; place-items: center; overflow: hidden;
+    background: var(--punk-surface-2);
+    border: 4px solid var(--punk-accent); box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+    transform: rotate(2deg);
+}
+.reveal__photo img { width: 100%; height: 100%; object-fit: cover; }
+.reveal__photo--emblem { background: var(--punk-accent); }
+.reveal__photo .reveal__emblem { width: 70%; height: 70%; object-fit: contain; }
+.reveal__photo .portrait__empty { width: 60%; height: 60%; }
+.reveal__name {
+    padding: 6px 26px;
+    background: var(--punk-brush-red) center / 100% 100% no-repeat;
+    color: #fff; font-family: var(--punk-font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+.reveal__line {
+    margin: 0; padding: 8px 14px;
+    background: rgba(0, 0, 0, .82); border-left: 4px solid var(--punk-blood);
+    color: var(--punk-text); font-size: 1.1rem; font-weight: 600; line-height: 1.35;
+}
+@keyframes reveal-slide {
+    0% { transform: translateX(110vw) rotate(4deg); }
+    14% { transform: translateX(0) rotate(-1deg); }
+    86% { transform: translateX(0) rotate(-1deg); opacity: 1; }
+    100% { transform: translateX(-110vw) rotate(-5deg); opacity: .6; }
+}
+@keyframes reveal-stroke { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes reveal-fade { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .reveal, .reveal::before, .reveal::after { animation: none; }
+    .reveal__card { animation: reveal-still 3.2s ease both; }
+}
+@keyframes reveal-still { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
