@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Punkartuchera.Core.Matches;
+using Punkartuchera.UI.Services;
 
 namespace Punkartuchera.UI.Storage;
 
@@ -64,7 +65,7 @@ public sealed class IndexedDbSavedMatchStore(KeyValueDb db, ILogger<IndexedDbSav
         }
         catch (JsonException ex)
         {
-            logger.LogWarning(ex, "Partida guardada que no se puede leer ({Length} caracteres): se deja fuera.", json.Length);
+            logger.UnreadableSaved(ex, "Partida guardada", json.Length);
             return null;
         }
     }

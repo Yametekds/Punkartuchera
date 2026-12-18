@@ -14,7 +14,7 @@ public abstract class JsModule(IJSRuntime js, string fileName) : IAsyncDisposabl
         _module ??= js.InvokeAsync<IJSObjectReference>("import", $"./_content/Punkartuchera.UI/js/{fileName}").AsTask();
 
     /// <summary>Último aviso al módulo antes de liberarlo (por ejemplo, para soltar la cámara).</summary>
-    protected virtual Task OnDisposingAsync(IJSObjectReference module) => Task.CompletedTask;
+    protected virtual Task OnDisposingAsync(IJSObjectReference jsModule) => Task.CompletedTask;
 
     public async ValueTask DisposeAsync()
     {
