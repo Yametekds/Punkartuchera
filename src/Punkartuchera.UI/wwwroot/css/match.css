@@ -874,6 +874,12 @@
 .match-toggle--undo { grid-column: span 2; }
 @media (max-width: 420px) { .match-toggle--appear, .match-toggle--undo { grid-column: 1 / -1; } }
 
+/* Capa invisible de 1px: obliga a descargar los brochazos antes de la primera entrada */
+.reveal-preload {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: .01; pointer-events: none;
+    background: url("../img/tex/brush-red-1.webp"), url("../img/tex/brush-red-2.webp");
+}
+
 /* Entrada de la infiltrada: foto que cruza de derecha a izquierda entre brochazos rojos */
 .reveal {
     position: fixed; inset: 0; z-index: 1200;

@@ -355,6 +355,9 @@ else
         }
     </div>
 
+    @* Los brochazos de la entrada de una infiltrada se descargan ya, para que la animación no espere a la red. *@
+    <span class="reveal-preload" aria-hidden="true"></span>
+
     @if (_reveal is { } reveal)
     {
         <InfiltrationReveal @key="reveal" Photo="reveal.Photo" Name="@reveal.Name" Line="@reveal.Line" Emblem="@reveal.Emblem" OnClose="() => _reveal = null" />
