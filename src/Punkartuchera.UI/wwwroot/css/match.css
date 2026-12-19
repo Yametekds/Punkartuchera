@@ -883,12 +883,16 @@
     animation: reveal-fade 3.2s ease both;
 }
 .reveal::before, .reveal::after {
-    content: ""; position: absolute; left: -10%; width: 120%; height: 70px;
-    background: var(--punk-brush-red) center / 100% 100% no-repeat;
+    content: ""; position: absolute; left: -12%; width: 130%; height: 130px;
+    background: url("../img/tex/brush-red-1.webp") center / 100% 100% no-repeat;
     pointer-events: none;
 }
-.reveal::before { top: calc(50% - 130px); transform: rotate(-6deg); animation: reveal-stroke .35s ease-out .05s both; }
-.reveal::after { top: calc(50% + 40px); transform: rotate(4deg); animation: reveal-stroke .35s ease-out .2s both; }
+.reveal::before { top: calc(50% - 175px); transform: rotate(-6deg); animation: reveal-stroke .35s ease-out .05s both; }
+.reveal::after {
+    top: calc(50% + 20px); transform: rotate(4deg) scaleX(-1);
+    background-image: url("../img/tex/brush-red-2.webp");
+    animation: reveal-stroke-flip .35s ease-out .2s both;
+}
 .reveal__card {
     position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
     width: min(340px, 100%); text-align: center;
@@ -911,8 +915,8 @@
 .reveal__photo .reveal__emblem { width: 70%; height: 70%; object-fit: contain; }
 .reveal__photo .portrait__empty { width: 60%; height: 60%; }
 .reveal__name {
-    padding: 6px 26px;
-    background: var(--punk-brush-red) center / 100% 100% no-repeat;
+    padding: 14px 48px;
+    background: url("../img/tex/brush-red-2.webp") center / 100% 100% no-repeat;
     color: #fff; font-family: var(--punk-font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.1;
     overflow-wrap: anywhere;
 }
@@ -928,6 +932,8 @@
     100% { transform: translateX(-110vw) rotate(-5deg); opacity: .6; }
 }
 @keyframes reveal-stroke { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+/* El trazo de abajo va dado la vuelta: el recorte también, para que entre igual de derecha a izquierda */
+@keyframes reveal-stroke-flip { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes reveal-fade { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
     .reveal, .reveal::before, .reveal::after { animation: none; }
