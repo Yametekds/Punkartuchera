@@ -22,7 +22,7 @@
             }
         </nav>
         <a class="punk-brand__user" href="usuario" aria-label="Ir a Usuario">
-            <img class="punk-brand__mark" src="_content/Punkartuchera.UI/img/logo/punkartuchera-isotipo.svg" alt="" width="294" height="256" />
+            <img class="punk-brand__mark" src="@ChristmasSeason.Logo("isotipo", _today)" alt="" width="294" height="256" />
         </a>
     </header>
 
@@ -32,7 +32,7 @@
     }
     <nav class="drawer @(_drawerOpen ? "is-open" : null)" aria-label="Secciones" inert="@(!_drawerOpen)">
         <div class="drawer__head">
-            <img class="drawer__logo" src="_content/Punkartuchera.UI/img/logo/punkartuchera-logo-horizontal.svg" alt="Punkartuchera" width="832" height="217" />
+            <img class="drawer__logo" src="@ChristmasSeason.Logo("logo-horizontal", _today)" alt="Punkartuchera" width="832" height="217" />
             <button type="button" class="btn btn--icon" aria-label="Cerrar menú" @onclick="() => _drawerOpen = false">
                 <Icon Path="@Icons.Close" />
             </button>
@@ -102,6 +102,7 @@
 
 @code {
     private bool _drawerOpen;
+    private readonly DateOnly _today = DateOnly.FromDateTime(DateTime.Now);
     private ErrorBoundary? _errorBoundary;
 
     protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
