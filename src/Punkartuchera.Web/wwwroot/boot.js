@@ -15,6 +15,14 @@
         window.dispatchEvent(new Event('punk-install-change'));
     });
 
+    // Del 25 de diciembre al 6 de enero la plancha de carga sale con el logo navideño.
+    var today = new Date();
+    var month = today.getMonth() + 1, day = today.getDate();
+    if ((month === 12 && day >= 25) || (month === 1 && day <= 6)) {
+        var bootLogo = document.querySelector('.boot__logo');
+        if (bootLogo) bootLogo.src = bootLogo.src.replace('.svg', '-navidad.svg');
+    }
+
     function showError(error) {
         console.error(error);
         var boot = document.querySelector('.boot');
