@@ -83,6 +83,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             Bulky: worn.FirstOrDefault(w => w.Bulky)?.Name,
             Bomb: worn.Any(w => w.Bomb));
         var restrictions = Restrictions(member, troop, factionId, subfactionId, band);
+        var hidden = HiddenBans(troop, factionId, subfactionId);
 
         var gear = new List<LoadoutOption>();
         var skills = new List<LoadoutOption>();
@@ -100,6 +101,11 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 }
 
                 seen.Add(candidate.Name);
+                if (hidden.Count > 0 && candidate.Group is null && AlwaysBanned(candidate.Name, hidden, factionId, subfactionId))
+                {
+                    continue;
+                }
+
                 var option = Evaluate(candidate, member, band, limit, state, restrictions, factionId, subfactionId);
                 (option.Slot == LoadoutSlot.Skill ? skills : gear).Add(option);
             }
@@ -114,6 +120,25 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
         }
 
         return new Loadout(gear, skills, limit, weapons, closed, troop is not null, warnings);
+    }
+
+    /// <summary>Vetos de la subfacción que no se enseñan ni bloqueados (Colorinchis: nada de armas de fuego).</summary>
+    private List<string> HiddenBans(Troop? troop, string? factionId, string? subfactionId) =>
+        book.FindFaction(factionId)?.Subfactions.FirstOrDefault(s => s.Id == subfactionId) is { HideBanned: true } subfaction
+            ? [.. subfaction.Rules.Where(r => !r.BansOthers && AppliesTo(r, troop)).SelectMany(r => r.Bans)]
+            : [];
+
+    /// <summary>Lo vetado, y lo que solo sirve con algo vetado (la bayoneta sin armas de fuego).</summary>
+    private bool AlwaysBanned(string name, List<string> bans, string? factionId, string? subfactionId)
+    {
+        var item = Describe(name, factionId);
+        if (bans.Any(ban => Matches(ban, item, item.Slot, factionId, subfactionId)))
+        {
+            return true;
+        }
+
+        return FindGear(name, factionId, subfactionId) is { Requires.Count: > 0 } needs
+            && needs.Requires.All(r => bans.Any(ban => RulesText.Fold(ban) == RulesText.Fold(r)));
     }
 
     /// <summary>Cuántas armas puede llevar la tropa según su ficha; nulo si no elige armas.</summary>

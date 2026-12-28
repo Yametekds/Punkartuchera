@@ -50,8 +50,14 @@ public sealed class Rulebook
     /// </summary>
     public Troop InSubfaction(Troop troop, FactionRules? subfaction)
     {
-        if (subfaction is null || subfaction.Troops.Contains(troop)
-            || subfaction.TroopOptions.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(troop.Name)).Value is not { Count: > 0 } extra)
+        if (subfaction is null || subfaction.Troops.Contains(troop))
+        {
+            return troop;
+        }
+
+        var extra = subfaction.TroopOptions.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(troop.Name)).Value ?? [];
+        var armor = subfaction.TroopArmor.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(troop.Name)).Value;
+        if (extra.Count == 0 && armor is null && subfaction.WeaponNames.Count == 0)
         {
             return troop;
         }
@@ -60,7 +66,7 @@ public sealed class Rulebook
         {
             if (!_subfactionTroops.TryGetValue((subfaction.Id, troop.Name), out var merged))
             {
-                merged = troop.WithOptions(extra, subfaction.Weapons.Concat(Weapons));
+                merged = troop.WithOptions(extra, subfaction.Weapons.Concat(Weapons)).Renamed(subfaction.WeaponNames, armor);
                 _subfactionTroops[(subfaction.Id, troop.Name)] = merged;
             }
 
@@ -394,6 +400,18 @@ public sealed class FactionRules
     /// </summary>
     public Dictionary<string, List<PriceOption>> TroopOptions { get; set; } = [];
 
+    /// <summary>
+    /// Subfacciones: nombre que reciben aquí las armas de la facción madre ("Maza ligera" → "Tonfa").
+    /// Se ofrecen como "Tonfa (maza ligera)", con el mismo precio.
+    /// </summary>
+    public Dictionary<string, string> WeaponNames { get; set; } = [];
+
+    /// <summary>Subfacciones: Blindaje de serie que sustituye al de la tropa de la facción madre, por nombre de tropa.</summary>
+    public Dictionary<string, string> TroopArmor { get; set; } = [];
+
+    /// <summary>Subfacciones: lo que sus reglas vetan no se ofrece ni bloqueado.</summary>
+    public bool HideBanned { get; set; }
+
     /// <summary>No admite Mercenarios.</summary>
     public bool NoMercenaries { get; set; }
 
@@ -413,6 +431,14 @@ public sealed class FactionRules
 
 public sealed class PriceOption
 {
+    /// <summary>Copia con otro nombre (armas renombradas en una subfacción).</summary>
+    public PriceOption Named(string name)
+    {
+        var copy = (PriceOption)MemberwiseClone();
+        copy.Name = name;
+        return copy;
+    }
+
     public string Name { get; set; } = string.Empty;
 
     public int? Cost { get; set; }
@@ -565,6 +591,25 @@ public sealed class Troop
         copy.WeaponOptions = [.. WeaponOptions.Where(Kept), .. extra.Where(o => weaponNames.Contains(RulesText.Fold(o.Name)))];
         copy.ArmorOptions = [.. ArmorOptions.Where(Kept)];
         copy.EquipmentOptions = [.. EquipmentOptions.Where(Kept), .. extra.Where(o => !weaponNames.Contains(RulesText.Fold(o.Name)))];
+        return copy;
+    }
+
+    /// <summary>
+    /// Copia con las armas renombradas ("Maza ligera" → "Tonfa (maza ligera)", mismo precio) y, si se da,
+    /// otro Blindaje de serie.
+    /// </summary>
+    public Troop Renamed(IReadOnlyDictionary<string, string> weaponNames, string? armor)
+    {
+        if (weaponNames.Count == 0 && armor is null)
+        {
+            return this;
+        }
+
+        var copy = (Troop)MemberwiseClone();
+        copy.WeaponOptions = [.. WeaponOptions.Select(o => weaponNames.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(o.Name)).Value is { } alias
+            ? o.Named($"{alias} ({o.Name.ToLowerInvariant()})")
+            : o)];
+        copy.Armor = armor ?? Armor;
         return copy;
     }
 }
