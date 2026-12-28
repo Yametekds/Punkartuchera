@@ -148,7 +148,7 @@
     "troops": [
       {
         "name": "Caimanomorfo", "cost": 25, "page": 9,
-        "stats": { "a": "2", "c": "3", "p": "-", "ag": "2", "f": "5", "d": "4", "t": "-" },
+        "stats": { "a": "2", "c": "4", "p": "-", "ag": "2", "f": "5", "d": "4", "t": "-" },
         "weapons": "Garras y dientes", "armor": "Piel escamosa (Blindaje 3)",
         "specialRules": ["Bestia"],
         "rules": [
@@ -165,7 +165,7 @@
       },
       {
         "name": "Mamá Guedé", "cost": 100, "page": 11, "personality": true,
-        "stats": { "a": "3", "c": "3", "p": "3", "ag": "4", "f": "2", "d": "2", "t": "4" },
+        "stats": { "a": "3", "c": "3", "p": "3", "ag": "4", "f": "2 (4)", "d": "2", "t": "4" },
         "weapons": "Báculo de los muertos (toque de los muertos)", "armor": "Ropas resistentes",
         "specialRules": ["Personalidad"],
         "rules": [

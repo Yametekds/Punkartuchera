@@ -190,8 +190,7 @@
             "Filo pesado"
           ],
           "skills": [
-            "Miembros extra",
-            "Piel dura 3"
+            "Miembros extra"
           ]
         },
         {
@@ -393,8 +392,13 @@
         {
           "troop": "Sonda",
           "cost": 49,
-          "weapons": [],
-          "armor": "Ropas resistentes"
+          "weapons": [
+            "Filo pequeño"
+          ],
+          "armor": "Ropas resistentes",
+          "gear": [
+            "Protección contra la contaminación"
+          ]
         },
         {
           "troop": "Pistón",
@@ -410,6 +414,10 @@
           "cost": 63,
           "weapons": [
             "Lanzaarpones"
+          ],
+          "armor": "Armadura metálica",
+          "gear": [
+            "Protección contra la contaminación"
           ]
         },
         {
@@ -437,6 +445,8 @@
             "Bomba incendiaria"
           ],
           "gear": [
+            "Protección contra la contaminación",
+            "Cacharras del oficio",
             "Chasqueador y traje voltaico"
           ]
         }

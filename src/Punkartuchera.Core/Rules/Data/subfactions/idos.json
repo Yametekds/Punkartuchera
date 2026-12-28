@@ -15,9 +15,22 @@
       "Máximo un Gato parameño."
     ],
     "limits": [
-      {"kind": "Characters", "max": 1, "text": "Máximo una Personalidad o Mercenario."},
+      {"kind": "Characters", "max": 1, "except": ["El Abuelo de la Cabaña"], "text": "Máximo una Personalidad o Mercenario (el Abuelo no cuenta)."},
+      {"kind": "Requires", "troops": ["El Abuelo de la Cabaña"], "than": ["La Familia de la Cabaña"], "text": "El Abuelo solo va con la Familia de la Cabaña."},
       {"kind": "PerPoints", "troops": ["Cosechador", "Madre", "La Familia de la Cabaña"], "points": 200, "text": "Un Cosechador por cada fracción de 200 puntos (Madre cuenta como Cosechador)."},
       {"kind": "NotMoreThanRest", "troops": ["Despojo"], "text": "No puede haber más Despojos que el resto de la banda junta."}
+    ],
+    "extras": [
+      {
+        "title": "Papel del Psycho-killer", "page": 2,
+        "buyers": [{ "troop": "Psycho-killer", "min": 1, "max": 1 }],
+        "items": [
+          { "name": "Imparable", "cost": 25, "text": "+1 Fuerza y Dureza y Bersérker." },
+          { "name": "Sobrenatural", "cost": 15, "text": "Los enemigos a 20 cm que le ven tienen -1 a Combate y Fuerza, y el Terreno chachi les cuenta como chungo." },
+          { "name": "Familia", "cost": 5, "text": "Por cada miembro de la Familia por encima del primero, +1 permanente a un Atributo (no Acciones) de cualquiera de ellos, máximo +2 por Atributo." }
+        ],
+        "intro": "Cada Psycho-killer elige un papel pagando su coste."
+      }
     ],
     "rules": [
       { "name": "No estaba muerto", "text": "Cada enemigo que Abate un miembro de la banda le da un marcador de víctima. Si cae, tira 1d10 una vez por partida: si saca igual o menos que sus marcadores, vuelve al empezar el siguiente Turno donde cayó." }
@@ -60,7 +73,8 @@
           { "name": "Niña de la Cabaña", "stats": { "a": "2", "c": "2", "p": "2", "ag": "5", "f": "2 (3)", "d": "2", "t": "3" } }
         ],
         "rules": [
-          { "name": "Tres miniaturas", "text": "Se compran juntos como una Personalidad pero son tres miniaturas (el perfil principal es el Padre). Ningún Psycho-killer puede elegir Familia." },
+          { "name": "Tres miniaturas", "text": "Se compran juntos como una Personalidad pero son tres miniaturas (el perfil principal es el Padre)." },
+          { "name": "Solo hay una Familia", "text": "Ningún Psycho-killer de la banda puede elegir el papel de Familia.", "bans": ["Familia"], "bansOthers": true },
           { "name": "Familia feliz", "text": "Comparten marcadores de víctima; se gastan al intentar resucitar." },
           { "name": "Venganza", "text": "Si cae uno, los demás hacen 2 Acciones gratis solo para ir a por quien lo Abatió (Asaltándolo si pueden)." },
           { "name": "Mal viaje", "text": "Gasta toda su activación en ponerse en contacto con otro miembro de la Familia." },
@@ -105,6 +119,18 @@
       { "name": "Dentro del plan", "text": "Sus Aberraciones no tienen Mónguer." }
     ],
     "troops": [
+      {
+        "name": "Aberración", "replaces": "Aberración", "cost": 35,
+        "stats": { "a": "2", "c": "4", "p": "-", "ag": "5", "f": "4", "d": "3", "t": "-" },
+        "weapons": "Garras y dientes", "armor": "Ninguno",
+        "specialRules": ["Raudo"],
+        "rules": [
+          { "name": "Locura", "text": "Quien la Asalte pierde todos los bonificadores del Asalto." },
+          { "name": "Sobredosis", "text": "-2 en la tirada de Ambrosía." },
+          { "name": "Mal viaje", "text": "Mueve al azar según 1d10 y se para si choca con algo." },
+          { "name": "Dentro del plan", "text": "No tiene Mónguer." }
+        ]
+      },
       {
         "name": "Desgarrador",
         "replaces": "Desgarrador",

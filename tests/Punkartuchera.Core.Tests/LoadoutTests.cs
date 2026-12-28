@@ -61,7 +61,7 @@ public class LoadoutTests
         bruto.Gear.Add(new Equipment { Name = "Escopeta" });
         var loadout = _advisor.Advise(bruto, "pandilleros");
 
-        Assert.Equal("Ya lo lleva", Option(loadout, "Escopeta").Blocked);
+        Assert.Equal("Ya lleva algo A dos manos", Option(loadout, "Escopeta").Blocked);
         Assert.Equal("Ya lleva algo A dos manos", Option(loadout, "Maza pesada").Blocked);
         Assert.Null(Option(loadout, "Maza").Blocked);
         Assert.Equal("No se combina con armas A dos manos", Option(loadout, "Escudo").Blocked);

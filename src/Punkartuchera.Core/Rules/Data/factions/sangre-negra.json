@@ -103,8 +103,8 @@
     { "name": "Bonzo (bidón de gasofa)", "page": 14, "text": "Solo Quemados. Si queda en contacto con un enemigo se inmola: queda Abatido y causa un impacto de F5 y Pen 5 a todos los implicados." }
   ],
   "weapons": [
-    { "name": "Motosierra", "kind": "Melee", "cost": 10, "combat": "+0", "strength": "+5", "penetration": "8", "rules": ["A dos manos", "Armatoste", "Combustible (X)", "Escasa"], "page": 20, "notes": "Combustible (5): gasta 1 carga por Acción encendida. Sin cargas es una maza pesada." },
+    { "name": "Motosierra", "kind": "Melee", "cost": 10, "combat": "+0", "strength": "+5", "penetration": "8", "rules": ["A dos manos", "Armatoste", "Combustible (5)", "Escasa"], "page": 20, "notes": "Combustible (5): gasta 1 carga por Acción encendida. Sin cargas es una maza pesada." },
     { "name": "Cóctel molotov", "kind": "Ranged", "cost": 8, "range": "F × 5", "strength": "-", "penetration": "-", "rules": ["Bomba", "Escasa", "Incendiaria (3)"], "page": 20, "notes": "Precio por cóctel." },
-    { "name": "Lanzallamas", "kind": "Ranged", "cost": 20, "range": "Plantilla de lágrima", "strength": "Cargas usadas", "penetration": "Cargas usadas", "rules": ["A dos manos", "Armatoste", "Combustible (X)", "Escasa", "Plantilla"], "page": 20, "notes": "Combustible (10). Antes de disparar elige cuántas cargas gastas: esa es su Fuerza y Penetración." }
+    { "name": "Lanzallamas", "kind": "Ranged", "cost": 20, "range": "Plantilla de lágrima", "strength": "Cargas usadas", "penetration": "Cargas usadas", "rules": ["A dos manos", "Armatoste", "Combustible (10)", "Escasa", "Plantilla"], "page": 20, "notes": "Combustible (10). Antes de disparar elige cuántas cargas gastas: esa es su Fuerza y Penetración." }
   ]
 }

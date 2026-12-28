@@ -539,6 +539,9 @@ public sealed class Troop
 
     public bool Personality { get; set; }
 
+    /// <summary>Personalidad que compra su equipo por puntos como una tropa más (los Gorilas de los Nuevos Hijos).</summary>
+    public bool OpenLoadout { get; set; }
+
     /// <summary>Atributos como texto ("4", "3 (5)", "-", "X"), por clave de <see cref="AttributeInfo"/>.</summary>
     public Dictionary<string, string> Stats { get; set; } = [];
 
@@ -674,6 +677,9 @@ public enum BandLimitKind
 
     /// <summary>No pueden ir juntas las tropas de la lista.</summary>
     Exclusive,
+
+    /// <summary>Las tropas de la lista solo pueden ir si en la banda hay alguna de <see cref="BandLimit.Than"/>.</summary>
+    Requires,
 }
 
 /// <summary>Una restricción de creación de banda que la app puede comprobar.</summary>
@@ -696,6 +702,9 @@ public sealed class BandLimit
 
     /// <summary>Characters: un mismo Mercenario no se repite.</summary>
     public bool DistinctMercenaries { get; set; }
+
+    /// <summary>Characters: Personalidades que no ocupan hueco (el Abuelo va con la Familia de la Cabaña).</summary>
+    public List<string> Except { get; set; } = [];
 
     /// <summary>La restricción tal y como se lee en la ficha de la facción.</summary>
     public string Text { get; set; } = string.Empty;

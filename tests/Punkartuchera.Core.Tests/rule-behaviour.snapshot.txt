@@ -437,23 +437,35 @@ límite: -
 base: Bl 2 (Piel quemada) · dist: -
 ## sangre-negra/nuevos-hijos · Gorila
 límite: 1-1
-base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Maza [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Maza pesada [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Filo pesado [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Filo medio [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Armadura metálica [Armor] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Pura chapa [Armor] Bl 5 (Pura chapa) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Bayoneta [Gear] NO: Necesita llevar arma de fuego
+- Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Entrenamiento del Gorila.
+- Aplastador [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Ágil [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Experto [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Sutil [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Tanque [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## sangre-negra/rugientes · Chispa rugiente
 límite: 1-2
-base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Maza ligera [Weapon] Bl 3 (Cuero endurecido) · dist: -
-- Filo pequeño [Weapon] Bl 3 (Cuero endurecido) · dist: -
-- Maza [Weapon] Bl 3 (Cuero endurecido) · dist: -
-- Pistola [Weapon] Bl 3 (Cuero endurecido) · dist: Pistola:Bullets
-- Filo medio [Weapon] Bl 3 (Cuero endurecido) · dist: -
-- Armadura metálica [Armor] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Chaleco antibalas [Armor] Bl 3 (Chaleco antibalas) sit: 5/6/7 contra Arma de fuego (Chaleco antibalas) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Motocicleta [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Motocicleta con sidecar [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Quad [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+base: Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Vehículos del Chispa.
+- Maza ligera [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Vehículos del Chispa.
+- Filo pequeño [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Vehículos del Chispa.
+- Maza [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Vehículos del Chispa.
+- Pistola [Weapon] Bl 3 (Cuero endurecido) · dist: Pistola:Bullets · avisos: Tiene que llevar al menos una de Vehículos del Chispa.
+- Filo medio [Weapon] Bl 3 (Cuero endurecido) · dist: - · avisos: Tiene que llevar al menos una de Vehículos del Chispa.
+- Armadura metálica [Armor] Bl 4 (Armadura metálica) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Vehículos del Chispa.
+- Chaleco antibalas [Armor] Bl 3 (Chaleco antibalas) sit: 5/6/7 contra Arma de fuego (Chaleco antibalas) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Vehículos del Chispa.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Lanzatrueno [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Protección contra la contaminación [Gear] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Vehículos del Chispa.
+- Motocicleta [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Motocicleta con sidecar [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Quad [Skill] Bl 3 (Cuero endurecido) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## sangre-negra/rugientes · Flammeus Asinum
 límite: -
 base: Bl 0 () · dist: escopeta:Bullets
@@ -528,13 +540,13 @@ base: Bl 4 (Armadura metálica) · dist: -
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 ## v-reich/division-cientifica · Subhumano científico
 límite: -
-base: Bl 0 () · dist: -
-- Chapa soldada [Gear] Bl 0 () · dist: -
-- Explosivos [Gear] Bl 0 () · dist: -
-- Mandíbula cepo [Gear] Bl 0 () · dist: -
-- Manostijeras [Gear] Bl 0 () · dist: -
-- Zancos [Gear] Bl 0 () · dist: -
+base: Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Modificaciones de Subhumano.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
+- Chapa soldada [Skill] Bl 0 () · dist: -
+- Explosivos [Skill] Bl 0 () · dist: -
+- Mandíbula cepo [Skill] Bl 0 () · dist: -
+- Manostijeras [Skill] Bl 0 () · dist: -
+- Zancos [Skill] Bl 0 () · dist: -
 ## v-reich/division-cientifica · Tierdoktor
 límite: -
 base: Bl 3 (Cuero endurecido) · dist: -
@@ -653,17 +665,20 @@ límite: -
 base: Bl 0 () · dist: -
 ## idos/slashers · Psycho-killer
 límite: 1-2
-base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Filo pequeño [Weapon] Bl 0 () · dist: -
-- Hoz [Weapon] Bl 0 () · dist: -
-- Filo pesado [Weapon] Bl 0 () · dist: -
-- Filo medio [Weapon] Bl 0 () · dist: -
-- Motosierra [Weapon] Bl 0 () · dist: -
-- Ropas resistentes [Armor] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
-- Cuero humano [Armor] Bl 3 (Cuero humano) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Papel del Psycho-killer.
+- Filo pequeño [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Papel del Psycho-killer.
+- Hoz [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Papel del Psycho-killer.
+- Filo pesado [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Papel del Psycho-killer.
+- Filo medio [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Papel del Psycho-killer.
+- Motosierra [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Papel del Psycho-killer.
+- Ropas resistentes [Armor] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Papel del Psycho-killer.
+- Cuero humano [Armor] Bl 3 (Cuero humano) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Papel del Psycho-killer.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
-- Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Protección contra la contaminación [Gear] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una. | Tiene que llevar al menos una de Papel del Psycho-killer.
 - Arma incrustada [Gear] NO: Necesita llevar hoz, filo pequeño o filo medio
+- Imparable [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Sobrenatural [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Familia [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## idos/slashers · El Hombre de los Gusanos
 límite: -
 base: Bl 0 () · dist: -
@@ -673,6 +688,11 @@ base: Bl 0 () · dist: -
 ## idos/slashers · El Abuelo de la Cabaña
 límite: -
 base: Bl 0 () · dist: -
+## idos/hermandad-de-la-bestia · Aberración
+límite: -
+base: Bl 0 () · dist: -
+- Bayoneta [Gear] NO: Necesita llevar arma de fuego
+- Arma incrustada [Gear] NO: Necesita llevar hoz, filo pequeño o filo medio
 ## idos/hermandad-de-la-bestia · Desgarrador
 límite: 1-2
 base: Bl 0 (Criaturas de pesadilla) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
@@ -947,6 +967,7 @@ base: Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al meno
 - Pedregoso [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Piel escamosa [Skill] Bl 2 (+2 Piel escamosa) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 - Siamés [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Tristísimo [Skill] Bl 0 () · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## troupe/freak-show · Barnum y Bailey
 límite: -
 base: Bl 1 (Ropas resistentes) · dist: -
@@ -1176,6 +1197,12 @@ base: Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglam
 - Trabuco [Weapon] Bl 1 (Ropas resistentes) · dist: Trabuco:Reload1
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
 - Protección contra la contaminación [Gear] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Champagne Millésimé «Gran Reserva» [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Dry Martini con Tres Aceitunas [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Bellini de Melocotón Blanco [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Negroni Clásico con Twist de Naranja [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Cosmopolitan «Sex on the Coast» [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
+- Piña Colada «All Inclusive» [Skill] Bl 1 (Ropas resistentes) · dist: - · avisos: Le falta un arma: el reglamento pide al menos una.
 ## banda-del-comic · Paul
 límite: -
 base: Bl 0 () · dist: -

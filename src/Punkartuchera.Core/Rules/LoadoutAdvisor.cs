@@ -68,7 +68,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
     public Loadout Advise(Miniature member, string? factionId, string? subfactionId = null, IEnumerable<Miniature>? others = null)
     {
         var troop = costs.FindTroop(member.Role, factionId, subfactionId);
-        var closed = troop is not null && (troop.Personality || book.Factions.Any(f => f.IsMercenaries && f.Troops.Contains(troop)));
+        var closed = troop is not null && !troop.OpenLoadout && (troop.Personality || book.Factions.Any(f => f.IsMercenaries && f.Troops.Contains(troop)));
         var limit = LimitOf(troop);
         var band = (others ?? []).Where(m => m.Id != member.Id).Append(member).ToList();
 
@@ -331,7 +331,9 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
         string? Block()
         {
-            if (owned > 0 && !candidate.Each)
+            // Un arma se puede llevar repetida (dos puños balísticos) mientras quepa en su máximo de armas.
+            var again = owned > 0 && !candidate.Each && slot == LoadoutSlot.Weapon && !item.Bomb;
+            if (owned > 0 && !candidate.Each && !again)
             {
                 return slot == LoadoutSlot.Skill ? "Ya la tiene" : "Ya lo lleva";
             }
@@ -376,7 +378,8 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 return perBand == 1 ? "Única en la banda: ya está en otra miniatura" : $"Como máximo {perBand} en la banda";
             }
 
-            if (owned == 0 && (item.Scarce || candidate.Scarce) && carriers >= ScarceLimit)
+            if ((owned == 0 || again) && (item.Scarce || candidate.Scarce)
+                && ScarceUnits(band, member, candidate.Name, item.Bomb) + (again ? owned : 0) >= ScarceLimit)
             {
                 return $"Escasa: ya hay {ScarceLimit} en la banda";
             }
@@ -398,12 +401,12 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 }
             }
 
-            if (owned == 0 && item.Bulky && worn.Bulky is not null)
+            if ((owned == 0 || again) && item.Bulky && worn.Bulky is not null)
             {
                 return $"Ya lleva algo con Armatoste ({worn.Bulky})";
             }
 
-            if (slot == LoadoutSlot.Weapon && owned == 0)
+            if (slot == LoadoutSlot.Weapon && (owned == 0 || again))
             {
                 if (worn.Alone is not null)
                 {
@@ -649,6 +652,16 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
     private static string JoinOr(IReadOnlyList<string> names) =>
         (names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} o {names[^1]}").ToLowerInvariant();
+
+    /// <summary>
+    /// Unidades de algo Escaso que ya llevan las demás miniaturas: cada arma repetida cuenta,
+    /// pero todas las bombas de una misma miniatura cuentan como una.
+    /// </summary>
+    private static int ScarceUnits(List<Miniature> band, Miniature member, string name, bool bomb) =>
+        band.Where(m => m.Id != member.Id)
+            .Select(m => m.Gear.Where(g => UnitCostCalculator.SameItem(UnitCostCalculator.Parse(g.Name).Name, name))
+                .Sum(g => UnitCostCalculator.Parse(g.Name).Quantity))
+            .Sum(units => bomb ? Math.Min(units, 1) : units);
 
     /// <summary>Armas que cuentan para el máximo: todas las bombas juntas son una sola.</summary>
     private static int CountWeapons(List<Item> worn) =>

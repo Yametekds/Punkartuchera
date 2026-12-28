@@ -54,6 +54,7 @@
     "page": 4,
     "summary": "Unami que no soportan la mente colmena y sirven a la tribu como exploradores por el Páramo, lejos de Majauchsuwi.",
     "playstyle": "Unami sin mente colmena: cada miniatura tiene 2 Acciones fijas y la banda junta unos pocos Puntos de Mojo para Dones o Acciones extra. Los Renegados ni generan Puntos de Mojo ni se benefician de ellos.",
+    "bannedGear": [{ "names": ["Hierbas alucinógenas"] }],
     "restrictions": [
       "Usa Sombras, Truenos y Vientos de los Unami. Sin Chamanes.",
       "No más Truenos que el resto de la banda junta.",
