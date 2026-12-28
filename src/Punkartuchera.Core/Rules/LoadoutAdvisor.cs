@@ -416,10 +416,12 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
             if (candidate.Group is { } group && candidate.Buyer is { } buyer)
             {
-                var chosen = member.Skills
-                    .Select(s => group.Items.FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, s)))
-                    .OfType<NamedText>()
-                    .ToList();
+                var chosen = Chosen(member, group);
+                if (chosen.FirstOrDefault(c => c.Includes.Any(i => UnitCostCalculator.SameItem(i, candidate.Name))) is { } includer)
+                {
+                    return $"Ya va con {includer.Name}";
+                }
+
                 if (buyer.Max is { } max && chosen.Count >= max)
                 {
                     return max == 1 ? $"Solo puede llevar una de {group.Title}" : $"Ya lleva {max} de {group.Title}";
@@ -474,6 +476,16 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
         }
     }
 
+    /// <summary>Lo que lleva de una lista propia, sin contar lo que ya va dentro de otra (Garras con Garras envenenadas).</summary>
+    private static List<NamedText> Chosen(Miniature member, ExtraGroup group)
+    {
+        var chosen = member.Skills
+            .Select(s => group.Items.FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, s)))
+            .OfType<NamedText>()
+            .ToList();
+        return [.. chosen.Where(c => !chosen.Any(o => o != c && o.Includes.Any(i => UnitCostCalculator.SameItem(i, c.Name))))];
+    }
+
     /// <summary>Lo que falta para cumplir los mínimos de las listas propias (una especialidad, 10 ptos de Rarezas…).</summary>
     private IEnumerable<string> ExtraWarnings(Miniature member, Troop? troop, string? factionId, string? subfactionId)
     {
@@ -491,10 +503,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 continue;
             }
 
-            var chosen = member.Skills
-                .Select(s => group.Items.FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, s)))
-                .OfType<NamedText>()
-                .ToList();
+            var chosen = Chosen(member, group);
             if (chosen.Count < buyer.Min)
             {
                 yield return buyer.Min == 1

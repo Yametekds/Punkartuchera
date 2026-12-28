@@ -497,6 +497,9 @@ public sealed class NamedText
 {
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>Otras de la misma lista que ya van dentro y no cuentan aparte (Garras envenenadas lleva las Garras).</summary>
+    public List<string> Includes { get; set; } = [];
+
     public int? Cost { get; set; }
 
     /// <summary>Texto; los saltos de línea separan párrafos y las líneas con "• " son lista.</summary>

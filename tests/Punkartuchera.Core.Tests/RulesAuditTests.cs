@@ -294,4 +294,18 @@ public class RulesAuditTests
         penitent.Gear.Add(new Equipment { Name = "Maza" });
         Assert.Contains(_advisor.Advise(penitent, "irradiados").Warnings, w => w.StartsWith("Lleva 3 armas", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Poisoned_claws_already_carry_the_claws()
+    {
+        var mutant = Recruit("mutardos", null, "Mutante");
+        mutant.Skills.AddRange(["Garras", "Corredor", "Espinas", "Garras envenenadas"]);
+
+        Assert.DoesNotContain(_advisor.Advise(mutant, "mutardos").Warnings, w => w.Contains("Mutaciones", StringComparison.Ordinal));
+        Assert.Equal(38, _costs.Calculate(mutant, "mutardos").Total);
+
+        var other = Recruit("mutardos", null, "Mutante");
+        other.Skills.Add("Garras envenenadas");
+        Assert.Equal("Ya va con Garras envenenadas", Option(_advisor.Advise(other, "mutardos"), "Garras").Blocked);
+    }
 }

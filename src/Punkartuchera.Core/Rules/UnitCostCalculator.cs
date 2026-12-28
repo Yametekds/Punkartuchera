@@ -61,9 +61,17 @@ public sealed partial class UnitCostCalculator(Rulebook book)
 
         var included = includedNames.Select(Key).ToList();
 
+        // Lo que ya va dentro de otra compra (las Garras de Garras envenenadas) no se paga dos veces.
+        var inside = book.Factions.SelectMany(f => f.Extras.Concat(f.Subfactions.SelectMany(sub => sub.Extras)))
+            .SelectMany(g => g.Items)
+            .Where(i => i.Includes.Count > 0 && member.Skills.Any(s => SameItem(s, i.Name)))
+            .SelectMany(i => i.Includes)
+            .ToList();
         foreach (var name in member.Gear.Select(g => g.Name).Concat(member.Skills))
         {
-            lines.Add(Line(name, included, troop, factionId, subfactionId));
+            lines.Add(inside.Any(i => SameItem(i, name)) && !included.Contains(Key(name))
+                ? new CostLine(name, CostLineKind.Included)
+                : Line(name, included, troop, factionId, subfactionId));
         }
 
         var bullet = BulletPrice;
