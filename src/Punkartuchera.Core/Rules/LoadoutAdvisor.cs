@@ -224,7 +224,8 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 }
 
                 var exempt = group.PerBandExcept.Any(e => UnitCostCalculator.SameItem(e, item.Name));
-                yield return new Candidate(item.Name, item.Cost!.Value, false, group, buyer, exempt ? null : group.PerBand);
+                var half = group.PerBandHalf.Any(e => UnitCostCalculator.SameItem(e, item.Name));
+                yield return new Candidate(item.Name, item.Cost!.Value, false, group, buyer, exempt ? null : group.PerBand * (half ? 2 : 1));
             }
         }
 

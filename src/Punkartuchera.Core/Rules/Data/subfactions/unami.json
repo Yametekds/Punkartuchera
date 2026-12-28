@@ -24,7 +24,7 @@
         "name": "Yee naaldlooshii", "cost": 40, "page": 2,
         "stats": { "a": "-", "c": "3", "p": "3", "ag": "5", "f": "3", "d": "3", "t": "2" },
         "weaponRule": "Al menos una y como máximo dos (nunca dos A dos manos)", "weaponMin": 1, "weaponMax": 2,
-        "weaponOptions": [{ "name": "Cuchillos arrojadizos", "cost": 3 }, { "name": "Maza ligera", "cost": 3 }, { "name": "Filo pequeño", "cost": 4 }, { "name": "Maza", "cost": 5 }, { "name": "Tomahawk", "cost": 5 }],
+        "weaponOptions": [{ "name": "Cuchillos arrojadizos", "cost": 3 }, { "name": "Maza ligera", "cost": 3 }, { "name": "Filo pequeño", "cost": 4 }, { "name": "Maza", "cost": 5 }, { "name": "Tomahawk", "cost": 5, "each": true }],
         "armor": "Ninguno",
         "armorOptions": [{ "name": "Ropas resistentes", "cost": 5 }],
         "equipmentOptions": [{ "name": "Hierbas alucinógenas", "cost": 8 }],
@@ -118,7 +118,7 @@
         "name": "Croupier", "cost": 30, "page": 8,
         "stats": { "a": "-", "c": "3", "p": "4", "ag": "5", "f": "2", "d": "3", "t": "4" },
         "weaponRule": "Al menos una y como máximo dos (nunca dos A dos manos)", "weaponMin": 1, "weaponMax": 2,
-        "weaponOptions": [{ "name": "Cuchillos arrojadizos", "cost": 3 }, { "name": "Maza ligera", "cost": 3 }, { "name": "Filo pequeño", "cost": 4 }, { "name": "Tomahawk", "cost": 5 }],
+        "weaponOptions": [{ "name": "Cuchillos arrojadizos", "cost": 3 }, { "name": "Maza ligera", "cost": 3 }, { "name": "Filo pequeño", "cost": 4 }, { "name": "Tomahawk", "cost": 5, "each": true }],
         "armor": "Ropas resistentes",
         "armorOptions": [{ "name": "Cuero endurecido", "cost": 5 }],
         "rules": [

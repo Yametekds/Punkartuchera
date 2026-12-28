@@ -167,10 +167,15 @@ límite: -
 base: Bl 3 (Piel dura 3) · dist: -
 ## mutardos/amanecer-mutante · Cabezón
 límite: 0-1
-base: Bl 0 () · dist: -
-- Maza ligera [Weapon] Bl 0 () · dist: -
-- Filo pequeño [Weapon] Bl 0 () · dist: -
+base: Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Poder del Cabezón.
+- Maza ligera [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Poder del Cabezón.
+- Filo pequeño [Weapon] Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Poder del Cabezón.
 - Bayoneta [Gear] NO: Necesita llevar arma de fuego
+- Barrera psíquica [Skill] Bl 0 () sit: Barrera psíquica: Blindaje 5 para el propio Cabezón · dist: -
+- Choque mental [Skill] Bl 0 () · dist: -
+- Desarme [Skill] Bl 0 () · dist: -
+- Potenciación [Skill] Bl 0 () · dist: -
+- Titiritero [Skill] Bl 0 () · dist: -
 ## mutardos/amanecer-mutante · Pretoriano
 límite: 0-1
 base: Bl 0 () · dist: - · avisos: Tiene que llevar al menos una de Mutaciones.

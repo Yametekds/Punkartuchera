@@ -231,4 +231,52 @@ public class RulesAuditTests
         Assert.All(minis, m => Assert.Empty(_advisor.Advise(m, "chatarreros", null, minis).Warnings));
         Assert.Contains(minis[0].Gear, g => g.Name == "Filo pequeño");
     }
+
+    [Fact]
+    public void Cirque_acrobats_fit_six_catapults_but_three_of_any_other_speciality()
+    {
+        const string T = "troupe";
+        const string C = "cirque-du-no-se";
+        var others = Enumerable.Range(0, 6).Select(n =>
+        {
+            var m = Recruit(T, C, "Acróbata");
+            m.Skills.Add(n < 3 ? "Malabarista" : "Acróbata");
+            return m;
+        }).ToList();
+        var acrobat = Recruit(T, C, "Acróbata");
+        var band = new List<Miniature>([.. others, acrobat]);
+
+        Assert.Equal("Como máximo 3 en la banda", Option(_advisor.Advise(acrobat, T, C, band), "Malabarista").Blocked);
+        Assert.Null(Option(_advisor.Advise(acrobat, T, C, band), "Acróbata").Blocked);
+
+        foreach (var m in others.Take(3))
+        {
+            m.Skills[0] = "Acróbata";
+        }
+
+        Assert.Equal("Como máximo 6 en la banda", Option(_advisor.Advise(acrobat, T, C, band), "Acróbata").Blocked);
+    }
+
+    [Fact]
+    public void A_mutant_dawn_head_picks_one_psychic_power()
+    {
+        const string M = "mutardos";
+        const string A = "amanecer-mutante";
+        var head = Recruit(M, A, "Cabezón");
+        var loadout = _advisor.Advise(head, M, A);
+
+        Assert.Contains("Tiene que llevar al menos una de Poder del Cabezón.", loadout.Warnings);
+        Assert.Equal(0, Option(loadout, "Titiritero").Cost);
+
+        head.Skills.Add("Titiritero");
+        loadout = _advisor.Advise(head, M, A);
+        Assert.DoesNotContain(loadout.Warnings, w => w.Contains("Poder del Cabezón", StringComparison.Ordinal));
+        Assert.NotNull(Option(loadout, "Desarme").Blocked);
+    }
+
+    [Theory]
+    [InlineData("cambiapieles", "Yee naaldlooshii")]
+    [InlineData("apostadores", "Croupier")]
+    public void Unami_personalities_buy_tomahawks_one_by_one(string subfactionId, string troop) =>
+        Assert.True(Option(_advisor.Advise(Recruit("unami", subfactionId, troop), "unami", subfactionId), "Tomahawk").Each);
 }

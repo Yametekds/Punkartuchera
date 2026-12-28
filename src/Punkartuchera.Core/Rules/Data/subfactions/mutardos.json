@@ -24,6 +24,19 @@
       { "name": "Control", "text": "Los Cabezones solo tienen uno de sus Poderes psíquicos, elegido al crear la banda. A cambio cuestan 60 puntos." },
       { "name": "Tomamos lo que queremos", "text": "Los Mutantes pueden comprar las armas de un Machaca de los Pandilleros. Las que normalmente no tendrían cuestan el doble y ganan Escasa." }
     ],
+    "extras": [
+      {
+        "title": "Poder del Cabezón", "page": 1,
+        "buyers": [{ "troop": "Cabezón", "min": 1, "max": 1 }],
+        "items": [
+          { "name": "Barrera psíquica", "cost": 0, "text": "Blindaje 5 para el propio Cabezón. Hay que mantenerla con 1 Acción en cada Fase de activación posterior. Si la quita, no la reactiva hasta el Turno siguiente." },
+          { "name": "Choque mental", "cost": 0, "text": "15 cm, en visión y que no esté combatiendo: tirada enfrentada de su Fuerza contra la Dureza del objetivo; si iguala o supera, lo Abate." },
+          { "name": "Desarme", "cost": 0, "text": "30 cm, en visión y que no esté combatiendo: el objetivo supera Fuerza o suelta un arma a elección del Cabezón (1 Acción para recogerla)." },
+          { "name": "Potenciación", "cost": 0, "text": "30 cm: +3 a Combate, Precisión o Técnica de un aliado hasta que lo use. No se acumula. Afecta a un grupo entero de Pochos." },
+          { "name": "Titiritero", "cost": 0, "text": "30 cm: otra miniatura de su banda hace una Acción gratuita al momento. Afecta a un grupo entero de Pochos." }
+        ]
+      }
+    ],
     "troops": [
       {
         "name": "Cabezón",

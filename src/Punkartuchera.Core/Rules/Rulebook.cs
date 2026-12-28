@@ -638,6 +638,9 @@ public sealed class ExtraGroup
     /// <summary>Las que no cuentan para <see cref="PerBand"/>.</summary>
     public List<string> PerBandExcept { get; set; } = [];
 
+    /// <summary>Las que cuentan media para <see cref="PerBand"/>: caben el doble (Catapulta infernal, una vez cada 2).</summary>
+    public List<string> PerBandHalf { get; set; } = [];
+
     /// <summary>Quién puede comprar de esta lista y cuánto. Vacío: cualquier tropa que no tenga el equipo cerrado.</summary>
     public List<ExtraBuyer> Buyers { get; set; } = [];
 
