@@ -119,7 +119,36 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             warnings.AddRange(BanWarnings(member, worn, restrictions, factionId, subfactionId));
         }
 
+        if (member.Included.Count > 0)
+        {
+            var sheet = SheetWarnings(member, troop, limit, closed, factionId, subfactionId, band);
+            warnings.RemoveAll(w => sheet.Contains(w) && !w.StartsWith("Le falta", StringComparison.Ordinal) && !w.StartsWith("Tiene que", StringComparison.Ordinal));
+        }
+
         return new Loadout(gear, skills, limit, weapons, closed, troop is not null, warnings);
+    }
+
+    /// <summary>
+    /// Lo que se pasa de los límites solo con lo que ya venía de serie (las fichas oficiales mandan:
+    /// Mutantes con 4 mutaciones, Penitente con granada y botafumeiro). Si se le añade algo más, el aviso cambia y se ve.
+    /// </summary>
+    private HashSet<string> SheetWarnings(Miniature member, Troop? troop, WeaponLimit? limit, bool closed, string? factionId, string? subfactionId, List<Miniature> band)
+    {
+        var left = member.Included.Select(RulesText.Fold).ToList();
+        bool Take(string name) => left.Remove(RulesText.Fold(name));
+        var sheet = new Miniature { Id = member.Id, Role = member.Role };
+        sheet.Gear.AddRange(member.Gear.Where(g => Take(g.Name)));
+        sheet.Skills.AddRange(member.Skills.Where(Take));
+
+        var worn = sheet.Gear.Select(g => Describe(g.Name, factionId)).ToList();
+        var warnings = Warnings(limit, worn);
+        if (!closed)
+        {
+            warnings.AddRange(ExtraWarnings(sheet, troop, factionId, subfactionId));
+            warnings.AddRange(BanWarnings(sheet, worn, Restrictions(sheet, troop, factionId, subfactionId, band), factionId, subfactionId));
+        }
+
+        return [.. warnings];
     }
 
     /// <summary>Vetos de la subfacción que no se enseñan ni bloqueados (Colorinchis: nada de armas de fuego).</summary>

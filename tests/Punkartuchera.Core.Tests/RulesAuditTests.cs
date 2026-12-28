@@ -279,4 +279,19 @@ public class RulesAuditTests
     [InlineData("apostadores", "Croupier")]
     public void Unami_personalities_buy_tomahawks_one_by_one(string subfactionId, string troop) =>
         Assert.True(Option(_advisor.Advise(Recruit("unami", subfactionId, troop), "unami", subfactionId), "Tomahawk").Each);
+
+    [Fact]
+    public void Official_sheets_win_over_the_book_but_extra_purchases_still_warn()
+    {
+        foreach (var member in _builder.FromList(Book.FindList("mutardos-2")!))
+        {
+            Assert.Empty(_advisor.Advise(member, "mutardos").Warnings);
+        }
+
+        var penitent = _builder.FromList(Book.FindList("irradiados")!).First(m => m.Role == "Penitente");
+        Assert.Empty(_advisor.Advise(penitent, "irradiados").Warnings);
+
+        penitent.Gear.Add(new Equipment { Name = "Maza" });
+        Assert.Contains(_advisor.Advise(penitent, "irradiados").Warnings, w => w.StartsWith("Lleva 3 armas", StringComparison.Ordinal));
+    }
 }
