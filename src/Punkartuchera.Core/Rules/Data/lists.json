@@ -245,7 +245,7 @@
       "id": "mutardos-2",
       "factionId": "mutardos",
       "name": "Mutardos 2",
-      "url": "https://punkapocalyptic.com/wp-content/uploads/2025/08/FichaControlMutardos2.pdf",
+      "url": "https://punkapocalyptic.com/descargasweb/FichaControlMutardos2.pdf",
       "members": [
         {
           "troop": "Cabezón",
@@ -293,8 +293,7 @@
           "skills": [
             "Capacitado",
             "Sentidos aguzados",
-            "Corredor",
-            "Piel dura 3"
+            "Corredor"
           ]
         },
         {
