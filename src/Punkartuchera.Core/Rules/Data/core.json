@@ -506,6 +506,17 @@
     { "name": "Gato parameño", "cost": 10, "perBand": 1, "band": true, "source": "bandas", "page": 2, "text": "Solo uno por banda y con su miniatura a la vista. Una vez por partida, repites una tirada tuya u obligas al rival a repetir una suya." }
   ],
   "modifiers": [
+    { "name": "Imparable", "stat": "f", "delta": 1 },
+    { "name": "Imparable", "stat": "d", "delta": 1 },
+    { "name": "Aplastador", "stat": "f", "delta": 2 },
+    { "name": "Aplastador", "stat": "c", "delta": -1 },
+    { "name": "Ágil", "stat": "ag", "delta": 3 },
+    { "name": "Experto", "stat": "c", "delta": 2 },
+    { "name": "Experto", "stat": "f", "delta": -1 },
+    { "name": "Sutil", "stat": "a", "delta": 1 },
+    { "name": "Sutil", "stat": "c", "delta": -2 },
+    { "name": "Tanque", "stat": "d", "delta": 2 },
+    { "name": "Tanque", "stat": "ag", "delta": -1 },
     { "name": "Gigantismo", "stat": "f", "delta": 2 },
     { "name": "Gigantismo", "stat": "ag", "delta": -1 },
     { "name": "Pedregoso", "stat": "d", "delta": 2 },

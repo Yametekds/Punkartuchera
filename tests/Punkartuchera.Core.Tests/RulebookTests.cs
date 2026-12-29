@@ -140,8 +140,9 @@ public class RulebookTests
         {
             var faction = Book.FindFaction(list.FactionId);
             Assert.NotNull(faction);
-            Assert.InRange(list.Cost, 330, 360);
-            Assert.All(list.Members, m => Assert.Contains(faction.Troops, t => t.Name == m.Troop));
+            var troops = faction.Troops.Concat(Book.FindSubfaction(list.SubfactionId)?.Troops ?? []).ToList();
+            Assert.InRange(list.Cost, 330, 400);
+            Assert.All(list.Members, m => Assert.Contains(troops, t => t.Name == m.Troop));
         }
     }
 

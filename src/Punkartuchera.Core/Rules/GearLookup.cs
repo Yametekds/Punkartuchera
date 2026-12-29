@@ -97,10 +97,19 @@ public sealed partial class GearLookup
             .ToList();
 
         return candidates.FirstOrDefault(e => e.Key == key).Info
+            ?? Alias(name!)
             ?? candidates.Where(e => key.StartsWith(e.Key + " ", StringComparison.Ordinal))
                 .OrderByDescending(e => e.Key.Length).Select(e => e.Info).FirstOrDefault()
             ?? candidates.FirstOrDefault(e => e.Key.StartsWith(key + " ", StringComparison.Ordinal)).Info
             ?? candidates.FirstOrDefault(e => key.Length >= 5 && e.Key.Contains(key, StringComparison.Ordinal)).Info;
+    }
+
+    /// <summary>Lo que lleva otro nombre con el de serie entre paréntesis: "Tonfa (maza ligera)" es una maza ligera.</summary>
+    private GearInfo? Alias(string name)
+    {
+        var inner = Inner().Match(name);
+        var key = inner.Success ? Key(inner.Groups[1].Value) : string.Empty;
+        return key.Length == 0 ? null : _entries.FirstOrDefault(e => e.Key == key).Info;
     }
 
     /// <summary>"Cuerpo a cuerpo · C +1 · F +3 · Pen 6 · A dos manos".</summary>
@@ -156,6 +165,9 @@ public sealed partial class GearLookup
 
     [GeneratedRegex(@"\([^)]*\)")]
     private static partial Regex Parenthesis();
+
+    [GeneratedRegex(@"\(([^)]*)\)")]
+    private static partial Regex Inner();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

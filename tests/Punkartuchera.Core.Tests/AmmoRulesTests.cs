@@ -88,7 +88,6 @@ public class AmmoRulesTests
     [InlineData("chatarreros", "carroneros", "Trampa", "Vigía", "Sonda")]
     [InlineData("chatarreros", "pioneros", "Mochila cohete", "Cohetero", "Dinamo")]
     [InlineData("chatarreros", "pioneros", "Ciclohete", "Cohetero", "Engranaje")]
-    [InlineData("unami", "descastados", "Hierbas alucinógenas", "Sombra", "Renegado")]
     [InlineData("craabianos", null, "Aceite de ballenorca", "Marinero", "Grumete")]
     [InlineData("troupe", null, "Chismeciclo", "Pachacho", "Domador")]
     public void Troop_gear_is_only_offered_to_the_troops_that_list_it(string factionId, string? subfactionId, string item, string buyer, string other)

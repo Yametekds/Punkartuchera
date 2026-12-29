@@ -74,9 +74,8 @@ public class SpecialRuleRestrictionTests
         var jefe = Recruit("pandilleros", "Jefe");
         var loadout = _advisor.Advise(jefe, "pandilleros", "flipaos-de-los-ninjas");
 
-        Assert.Equal("Colorinchis: no puede llevarlo", Option(loadout, "Pistola").Blocked);
-        Assert.Equal("Colorinchis: no puede llevarlo", Option(loadout, "Ballesta").Blocked);
-        Assert.Null(Option(loadout, "Maza").Blocked);
+        Assert.DoesNotContain(loadout.Gear, o => o.Name is "Pistola" or "Ballesta");
+        Assert.Null(Option(loadout, "Nunchakus (maza)").Blocked);
         Assert.DoesNotContain(loadout.Warnings, w => w.StartsWith("Le falta un arma", StringComparison.Ordinal));
     }
 

@@ -68,7 +68,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
     public Loadout Advise(Miniature member, string? factionId, string? subfactionId = null, IEnumerable<Miniature>? others = null)
     {
         var troop = costs.FindTroop(member.Role, factionId, subfactionId);
-        var closed = troop is not null && (troop.Personality || book.Factions.Any(f => f.IsMercenaries && f.Troops.Contains(troop)));
+        var closed = troop is not null && !troop.OpenLoadout && (troop.Personality || book.Factions.Any(f => f.IsMercenaries && f.Troops.Contains(troop)));
         var limit = LimitOf(troop);
         var band = (others ?? []).Where(m => m.Id != member.Id).Append(member).ToList();
 
@@ -83,6 +83,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             Bulky: worn.FirstOrDefault(w => w.Bulky)?.Name,
             Bomb: worn.Any(w => w.Bomb));
         var restrictions = Restrictions(member, troop, factionId, subfactionId, band);
+        var hidden = HiddenBans(troop, factionId, subfactionId);
 
         var gear = new List<LoadoutOption>();
         var skills = new List<LoadoutOption>();
@@ -100,6 +101,11 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 }
 
                 seen.Add(candidate.Name);
+                if (hidden.Count > 0 && candidate.Group is null && AlwaysBanned(candidate.Name, hidden, factionId, subfactionId))
+                {
+                    continue;
+                }
+
                 var option = Evaluate(candidate, member, band, limit, state, restrictions, factionId, subfactionId);
                 (option.Slot == LoadoutSlot.Skill ? skills : gear).Add(option);
             }
@@ -113,7 +119,55 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
             warnings.AddRange(BanWarnings(member, worn, restrictions, factionId, subfactionId));
         }
 
+        if (member.Included.Count > 0)
+        {
+            var sheet = SheetWarnings(member, troop, limit, closed, factionId, subfactionId, band);
+            warnings.RemoveAll(w => sheet.Contains(w) && !w.StartsWith("Le falta", StringComparison.Ordinal) && !w.StartsWith("Tiene que", StringComparison.Ordinal));
+        }
+
         return new Loadout(gear, skills, limit, weapons, closed, troop is not null, warnings);
+    }
+
+    /// <summary>
+    /// Lo que se pasa de los límites solo con lo que ya venía de serie (las fichas oficiales mandan:
+    /// Mutantes con 4 mutaciones, Penitente con granada y botafumeiro). Si se le añade algo más, el aviso cambia y se ve.
+    /// </summary>
+    private HashSet<string> SheetWarnings(Miniature member, Troop? troop, WeaponLimit? limit, bool closed, string? factionId, string? subfactionId, List<Miniature> band)
+    {
+        var left = member.Included.Select(RulesText.Fold).ToList();
+        bool Take(string name) => left.Remove(RulesText.Fold(name));
+        var sheet = new Miniature { Id = member.Id, Role = member.Role };
+        sheet.Gear.AddRange(member.Gear.Where(g => Take(g.Name)));
+        sheet.Skills.AddRange(member.Skills.Where(Take));
+
+        var worn = sheet.Gear.Select(g => Describe(g.Name, factionId)).ToList();
+        var warnings = Warnings(limit, worn);
+        if (!closed)
+        {
+            warnings.AddRange(ExtraWarnings(sheet, troop, factionId, subfactionId));
+            warnings.AddRange(BanWarnings(sheet, worn, Restrictions(sheet, troop, factionId, subfactionId, band), factionId, subfactionId));
+        }
+
+        return [.. warnings];
+    }
+
+    /// <summary>Vetos de la subfacción que no se enseñan ni bloqueados (Colorinchis: nada de armas de fuego).</summary>
+    private List<string> HiddenBans(Troop? troop, string? factionId, string? subfactionId) =>
+        book.FindFaction(factionId)?.Subfactions.FirstOrDefault(s => s.Id == subfactionId) is { HideBanned: true } subfaction
+            ? [.. subfaction.Rules.Where(r => !r.BansOthers && AppliesTo(r, troop)).SelectMany(r => r.Bans)]
+            : [];
+
+    /// <summary>Lo vetado, y lo que solo sirve con algo vetado (la bayoneta sin armas de fuego).</summary>
+    private bool AlwaysBanned(string name, List<string> bans, string? factionId, string? subfactionId)
+    {
+        var item = Describe(name, factionId);
+        if (bans.Any(ban => Matches(ban, item, item.Slot, factionId, subfactionId)))
+        {
+            return true;
+        }
+
+        return FindGear(name, factionId, subfactionId) is { Requires.Count: > 0 } needs
+            && needs.Requires.All(r => bans.Any(ban => RulesText.Fold(ban) == RulesText.Fold(r)));
     }
 
     /// <summary>Cuántas armas puede llevar la tropa según su ficha; nulo si no elige armas.</summary>
@@ -199,7 +253,8 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 }
 
                 var exempt = group.PerBandExcept.Any(e => UnitCostCalculator.SameItem(e, item.Name));
-                yield return new Candidate(item.Name, item.Cost!.Value, false, group, buyer, exempt ? null : group.PerBand);
+                var half = group.PerBandHalf.Any(e => UnitCostCalculator.SameItem(e, item.Name));
+                yield return new Candidate(item.Name, item.Cost!.Value, false, group, buyer, exempt ? null : group.PerBand * (half ? 2 : 1));
             }
         }
 
@@ -306,7 +361,9 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
         string? Block()
         {
-            if (owned > 0 && !candidate.Each)
+            // Un arma se puede llevar repetida (dos puños balísticos) mientras quepa en su máximo de armas.
+            var again = owned > 0 && !candidate.Each && slot == LoadoutSlot.Weapon && !item.Bomb;
+            if (owned > 0 && !candidate.Each && !again)
             {
                 return slot == LoadoutSlot.Skill ? "Ya la tiene" : "Ya lo lleva";
             }
@@ -351,17 +408,20 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 return perBand == 1 ? "Única en la banda: ya está en otra miniatura" : $"Como máximo {perBand} en la banda";
             }
 
-            if (owned == 0 && (item.Scarce || candidate.Scarce) && carriers >= ScarceLimit)
+            if ((owned == 0 || again) && (item.Scarce || candidate.Scarce)
+                && ScarceUnits(band, member, candidate.Name, item.Bomb) + (again ? owned : 0) >= ScarceLimit)
             {
                 return $"Escasa: ya hay {ScarceLimit} en la banda";
             }
 
             if (candidate.Group is { } group && candidate.Buyer is { } buyer)
             {
-                var chosen = member.Skills
-                    .Select(s => group.Items.FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, s)))
-                    .OfType<NamedText>()
-                    .ToList();
+                var chosen = Chosen(member, group);
+                if (chosen.FirstOrDefault(c => c.Includes.Any(i => UnitCostCalculator.SameItem(i, candidate.Name))) is { } includer)
+                {
+                    return $"Ya va con {includer.Name}";
+                }
+
                 if (buyer.Max is { } max && chosen.Count >= max)
                 {
                     return max == 1 ? $"Solo puede llevar una de {group.Title}" : $"Ya lleva {max} de {group.Title}";
@@ -373,12 +433,12 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 }
             }
 
-            if (owned == 0 && item.Bulky && worn.Bulky is not null)
+            if ((owned == 0 || again) && item.Bulky && worn.Bulky is not null)
             {
                 return $"Ya lleva algo con Armatoste ({worn.Bulky})";
             }
 
-            if (slot == LoadoutSlot.Weapon && owned == 0)
+            if (slot == LoadoutSlot.Weapon && (owned == 0 || again))
             {
                 if (worn.Alone is not null)
                 {
@@ -416,6 +476,16 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
         }
     }
 
+    /// <summary>Lo que lleva de una lista propia, sin contar lo que ya va dentro de otra (Garras con Garras envenenadas).</summary>
+    private static List<NamedText> Chosen(Miniature member, ExtraGroup group)
+    {
+        var chosen = member.Skills
+            .Select(s => group.Items.FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, s)))
+            .OfType<NamedText>()
+            .ToList();
+        return [.. chosen.Where(c => !chosen.Any(o => o != c && o.Includes.Any(i => UnitCostCalculator.SameItem(i, c.Name))))];
+    }
+
     /// <summary>Lo que falta para cumplir los mínimos de las listas propias (una especialidad, 10 ptos de Rarezas…).</summary>
     private IEnumerable<string> ExtraWarnings(Miniature member, Troop? troop, string? factionId, string? subfactionId)
     {
@@ -433,10 +503,7 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
                 continue;
             }
 
-            var chosen = member.Skills
-                .Select(s => group.Items.FirstOrDefault(i => UnitCostCalculator.SameItem(i.Name, s)))
-                .OfType<NamedText>()
-                .ToList();
+            var chosen = Chosen(member, group);
             if (chosen.Count < buyer.Min)
             {
                 yield return buyer.Min == 1
@@ -624,6 +691,16 @@ public sealed class LoadoutAdvisor(Rulebook book, GearLookup lookup, UnitCostCal
 
     private static string JoinOr(IReadOnlyList<string> names) =>
         (names.Count == 1 ? names[0] : $"{string.Join(", ", names.Take(names.Count - 1))} o {names[^1]}").ToLowerInvariant();
+
+    /// <summary>
+    /// Unidades de algo Escaso que ya llevan las demás miniaturas: cada arma repetida cuenta,
+    /// pero todas las bombas de una misma miniatura cuentan como una.
+    /// </summary>
+    private static int ScarceUnits(List<Miniature> band, Miniature member, string name, bool bomb) =>
+        band.Where(m => m.Id != member.Id)
+            .Select(m => m.Gear.Where(g => UnitCostCalculator.SameItem(UnitCostCalculator.Parse(g.Name).Name, name))
+                .Sum(g => UnitCostCalculator.Parse(g.Name).Quantity))
+            .Sum(units => bomb ? Math.Min(units, 1) : units);
 
     /// <summary>Armas que cuentan para el máximo: todas las bombas juntas son una sola.</summary>
     private static int CountWeapons(List<Item> worn) =>

@@ -102,7 +102,7 @@
     { "name": "Tridente", "kind": "Melee", "cost": 7, "combat": "+0", "strength": "+2", "penetration": "3" },
     { "name": "Arpón", "kind": "Ranged", "cost": 6, "range": "10/20/30", "strength": "F+1/F/F-1", "penetration": "5", "rules": ["Usar y tirar"], "notes": "6 puntos cada uno; hasta 3, que cuentan como una sola arma." },
     { "name": "Cañón de mano", "kind": "Ranged", "cost": 14, "range": "30/60/90", "strength": "8/7/6", "penetration": "4", "rules": ["Armatoste", "Escasa", "Mamotreto"], "singleUse": true, "notes": "Solo dispara una vez." },
-    { "name": "Pistola de mecha", "kind": "Ranged", "cost": 4, "range": "10/15/20", "strength": "4/3/2", "penetration": "2", "rules": ["Lentorra (X)"], "notes": "Lentorra (2). Se puede disparar en cuerpo a cuerpo (C+1, F4, Pen 2) y queda descargada." },
+    { "name": "Pistola de mecha", "kind": "Ranged", "cost": 4, "range": "10/15/20", "strength": "4/3/2", "penetration": "2", "rules": ["Lentorra (2)"], "notes": "Lentorra (2). Se puede disparar en cuerpo a cuerpo (C+1, F4, Pen 2) y queda descargada." },
     { "name": "Red", "kind": "Ranged", "cost": 6, "range": "5/10/15", "strength": "-", "penetration": "-", "rules": ["Usar y tirar"], "notes": "La miniatura alcanzada gasta sus 2 siguientes Acciones en quitársela; si combate antes, -3 a Combate; si Abate, se libera. No contra miniaturas trabadas." }
   ],
   "armors": [
