@@ -116,7 +116,8 @@ public sealed partial class RosterBuilder(Rulebook book, IReadOnlyList<StatDefin
     /// <summary>Un miembro tal como viene en una ficha de control.</summary>
     public Miniature FromPreset(PresetList list, PresetMember preset)
     {
-        var troop = book.FindFaction(list.FactionId)?.Troops.FirstOrDefault(t => t.Name == preset.Troop);
+        var troop = book.FindSubfaction(list.SubfactionId)?.Troops.FirstOrDefault(t => t.Name == preset.Troop)
+            ?? book.FindFaction(list.FactionId)?.Troops.FirstOrDefault(t => t.Name == preset.Troop);
         var member = new Miniature
         {
             Name = preset.Name ?? preset.Troop,

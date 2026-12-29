@@ -243,16 +243,36 @@ public sealed partial class UnitCostCalculator(Rulebook book)
         foreach (var candidates in Catalogs(troop, factionId, subfactionId))
         {
             var list = candidates.Where(c => c.Cost is not null).ToList();
-            var match = list.FirstOrDefault(c => c.Key == key)
-                ?? list.FirstOrDefault(c => c.Key == Singular(key))
-                ?? list.Where(c => key.StartsWith(c.Key + " ", StringComparison.Ordinal)).OrderByDescending(c => c.Key.Length).FirstOrDefault();
-            if (match is not null)
+            var exact = list.FirstOrDefault(c => c.Key == key) ?? list.FirstOrDefault(c => c.Key == Singular(key));
+            if (exact is not null)
             {
-                return match.Cost;
+                return exact.Cost;
+            }
+
+            var prefix = list.Where(c => key.StartsWith(c.Key + " ", StringComparison.Ordinal)).OrderByDescending(c => c.Key.Length).FirstOrDefault();
+            if (prefix is not null)
+            {
+                return prefix.Cost + AddOns(key[prefix.Key.Length..], factionId, subfactionId);
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Lo que se paga aparte y va escrito junto al arma en las fichas: "Filo medio incrustado" es filo medio
+    /// más Arma incrustada; "Rifle con mira telescópica" es rifle más Mira telescópica.
+    /// </summary>
+    private int AddOns(string rest, string? factionId, string? subfactionId)
+    {
+        var faction = book.FindFaction(factionId);
+        var owners = new[] { faction?.Subfactions.FirstOrDefault(s => s.Id == subfactionId), faction }.OfType<FactionRules>();
+        return owners.SelectMany(o => o.Gear)
+            .Concat(book.Gear)
+            .Where(g => g.Cost is not null && g.Requires.Count > 0)
+            .DistinctBy(g => g.Name)
+            .Where(g => g.Aliases.Append(g.Name).Any(a => (" " + rest + " ").Contains(" " + Key(a) + " ", StringComparison.Ordinal)))
+            .Sum(g => g.Cost!.Value);
     }
 
     /// <summary>Dónde buscar precios, de lo más concreto a lo más genérico.</summary>

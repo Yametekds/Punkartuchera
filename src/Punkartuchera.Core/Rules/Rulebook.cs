@@ -754,6 +754,9 @@ public sealed class PresetList
 
     public string FactionId { get; set; } = string.Empty;
 
+    /// <summary>Subfacción de la ficha (Slashers); nula si es de la facción base.</summary>
+    public string? SubfactionId { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public string? Url { get; set; }

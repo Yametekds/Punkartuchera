@@ -308,4 +308,48 @@ public class RulesAuditTests
         other.Skills.Add("Garras envenenadas");
         Assert.Equal("Ya va con Garras envenenadas", Option(_advisor.Advise(other, "mutardos"), "Garras").Blocked);
     }
+
+    [Fact]
+    public void Every_official_sheet_costs_what_the_book_says()
+    {
+        var wrong = new List<string>();
+        foreach (var list in Book.Lists)
+        {
+            foreach (var sheet in _builder.FromList(list))
+            {
+                var troop = _costs.FindTroop(sheet.Role, list.FactionId, list.SubfactionId)!;
+                if (troop.Personality)
+                {
+                    Assert.Equal(troop.Cost, sheet.Cost);
+                    continue;
+                }
+
+                var fresh = _builder.FromTroop(troop, list.FactionId);
+                var left = fresh.Gear.Select(g => g.Name).ToList();
+                fresh.Gear.AddRange(sheet.Gear.Where(g => !left.Remove(g.Name)).Select(g => new Equipment { Name = g.Name }));
+                fresh.Gear.RemoveAll(g => left.Remove(g.Name));
+                fresh.Skills.AddRange(sheet.Skills.Where(s => !fresh.Skills.Contains(s)));
+                fresh.Ammo = sheet.Ammo;
+                var total = _costs.Calculate(fresh, list.FactionId, list.SubfactionId).Total;
+                if (total != sheet.Cost)
+                {
+                    wrong.Add($"{list.Id} {sheet.Name}: ficha {sheet.Cost}, libro {total}");
+                }
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
+    [Fact]
+    public void The_slashers_sheet_is_a_legal_slashers_band()
+    {
+        var list = Book.FindList("slashers")!;
+        var band = new Band { Name = "Slashers", FactionId = "idos", SubfactionId = "slashers", Members = [.. _builder.FromList(list)] };
+
+        Assert.Equal(399, list.Cost);
+        Assert.Equal(399, band.Members.Sum(m => _costs.Calculate(m, "idos", "slashers").Total));
+        Assert.All(band.Members, m => Assert.Empty(_advisor.Advise(m, "idos", "slashers", band.Members).Warnings));
+        Assert.Empty(_composition.Check(band));
+    }
 }

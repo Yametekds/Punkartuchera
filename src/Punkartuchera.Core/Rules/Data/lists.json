@@ -219,7 +219,7 @@
         },
         {
           "troop": "Mutante",
-          "cost": 41,
+          "cost": 42,
           "weapons": [
             "Maza"
           ],
@@ -259,6 +259,9 @@
           "cost": 86,
           "weapons": [
             "Maza pesada"
+          ],
+          "skills": [
+            "Miembros extra"
           ]
         },
         {
@@ -286,7 +289,7 @@
         },
         {
           "troop": "Mutante",
-          "cost": 60,
+          "cost": 62,
           "weapons": [
             "Maza"
           ],
@@ -369,7 +372,7 @@
         },
         {
           "troop": "Dinamo",
-          "cost": 50,
+          "cost": 62,
           "weapons": [
             "Bomba incendiaria",
             "Bomba incendiaria"
@@ -439,7 +442,7 @@
         },
         {
           "troop": "Dinamo",
-          "cost": 61,
+          "cost": 55,
           "weapons": [
             "Bomba incendiaria"
           ],
@@ -579,7 +582,7 @@
         },
         {
           "troop": "Ceniza",
-          "cost": 33,
+          "cost": 31,
           "weapons": [
             "Filo pequeño"
           ],
@@ -610,7 +613,7 @@
         },
         {
           "troop": "Übersoldat",
-          "cost": 66,
+          "cost": 65,
           "weapons": [
             "Filo pesado"
           ],
@@ -695,7 +698,8 @@
           "cost": 70,
           "weapons": [
             "Filo medio incrustado"
-          ]
+          ],
+          "armor": "Cuero humano"
         },
         {
           "troop": "Desgarrador",
@@ -705,7 +709,8 @@
           ],
           "gear": [
             "Protección contra la contaminación"
-          ]
+          ],
+          "armor": "Cuero humano"
         },
         {
           "troop": "Despojo",
@@ -716,6 +721,66 @@
           "armor": "Cuero humano",
           "gear": [
             "Protección contra la contaminación"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slashers",
+      "factionId": "idos",
+      "subfactionId": "slashers",
+      "name": "Slashers",
+      "url": "https://punkapocalyptic.com/wp-content/uploads/2026/10/FichaControlSlashers.pdf",
+      "members": [
+        {
+          "troop": "Psycho-killer",
+          "name": "Psycho-killer con filo medio",
+          "cost": 80,
+          "weapons": [
+            "Filo medio"
+          ],
+          "armor": "Ropas resistentes",
+          "skills": [
+            "Imparable"
+          ]
+        },
+        {
+          "troop": "Psycho-killer",
+          "name": "Psycho-killer con motosierra",
+          "cost": 85,
+          "weapons": [
+            "Motosierra"
+          ],
+          "armor": "Cuero humano",
+          "skills": [
+            "Imparable"
+          ]
+        },
+        {
+          "troop": "Psycho-killer",
+          "name": "Psycho-killer con filo pequeño",
+          "cost": 64,
+          "weapons": [
+            "Filo pequeño"
+          ],
+          "armor": "Ropas resistentes",
+          "skills": [
+            "Sobrenatural"
+          ]
+        },
+        {
+          "troop": "La Familia de la Cabaña",
+          "cost": 150,
+          "weapons": [
+            "Radial",
+            "Filo pequeño"
+          ]
+        },
+        {
+          "troop": "Despojo",
+          "cost": 20,
+          "weapons": [
+            "Maza"
           ]
         }
       ]
@@ -738,7 +803,7 @@
         },
         {
           "troop": "Penitente",
-          "cost": 57,
+          "cost": 52,
           "weapons": [
             "Granada santa",
             "Botafumeiro tóxico"
@@ -790,7 +855,7 @@
       "members": [
         {
           "troop": "Jefe de pista",
-          "cost": 110,
+          "cost": 115,
           "ammo": 3,
           "weapons": [
             "Filo medio",
@@ -800,13 +865,14 @@
         },
         {
           "troop": "Forzudo",
-          "cost": 55,
+          "cost": 56,
           "weapons": [
             "Maza pesada"
           ],
           "gear": [
             "Flor escupe agua"
-          ]
+          ],
+          "armor": "Ropas resistentes"
         },
         {
           "troop": "Acróbata",
@@ -972,11 +1038,12 @@
           "cost": 55,
           "weapons": [
             "Filo medio"
-          ]
+          ],
+          "armor": "Cuero endurecido"
         },
         {
           "troop": "Viento",
-          "cost": 75,
+          "cost": 83,
           "weapons": [
             "Arco"
           ],

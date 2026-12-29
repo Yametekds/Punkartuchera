@@ -1,6 +1,9 @@
 [
   {
     "id": "slashers",
+    "weapons": [
+      { "name": "Radial", "kind": "Melee", "combat": "+0", "strength": "+3", "penetration": "4", "page": 5, "notes": "Motosierra pequeña a batería del Padre de la Cabaña. Si la tirada de Combate es par, cuenta como maza ligera; si es impar, F+3 y Pen 4." }
+    ],
     "baseTroops": ["Despojo", "Cosechador", "Glotón"],
     "sharedWeapons": ["Motosierra"],
     "name": "Slashers",
