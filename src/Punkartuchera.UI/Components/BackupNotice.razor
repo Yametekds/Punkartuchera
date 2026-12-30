@@ -1,0 +1,109 @@
+@* Aviso semanal para hacer copia de seguridad: sale con alguna banda propia, a los 7 días de la última
+   copia (o del primer día con bandas), salvo que se haya aplazado o sea la primera visita. *@
+@implements IDisposable
+@using Microsoft.JSInterop
+@using Punkartuchera.Core.Models
+@using Punkartuchera.Core.Storage
+@inject BackupReminder Reminder
+@inject IBandRepository Bands
+@inject DeviceFlags Flags
+@inject StampNotifier Stamps
+
+@if (_visible)
+{
+    <aside class="notice notice--warning backup-notice" aria-labelledby="backup-notice-title">
+        <div class="stack">
+            <strong id="backup-notice-title">Tus bandas van sin chaleco</strong>
+            @if (_neverMade)
+            {
+                <p>Aún no has hecho ninguna copia de seguridad: si el móvil palma, tus bandas palman con él.</p>
+            }
+            else
+            {
+                <p>Hace @_days días que no haces copia de seguridad: si el móvil palma, tus bandas palman con él.</p>
+            }
+            @if (_error)
+            {
+                <p role="alert">No se pudo sacar el archivo. Prueba otra vez.</p>
+            }
+            <div class="actions">
+                <button type="button" class="btn btn--primary" disabled="@_busy" @onclick="MakeAsync">
+                    <Icon Path="@Icons.Share" /> Hacer copia
+                </button>
+                <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="SnoozeAsync">Ahora no</button>
+            </div>
+        </div>
+    </aside>
+}
+
+@code {
+    private const string BetaFlag = "beta-vista";
+
+    private bool _visible;
+    private bool _neverMade;
+    private int _days;
+    private bool _busy;
+    private bool _error;
+
+    // Solo en la app en marcha: en las páginas prerenderizadas no hay navegador al que preguntar.
+    protected override async Task OnInitializedAsync()
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
+
+        Reminder.Made += OnMade;
+        var now = DateTimeOffset.UtcNow;
+        var betaPending = !await Flags.IsSetAsync(BetaFlag);
+        var hasOwnBands = (await Bands.GetAllAsync()).Any(b => b.Ownership == BandOwnership.Own);
+        var last = await Flags.GetDateAsync(BackupReminder.LastFlag);
+        var since = await Flags.GetDateAsync(BackupReminder.SinceFlag);
+        if (hasOwnBands && last is null && since is null)
+        {
+            since = now;
+            await Flags.SetDateAsync(BackupReminder.SinceFlag, now);
+        }
+
+        var from = BackupReminder.CountFrom(last, since);
+        var snoozedUntil = await Flags.GetDateAsync(BackupReminder.SnoozeFlag);
+        _neverMade = last is null;
+        _days = from is { } f ? (int)(now - f).TotalDays : 0;
+        _visible = BackupReminder.ShowNotice(betaPending, hasOwnBands, from, snoozedUntil, now);
+    }
+
+    private async Task MakeAsync()
+    {
+        _busy = true;
+        _error = false;
+        try
+        {
+            if (await Reminder.MakeAsync() is not null)
+            {
+                Stamps.Stamp("A salvo");
+            }
+        }
+        catch (JSException)
+        {
+            _error = true;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SnoozeAsync()
+    {
+        _visible = false;
+        await Reminder.SnoozeAsync();
+    }
+
+    private void OnMade()
+    {
+        _visible = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Reminder.Made -= OnMade;
+}

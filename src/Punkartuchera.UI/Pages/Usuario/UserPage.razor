@@ -4,7 +4,7 @@
 @using Punkartuchera.UI.Storage
 @inject LocalUserProfileStore Profiles
 @inject BackupService Backups
-@inject FileSharer Sharer
+@inject BackupReminder Reminder
 @inject StampNotifier Stamps
 @inject NavigationManager Navigation
 
@@ -237,10 +237,8 @@
         _pending = null;
         try
         {
-            var backup = await Backups.CreateAsync();
-            var outcome = await Sharer.ShareAsync(backup.FileName, backup.Content, "Copia de Punkartuchera",
-                $"Copia de seguridad de {backup.Summary.Nickname}");
-            if (outcome != ShareOutcome.Cancelled)
+            var backup = await Reminder.MakeAsync();
+            if (backup is not null)
             {
                 _made = backup;
                 Stamps.Stamp("A salvo");
