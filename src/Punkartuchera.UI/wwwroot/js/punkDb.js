@@ -6,6 +6,24 @@ const DB_VERSION = 4;
 const STORES = ['bands', 'photos', 'matches', 'tournaments', 'campaigns'];
 
 let dbPromise;
+let protectAsked = false;
+
+// Pide al navegador que no borre los datos cuando falte espacio. Se pide al guardar algo, una vez
+// por visita y solo si aún no están protegidos; si no se puede, todo sigue igual.
+async function protectOnce() {
+    if (protectAsked) {
+        return;
+    }
+    protectAsked = true;
+    try {
+        const storage = navigator.storage;
+        if (storage?.persist && !(await storage.persisted?.())) {
+            await storage.persist();
+        }
+    } catch {
+        // Sin protección, los datos se guardan igual.
+    }
+}
 
 function openDb() {
     return new Promise((resolve, reject) => {
@@ -64,6 +82,7 @@ export async function get(store, key) {
 
 export async function put(store, key, value) {
     await run(store, 'readwrite', s => s.put({ key, value }));
+    protectOnce();
 }
 
 export async function remove(store, key) {
