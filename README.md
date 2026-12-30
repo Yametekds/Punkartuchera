@@ -6,6 +6,8 @@
 
 Gestor de bandas para el juego de escaramuzas **Punkapocalyptic**: crea tus bandas, haz fotos a tus miniaturas y consulta sus atributos de un vistazo, también sin conexión.
 
+Úsala en **[punkartuchera.com](https://punkartuchera.com/)**.
+
 Es una aplicación web progresiva (PWA) hecha con Blazor WebAssembly. Se instala en el móvil desde el navegador y guarda los datos en el propio dispositivo.
 
 ## Funciones
