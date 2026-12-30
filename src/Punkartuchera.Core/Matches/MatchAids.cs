@@ -88,22 +88,15 @@ public sealed class MatchAid
 public sealed record DownFeed(string Key, int Amount);
 
 /// <summary>Ayudas de una banda en una partida: las de toda la banda y las de cada miembro, por su orden.</summary>
-public sealed class BandAids
+public sealed class BandAids(IReadOnlyList<MatchAid> band, IReadOnlyList<IReadOnlyList<MatchAid>> members, IReadOnlyList<DownFeed?> downFeeds)
 {
     public static readonly BandAids None = new([], [], []);
 
-    public BandAids(IReadOnlyList<MatchAid> band, IReadOnlyList<IReadOnlyList<MatchAid>> members, IReadOnlyList<DownFeed?> downFeeds)
-    {
-        Band = band;
-        Members = members;
-        DownFeeds = downFeeds;
-    }
+    public IReadOnlyList<MatchAid> Band { get; } = band;
 
-    public IReadOnlyList<MatchAid> Band { get; }
+    public IReadOnlyList<IReadOnlyList<MatchAid>> Members { get; } = members;
 
-    public IReadOnlyList<IReadOnlyList<MatchAid>> Members { get; }
-
-    public IReadOnlyList<DownFeed?> DownFeeds { get; }
+    public IReadOnlyList<DownFeed?> DownFeeds { get; } = downFeeds;
 
     public IReadOnlyList<MatchAid> Of(int index) => index >= 0 && index < Members.Count ? Members[index] : [];
 

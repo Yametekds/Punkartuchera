@@ -47,7 +47,7 @@ else
                 <span class="field__label">Qué pasa y cómo se puntúa</span>
                 <p class="muted">Texto y fotos en el orden que quieras: el plano entre medias, la ilustración al final…</p>
                 <CampaignBlocksEditor Blocks="step.Blocks" Placeholder="Despliegue, objetivos, qué da puntos y qué se arrastra a la siguiente…"
-                                      OnPhotoStored="key => _newPhotos.Add(key)" />
+                                      OnPhotoStored="NewPhotos.Add" />
             </div>
         }
         else
@@ -101,9 +101,9 @@ else
     private bool _handwritten;
     private bool _loading = true;
     private bool _busy;
-    private bool _saved;
     private string? _error;
-    private readonly List<string> _newPhotos = [];
+    private PendingPhotos? _pendingPhotos;
+    private PendingPhotos NewPhotos => _pendingPhotos ??= new(Photos);
 
     private string BackHref => $"campanas/{Id}";
 
@@ -178,8 +178,7 @@ else
         try
         {
             await Campaigns.SaveAsync(_campaign!);
-            _saved = true;
-            await DiscardUnusedAsync(_campaign!.StoredPhotoKeys().ToHashSet());
+            await NewPhotos.KeepAsync(_campaign!.StoredPhotoKeys());
             Navigation.NavigateTo(BackHref);
         }
         catch (CampaignException ex)
@@ -196,21 +195,5 @@ else
         }
     }
 
-    private async Task DiscardUnusedAsync(IReadOnlySet<string> keep)
-    {
-        foreach (var key in _newPhotos.Where(k => !keep.Contains(k)))
-        {
-            await Photos.DeleteAsync(key);
-        }
-
-        _newPhotos.Clear();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (!_saved)
-        {
-            await DiscardUnusedAsync(new HashSet<string>());
-        }
-    }
+    public ValueTask DisposeAsync() => _pendingPhotos?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

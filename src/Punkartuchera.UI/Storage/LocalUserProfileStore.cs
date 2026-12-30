@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
-using Punkartuchera.UI.Services;
 using Punkartuchera.Core.Users;
+using Punkartuchera.UI.Services;
 
 namespace Punkartuchera.UI.Storage;
 
@@ -27,7 +27,7 @@ public sealed class LocalUserProfileStore(IJSRuntime js, ILogger<LocalUserProfil
         }
         catch (JsonException ex)
         {
-            logger.LogWarning(ex, "Perfil guardado que no se puede leer: se usan los valores de serie.");
+            logger.UnreadableProfile(ex);
             return new UserProfile();
         }
     }

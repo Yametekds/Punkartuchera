@@ -77,7 +77,7 @@ public class OnlineTournamentTests
         var anaView = (await _ana.Store.GetAsync(anaCopy.Id))!;
         Assert.NotNull(anaView.CurrentRound!.Pairings[0].Result);
         Assert.Null(anaView.Online!.PendingReport);
-        Assert.Equal(3, TournamentStandings.Compute(anaView).First().Points);
+        Assert.Equal(3, TournamentStandings.Compute(anaView)[0].Points);
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public class OnlineTournamentTests
             }
         }
 
-        public RelayTicket Create(FakeRelay host)
+        public RelayTicket Create()
         {
             var code = MatchCode.Generate();
             var id = Guid.NewGuid().ToString("N");
@@ -479,7 +479,7 @@ public class OnlineTournamentTests
 
         public bool IsConfigured => true;
 
-        public Task<RelayTicket> CreateAsync(CancellationToken cancellationToken = default) => Task.FromResult(server.Create(this));
+        public Task<RelayTicket> CreateAsync(CancellationToken cancellationToken = default) => Task.FromResult(server.Create());
 
         public Task<RelayTicket?> JoinAsync(string code, CancellationToken cancellationToken = default) => Task.FromResult(server.Join(code));
 

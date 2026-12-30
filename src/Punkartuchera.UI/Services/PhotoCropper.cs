@@ -44,7 +44,7 @@ public sealed class PhotoCropper(IJSRuntime js) : JsModule(js, "photoCrop.js")
         await module.InvokeVoidAsync("cancel");
     }
 
-    protected override async Task OnDisposingAsync(IJSObjectReference module) => await module.InvokeVoidAsync("cancel");
+    protected override async Task OnDisposingAsync(IJSObjectReference jsModule) => await jsModule.InvokeVoidAsync("cancel");
 }
 
 /// <summary>Resultado de leer una foto: Status es "ok", "empty" o "error".</summary>

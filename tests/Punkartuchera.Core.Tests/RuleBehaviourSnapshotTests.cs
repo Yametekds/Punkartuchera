@@ -114,7 +114,7 @@ public class RuleBehaviourSnapshotTests
         var ranged = Weapons.Of(member, factionId).Select(w => $"{w.Name}:{w.Kind}{(w.ReloadActions > 0 ? w.ReloadActions : "")}{(w.Quantity > 1 ? "x" + w.Quantity : "")}").ToList();
         var warnings = Advisor.Advise(member, factionId, subfactionId).Warnings;
         return $"Bl {armor.Value} ({string.Join(", ", armor.Sources)}){(armor.Situational.Count > 0 ? " sit: " + string.Join(" | ", armor.Situational) : "")}"
-            + $" · dist: {(ranged.Any() ? string.Join(", ", ranged) : "-")}"
+            + $" · dist: {(ranged.Count > 0 ? string.Join(", ", ranged) : "-")}"
             + (warnings.Count > 0 ? " · avisos: " + string.Join(" | ", warnings) : "");
     }
 

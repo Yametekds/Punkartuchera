@@ -384,7 +384,7 @@ static string StructuredData(Uri site, string description)
 // Datos estructurados en un <script type="application/ld+json">. No se ejecuta, así que la CSP no lo bloquea.
 static string JsonLd(Dictionary<string, object> data)
 {
-    var json = System.Text.Json.JsonSerializer.Serialize(data, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    var json = System.Text.Json.JsonSerializer.Serialize(data, JsonLdOptions.Value);
     return $"""    <script type="application/ld+json">{json.Replace("</", "<\\/", StringComparison.Ordinal)}</script>""" + "\n";
 }
 
@@ -489,4 +489,9 @@ sealed class NoNavigationInterception : INavigationInterception
 sealed class NoScrollToLocationHash : IScrollToLocationHash
 {
     public Task RefreshScrollPositionForHash(string locationAbsoluteUri) => Task.CompletedTask;
+}
+
+static class JsonLdOptions
+{
+    public static readonly System.Text.Json.JsonSerializerOptions Value = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 }

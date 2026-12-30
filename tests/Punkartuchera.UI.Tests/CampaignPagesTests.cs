@@ -39,7 +39,7 @@ public class CampaignPagesTests : UiTestContext
 
         var page = Render<MatchPage>();
         page.WaitForAssertion(() => Assert.Contains("Campaña Verano", page.Markup, StringComparison.Ordinal));
-        var ownTiles = page.FindAll(".faction-grid").First().QuerySelectorAll("button");
+        var ownTiles = page.FindAll(".faction-grid")[0].QuerySelectorAll("button");
         Assert.Equal(["Los Míos"], ownTiles.Select(t => t.TextContent.Trim()));
         var firstStep = MissionCatalog.All.Single(m => m.Campaign == MissionCatalog.SummerCampaign && m.CampaignStep == 1);
         Assert.Contains(firstStep.Name, page.Find(".mission-picker__name").TextContent, StringComparison.Ordinal);
@@ -106,7 +106,7 @@ public class CampaignPagesTests : UiTestContext
         await matches.SetMemberAsync(MatchSide.Own, 0, down: true);
 
         var page = Render<MatchPage>();
-        page.WaitForAssertion(() => page.FindAll("button").Single(b => b.TextContent.Contains("Guardar en la campaña", StringComparison.Ordinal)));
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("button"), b => b.TextContent.Contains("Guardar en la campaña", StringComparison.Ordinal)));
         page.FindAll("button").Single(b => b.TextContent.Contains("Guardar en la campaña", StringComparison.Ordinal)).Click();
         page.FindAll("button").Single(b => b.TextContent.Contains("Sí, se acabó", StringComparison.Ordinal)).Click();
 

@@ -16,7 +16,7 @@ Móvil B <════════════ WebSocket ═══════�
 | --- | --- |
 | `relay` | El relé en TypeScript. `src/index.ts` (rutas, CORS y límites por IP), `src/room.ts` (el Durable Object de cada partida), `src/protocol.ts` (códigos, tipos de mensaje y límites), `wrangler.jsonc` (configuración de Cloudflare). |
 | `src/Punkartuchera.Relay.Contracts` | Lo que usa la app del protocolo: `MatchCode` (generar y normalizar códigos), `RelayTicket`, rutas, límites y códigos de cierre. Los mismos valores que `relay/src/protocol.ts`. |
-| `src/Punkartuchera.Core/Matches` | `MatchService` (la partida, local o en línea), `MatchMessage` (protocolo entre móviles) e `IMatchRelay`. |
+| `src/Punkartuchera.Core/Matches` | `MatchService` (la partida, local o en línea; la parte en línea va en `MatchService.Online.cs`), `MatchSync` (cómo se ponen de acuerdo los dos móviles en ronda, misión y rival), `MatchMessage` (protocolo entre móviles) e `IMatchRelay`. |
 | `src/Punkartuchera.UI` | `WebSocketMatchRelay` (cliente HTTP + WebSocket), `IndexedDbActiveMatchStore` y la página `/partida`. |
 | `.github/workflows/relay.yml` | Publica el relé desde GitHub (opcional). |
 
