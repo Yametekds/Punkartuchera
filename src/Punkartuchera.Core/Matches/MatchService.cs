@@ -46,6 +46,8 @@ public sealed class MatchService(
 
     public event Action? Changed;
 
+    public event Action<int>? RivalAppeared;
+
     public async Task<ActiveMatch?> RestoreAsync(CancellationToken cancellationToken = default)
     {
         if (_restored)
@@ -344,7 +346,7 @@ public sealed class MatchService(
         }
     }
 
-    public async Task SetMemberAsync(MatchSide side, int index, bool? activated = null, bool? down = null, CancellationToken cancellationToken = default)
+    public async Task SetMemberAsync(MatchSide side, int index, bool? activated = null, bool? down = null, bool? hidden = null, CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -363,6 +365,17 @@ public sealed class MatchService(
 
             members[index].Activated = activated ?? members[index].Activated;
             members[index].Down = down ?? members[index].Down;
+
+            // Solo se infiltra antes de que empiece el Turno 2; salir se puede en cualquier momento.
+            if (hidden is { } infiltrated && (!infiltrated || match.Round == 1))
+            {
+                members[index].Hidden = infiltrated;
+                if (infiltrated)
+                {
+                    members[index].Activated = false;
+                }
+            }
+
             await SaveAsync(match, cancellationToken);
         }
         finally
@@ -728,6 +741,7 @@ public sealed class MatchService(
 
         MatchMessage? answer = null;
         List<int>? missing = null;
+        List<int> appeared = [];
         var bothReady = false;
         if (message.Type == MessageTypes.Photo && message.Need is { } need)
         {
@@ -753,7 +767,7 @@ public sealed class MatchService(
                     }
 
                     ApplyRound(match, message.Round, message.Stamp, message.Over);
-                    ApplyRivalMembers(match, message.Members);
+                    appeared = ApplyRivalMembers(match, message.Members);
                     ApplyRivalCounters(match, message);
                     ApplyMission(match, message.Mission, message.MissionStamp);
                     bothReady = ApplyRivalReady(match, message.Ready, message.Stamp);
@@ -770,7 +784,7 @@ public sealed class MatchService(
                     break;
 
                 case MessageTypes.Status:
-                    ApplyRivalMembers(match, message.Members);
+                    appeared = ApplyRivalMembers(match, message.Members);
                     ApplyRivalCounters(match, message);
                     break;
 
@@ -809,6 +823,11 @@ public sealed class MatchService(
         }
 
         Notify();
+        foreach (var index in appeared)
+        {
+            RivalAppeared?.Invoke(index);
+        }
+
         if (answer is not null)
         {
             await SendAsync(answer, CancellationToken.None);
@@ -989,6 +1008,7 @@ public sealed class MatchService(
         {
             match.Rival[i].Activated = previous[i].Activated;
             match.Rival[i].Down = previous[i].Down;
+            match.Rival[i].Hidden = previous[i].Hidden;
         }
 
         return true;
@@ -1075,18 +1095,28 @@ public sealed class MatchService(
         }
     }
 
-    private static void ApplyRivalMembers(ActiveMatch match, List<MemberFlags>? flags)
+    /// <summary>Pone el estado que manda el rival y devuelve los miembros suyos que acaban de salir de la infiltración.</summary>
+    private static List<int> ApplyRivalMembers(ActiveMatch match, List<MemberFlags>? flags)
     {
+        var appeared = new List<int>();
         if (flags is null)
         {
-            return;
+            return appeared;
         }
 
         for (var i = 0; i < Math.Min(flags.Count, match.Rival.Count); i++)
         {
+            if (match.Rival[i].Hidden && !flags[i].Hidden)
+            {
+                appeared.Add(i);
+            }
+
             match.Rival[i].Activated = flags[i].Activated;
             match.Rival[i].Down = flags[i].Down;
+            match.Rival[i].Hidden = flags[i].Hidden;
         }
+
+        return appeared;
     }
 
     private static void ApplyRivalCounters(ActiveMatch match, MatchMessage message)
@@ -1193,7 +1223,7 @@ public sealed class MatchService(
     };
 
     private static List<MemberFlags> Flags(List<MatchMember> members) =>
-        members.Select(m => new MemberFlags { Activated = m.Activated, Down = m.Down }).ToList();
+        members.Select(m => new MemberFlags { Activated = m.Activated, Down = m.Down, Hidden = m.Hidden }).ToList();
 
     private static List<int> PicturesOf(Band band) =>
         band.Members

@@ -1,0 +1,82 @@
+@implements IDisposable
+@inject PhotoUrlProvider PhotoUrls
+
+@* Entrada de una mini infiltrada: su foto cruza la pantalla de derecha a izquierda con una frase al azar. *@
+<div class="reveal" role="status" aria-live="assertive" @onclick="Close">
+    <div class="reveal__card">
+        <span class="reveal__kicker">¡Infiltrada!</span>
+        <div class="reveal__photo @(_url is null || _broken ? "reveal__photo--emblem" : null)">
+            @if (_url is not null && !_broken)
+            {
+                <img src="@_url" alt="@Name" @onerror="() => _broken = true" />
+            }
+            else if (Emblem is not null)
+            {
+                <img class="reveal__emblem" src="@Emblem" alt="" />
+            }
+            else
+            {
+                <Icon Path="@Icons.Skull" Class="portrait__empty" />
+            }
+        </div>
+        <strong class="reveal__name">@Name</strong>
+        <p class="reveal__line">@Line</p>
+    </div>
+</div>
+
+@code {
+    /// <summary>Lo que tarda en cerrarse sola.</summary>
+    public static readonly TimeSpan Duration = TimeSpan.FromSeconds(3.2);
+
+    [Parameter] public PhotoRef? Photo { get; set; }
+
+    [Parameter] public string Name { get; set; } = string.Empty;
+
+    [Parameter] public string Line { get; set; } = string.Empty;
+
+    /// <summary>Emblema de la facción, para la mini sin foto.</summary>
+    [Parameter] public string? Emblem { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private readonly CancellationTokenSource _timer = new();
+    private string? _url;
+    private bool _broken;
+    private bool _closed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _url = await PhotoUrls.GetUrlAsync(Photo);
+        _ = CloseLaterAsync();
+    }
+
+    private async Task CloseLaterAsync()
+    {
+        try
+        {
+            await Task.Delay(Duration, _timer.Token);
+            await InvokeAsync(Close);
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task Close()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        await _timer.CancelAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    public void Dispose()
+    {
+        _timer.Cancel();
+        _timer.Dispose();
+    }
+}

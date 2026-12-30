@@ -199,6 +199,54 @@ public class MatchServiceTests
     }
 
     [Fact]
+    public async Task Infiltrated_member_stays_hidden_for_the_rival_until_it_appears()
+    {
+        await StartOnlineAsync();
+        var appeared = new List<int>();
+        _guest.Matches.RivalAppeared += appeared.Add;
+
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 1, hidden: true);
+        Assert.True(_host.Matches.Current!.Own[1].Hidden);
+        Assert.True(_guest.Matches.Current!.Rival[1].Hidden);
+        Assert.Empty(appeared);
+
+        await _guest.Matches.SetRoundAsync(2);
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 1, hidden: false);
+
+        Assert.False(_guest.Matches.Current.Rival[1].Hidden);
+        Assert.Equal([1], appeared);
+    }
+
+    [Fact]
+    public async Task Infiltrating_only_works_in_the_first_round_and_survives_a_reload()
+    {
+        var own = await _host.AddBandAsync("Los Oxidados", "Morro", "Chispas");
+        var rival = await _host.AddBandAsync("Las Ratas", "Roedora");
+        await _host.Matches.StartLocalAsync(own.Id, rival.Id);
+
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 0, activated: true);
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 0, hidden: true);
+        Assert.False(_host.Matches.Current!.Own[0].Activated);
+
+        await _host.Matches.SetRoundAsync(2);
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 1, hidden: true);
+
+        var reloaded = new MatchService(_host.Store, new FakeRelay(_server), _host.Bands, _host.Exchange, _host.Photos);
+        var match = await reloaded.RestoreAsync();
+        Assert.True(match!.Own[0].Hidden);
+        Assert.False(match.Own[1].Hidden);
+    }
+
+    [Fact]
+    public void Visible_members_do_not_send_the_hidden_flag()
+    {
+        var json = MatchMessage.Serialize(new MatchMessage { Type = MessageTypes.Status, Members = [new MemberFlags(), new MemberFlags { Hidden = true }] });
+
+        Assert.Equal(1, json.Split("\"h\"").Length - 1);
+        Assert.True(MatchMessage.TryParse(json)!.Members![1].Hidden);
+    }
+
+    [Fact]
     public async Task Local_match_tracks_both_bands_and_survives_a_reload()
     {
         var own = await _host.AddBandAsync("Los Oxidados", "Morro", "Chispas");

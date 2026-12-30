@@ -154,6 +154,11 @@ public sealed class MemberFlags
     [JsonPropertyName("a")] public bool Activated { get; set; }
 
     [JsonPropertyName("d")] public bool Down { get; set; }
+
+    /// <summary>Infiltrada: el rival no la ve hasta que aparece.</summary>
+    [JsonPropertyName("h")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Hidden { get; set; }
 }
 
 [JsonSourceGenerationOptions(

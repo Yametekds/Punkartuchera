@@ -132,4 +132,64 @@ public class MatchPageTests : UiTestContext
         page.WaitForAssertion(() => page.Find("button.btn--primary"));
         Assert.Empty(page.FindAll(".mission-condition"));
     }
+
+    [Fact]
+    public async Task An_infiltrated_member_waits_off_the_table_and_appears_with_its_entry()
+    {
+        var own = await CreateBandAsync("Los Chatarras", "chatarreros-1");
+        var rival = await CreateBandAsync("Los Otros", "mutardos-1");
+        var matches = Get<IMatchService>();
+        await matches.StartLocalAsync(own.Id, rival.Id);
+        var sonda = matches.Current!.Own.FindIndex(m => m.Role == "Sonda");
+        var page = Render<MatchPage>();
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("#match-side-own .match-member__infiltrate")));
+        page.Find("#match-side-own .match-member__infiltrate").Click();
+
+        page.WaitForAssertion(() => Assert.True(matches.Current!.Own[sonda].Hidden));
+        var count = page.Find("#match-side-own .match-side__count").TextContent;
+        Assert.Contains($"{own.Members.Count - 1} por actuar", count, StringComparison.Ordinal);
+        Assert.Contains("1 infiltrada", count, StringComparison.Ordinal);
+
+        await matches.SetRoundAsync(2);
+        page.WaitForAssertion(() => page.Find("#match-side-own .match-infiltration"));
+        Assert.Empty(page.FindAll("#match-side-own .match-member__infiltrate"));
+
+        page.Find("#match-side-own .match-toggle--appear").Click();
+
+        page.WaitForAssertion(() => Assert.False(matches.Current!.Own[sonda].Hidden));
+        var reveal = page.Find(".reveal");
+        var name = matches.Current!.Own[sonda].Name;
+        Assert.Equal(name, page.Find(".reveal__name").TextContent);
+        Assert.Contains(name, page.Find(".reveal__line").TextContent, StringComparison.Ordinal);
+
+        reveal.Click();
+        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".reveal")));
+    }
+
+    [Fact]
+    public async Task Leaving_round_four_warns_about_members_still_infiltrated()
+    {
+        var own = await CreateBandAsync("Los Chatarras", "chatarreros-1");
+        var rival = await CreateBandAsync("Los Otros", "mutardos-1");
+        var matches = Get<IMatchService>();
+        await matches.StartLocalAsync(own.Id, rival.Id);
+        var sonda = matches.Current!.Own.FindIndex(m => m.Role == "Sonda");
+        await matches.SetMemberAsync(MatchSide.Own, sonda, hidden: true);
+        await matches.SetRoundAsync(4);
+        foreach (var side in new[] { MatchSide.Own, MatchSide.Rival })
+        {
+            for (var i = 0; i < matches.Current!.MembersOf(side).Count; i++)
+            {
+                await matches.SetMemberAsync(side, i, activated: true);
+            }
+        }
+
+        var page = Render<MatchPage>();
+        page.WaitForAssertion(() => page.Find(".match-bar__next"));
+        page.Find(".match-bar__next").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("última oportunidad", page.Find(".match-bar__confirm").TextContent, StringComparison.Ordinal));
+        Assert.Equal(4, matches.Current!.Round);
+    }
 }

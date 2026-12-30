@@ -21,6 +21,9 @@ public interface IMatchService
     /// <summary>Se lanza cuando cambia la partida o la conexión, también por mensajes del rival.</summary>
     event Action? Changed;
 
+    /// <summary>En línea, una mini del rival acaba de salir de la infiltración (índice en <see cref="ActiveMatch.Rival"/>).</summary>
+    event Action<int>? RivalAppeared;
+
     /// <summary>Recupera la partida que estaba en pantalla y, si es en línea, vuelve a conectar.</summary>
     Task<ActiveMatch?> RestoreAsync(CancellationToken cancellationToken = default);
 
@@ -72,7 +75,11 @@ public interface IMatchService
     /// Marca a un miembro como activado o como baja. En línea solo se pueden tocar los de la banda propia:
     /// los del rival los marca él en su móvil.
     /// </summary>
-    Task SetMemberAsync(MatchSide side, int index, bool? activated = null, bool? down = null, CancellationToken cancellationToken = default);
+    /// <remarks>
+    /// <paramref name="hidden"/> deja a la mini infiltrada (fuera de la mesa) o la hace aparecer.
+    /// Infiltrarla solo vale en la ronda 1; en línea, el rival no la ve hasta que aparece.
+    /// </remarks>
+    Task SetMemberAsync(MatchSide side, int index, bool? activated = null, bool? down = null, bool? hidden = null, CancellationToken cancellationToken = default);
 
     /// <summary>Termina la partida de pantalla y la borra con sus fotos. En línea, la cierra también para el rival.</summary>
     Task EndAsync(CancellationToken cancellationToken = default);
