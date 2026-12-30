@@ -77,7 +77,7 @@
     ],
     "troops": [
       {
-        "name": "Gorila", "cost": 50, "page": 6, "personality": true,
+        "name": "Gorila", "cost": 50, "page": 6, "personality": true, "openLoadout": true,
         "stats": { "a": "2", "c": "5", "p": "2", "ag": "3", "f": "4", "d": "4", "t": "2" },
         "weaponRule": "Una", "weaponMin": 1, "weaponMax": 1,
         "weaponOptions": [{ "name": "Maza", "cost": 5 }, { "name": "Maza pesada", "cost": 6 }, { "name": "Filo pesado", "cost": 8 }, { "name": "Filo medio", "cost": 10 }],
@@ -92,9 +92,24 @@
         ]
       }
     ],
+    "extras": [
+      {
+        "title": "Entrenamiento del Gorila", "page": 6,
+        "perBand": 1,
+        "buyers": [{ "troop": "Gorila", "min": 1, "max": 1 }],
+        "items": [
+          { "name": "Aplastador", "cost": 0, "text": "Fuerza 6, pero Combate 4." },
+          { "name": "Ágil", "cost": 0, "text": "Agilidad 6." },
+          { "name": "Experto", "cost": 0, "text": "Combate 7, pero Fuerza 3." },
+          { "name": "Sutil", "cost": 0, "text": "Acciones 3, pero Combate 3." },
+          { "name": "Tanque", "cost": 0, "text": "Dureza 6, pero Agilidad 2." }
+        ],
+        "intro": "Cada Gorila elige una mejora, sin repetir en la banda."
+      }
+    ],
     "weapons": [
-      { "name": "Desbrozadora", "kind": "Melee", "cost": 4, "combat": "+0", "strength": "+4", "penetration": "3", "rules": ["A dos manos", "Combustible (X)", "Escasa"], "page": 7, "notes": "Combustible (5), 1 carga por Acción encendida. Si un enemigo mueve a 2,5 cm, gasta 1 carga y queda trabado como en un Asalto sin bonificadores. Sin cargas es una maza pesada. Pueden usarla los Ascuas." },
-      { "name": "Sierra de mano", "kind": "Melee", "cost": 8, "combat": "+0", "strength": "+2", "penetration": "5", "rules": ["Combustible (X)", "Escasa"], "page": 7, "notes": "Combustible (5), 1 carga por Acción encendida. Sin cargas es un filo pequeño. Pueden usarla los Ascuas." }
+      { "name": "Desbrozadora", "kind": "Melee", "cost": 4, "combat": "+0", "strength": "+4", "penetration": "3", "rules": ["A dos manos", "Combustible (5)", "Escasa"], "page": 7, "notes": "Combustible (5), 1 carga por Acción encendida. Si un enemigo mueve a 2,5 cm, gasta 1 carga y queda trabado como en un Asalto sin bonificadores. Sin cargas es una maza pesada. Pueden usarla los Ascuas." },
+      { "name": "Sierra de mano", "kind": "Melee", "cost": 8, "combat": "+0", "strength": "+2", "penetration": "5", "rules": ["Combustible (5)", "Escasa"], "page": 7, "notes": "Combustible (5), 1 carga por Acción encendida. Sin cargas es un filo pequeño. Pueden usarla los Ascuas." }
     ]
   },
   {
@@ -127,7 +142,6 @@
         "weaponOptions": [{ "name": "Maza ligera", "cost": 3 }, { "name": "Filo pequeño", "cost": 4 }, { "name": "Maza", "cost": 5 }, { "name": "Pistola", "cost": 5 }, { "name": "Filo medio", "cost": 10 }],
         "armor": "Cuero endurecido",
         "armorOptions": [{ "name": "Armadura metálica", "cost": 10 }, { "name": "Chaleco antibalas", "cost": 10 }],
-        "equipmentOptions": [{ "name": "Motocicleta", "cost": 15 }, { "name": "Motocicleta con sidecar", "cost": 20 }, { "name": "Quad", "cost": 25 }],
         "specialRules": ["Montada", "Raudo"],
         "rules": [
           { "name": "Vehículo", "text": "Sin moto de base: elige uno y mantiene todas las reglas de Darle caña.\n• Motocicleta: la de siempre.\n• Sidecar: -1 Agilidad, lleva un Ceniza extra que puede disparar (con el -1 de Montada); peana de 55 mm.\n• Quad: -2 Agilidad, Todoterreno; peana de 55 mm; puede Arrollar: si atraviesa a un enemigo sin quedar en contacto, este tira Agilidad o sufre impacto F3 (si la supera, se desplaza 5 cm a elección del Chispa)." },
@@ -145,8 +159,23 @@
         ]
       }
     ],
+    "troopOptions": {
+      "Ceniza": [{ "name": "Lanzatrueno", "cost": 6 }]
+    },
+    "extras": [
+      {
+        "title": "Vehículos del Chispa", "page": 10,
+        "buyers": [{ "troop": "Chispa rugiente", "min": 1, "max": 1 }],
+        "items": [
+          { "name": "Motocicleta", "cost": 15, "text": "La moto de toda la vida." },
+          { "name": "Motocicleta con sidecar", "cost": 20, "text": "-1 Agilidad y un Ceniza extra que puede disparar (con el -1 de Montada). Peana de 55 mm." },
+          { "name": "Quad", "cost": 25, "text": "-2 Agilidad, Todoterreno y puede Arrollar. Peana de 55 mm." }
+        ],
+        "intro": "Cada Chispa elige un único vehículo."
+      }
+    ],
     "gear": [
-      { "name": "Lanzatrueno", "cost": 6, "page": 12, "text": "Para Cenizas de paquete (no cuenta como arma). Si el Chispa no está trabado, se lanza contra un enemigo a 5 cm de la peana del Chispa. Tirada según lo que haya movido el Chispa: sin mover 3+, hasta 15 cm 5+, hasta 30 cm 7+, más 9+. Si la supera, ambos quedan en contacto y sufren impacto F6, Pen 4 (y quedan trabados si sobreviven). Si falla, solo el Ceniza sufre el impacto y el rival lo coloca a 5 cm del Chispa." }
+      { "name": "Lanzatrueno", "page": 12, "text": "Para Cenizas de paquete (no cuenta como arma). Si el Chispa no está trabado, se lanza contra un enemigo a 5 cm de la peana del Chispa. Tirada según lo que haya movido el Chispa: sin mover 3+, hasta 15 cm 5+, hasta 30 cm 7+, más 9+. Si la supera, ambos quedan en contacto y sufren impacto F6, Pen 4 (y quedan trabados si sobreviven). Si falla, solo el Ceniza sufre el impacto y el rival lo coloca a 5 cm del Chispa." }
     ]
   }
 ]

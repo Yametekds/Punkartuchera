@@ -144,6 +144,53 @@ public sealed class TournamentService(ITournamentStore store, IBandRepository ba
         return player;
     }
 
+    /// <summary>
+    /// La organización también juega con una banda de este móvil, o deja de jugar si no hay banda.
+    /// Solo antes del sorteo.
+    /// </summary>
+    public async Task<Tournament> SetHostBandAsync(Guid tournamentId, Guid? bandId, CancellationToken cancellationToken = default)
+    {
+        var tournament = await LoadAsync(tournamentId, cancellationToken);
+        Band? band = null;
+        if (bandId is { } id)
+        {
+            band = await bands.GetAsync(id, cancellationToken) ?? throw new TournamentException("Esa banda ya no está en el móvil.");
+        }
+
+        var name = band is null ? null : (await profiles.GetAsync(cancellationToken)).DisplayName;
+        SetHostBand(tournament, band, name);
+        await SaveAsync(tournament, cancellationToken);
+        return tournament;
+    }
+
+    /// <exception cref="TournamentException">Si el torneo ya ha empezado.</exception>
+    public static void SetHostBand(Tournament tournament, Band? band, string? playerName)
+    {
+        if (tournament.Started)
+        {
+            throw new TournamentException("El torneo ya ha empezado: la organización ya no puede cambiar si juega o no.");
+        }
+
+        if (tournament.HostPlayer is { } current)
+        {
+            if (band is not null && current.BandId == band.Id)
+            {
+                return;
+            }
+
+            RemovePlayer(tournament, current.Id);
+        }
+
+        if (band is null)
+        {
+            return;
+        }
+
+        var player = tournament.Players.FirstOrDefault(p => p.BandId == band.Id)
+            ?? AddPlayer(tournament, band, playerName ?? UserProfile.DefaultNickname);
+        tournament.HostPlayerId = player.Id;
+    }
+
     /// <summary>Saca a un jugador antes del sorteo. Después ya solo se le puede retirar.</summary>
     public async Task<Tournament> RemovePlayerAsync(Guid tournamentId, Guid playerId, CancellationToken cancellationToken = default)
     {
@@ -161,6 +208,11 @@ public sealed class TournamentService(ITournamentStore store, IBandRepository ba
         }
 
         tournament.Players.RemoveAll(p => p.Id == playerId);
+        if (tournament.HostPlayerId == playerId)
+        {
+            tournament.HostPlayerId = null;
+        }
+
         if (tournament.Online is { } link)
         {
             foreach (var seat in link.Seats.Where(s => s.Value == playerId).ToList())

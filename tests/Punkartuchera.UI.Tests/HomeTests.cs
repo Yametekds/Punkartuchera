@@ -19,6 +19,19 @@ public class HomeTests : UiTestContext
     }
 
     [Fact]
+    public void Without_bands_the_home_links_the_official_game_site()
+    {
+        var page = Render<BandList>();
+
+        page.WaitForAssertion(() =>
+        {
+            var link = page.Find("a[href='https://punkapocalyptic.com/']");
+            Assert.Equal("Punkapocalyptic", link.TextContent);
+            Assert.Equal("noopener", link.GetAttribute("rel"));
+        });
+    }
+
+    [Fact]
     public async Task With_bands_the_explanation_is_gone()
     {
         await CreateBandAsync("Los Míos", "pandilleros-1");

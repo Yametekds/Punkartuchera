@@ -162,18 +162,30 @@ public sealed class OnlineTournamentService : IAsyncDisposable
         await MarkClosedAsync(tournamentId);
     }
 
-    /// <summary>Jugador: marca el resultado de su mesa y se lo manda al organizador.</summary>
+    /// <summary>
+    /// Jugador: marca el resultado de su mesa y se lo manda al organizador. Si quien marca es la organización
+    /// y también juega, cuenta como lo que marca su lado de la mesa.
+    /// </summary>
     public async Task<Tournament> ReportAsync(Guid tournamentId, int round, int table, MatchOutcome outcome, int scoreA, int scoreB, ResultExtras extras, CancellationToken cancellationToken = default)
     {
+        if (extras.WipeoutA && extras.WipeoutB)
+        {
+            throw new TournamentException("Solo puede arrasar uno de los dos.");
+        }
+
         await _gate.WaitAsync(cancellationToken);
         Tournament tournament;
+        ReportResult hostResult;
         try
         {
             tournament = await LoadAsync(tournamentId, cancellationToken);
-            if (tournament.Online is not { IsHost: false, Closed: false, PlayerId: { } me } link)
+            var link = tournament.Online is { Closed: false } open ? open : null;
+            var me = link switch
             {
-                throw new TournamentException("Solo los jugadores del torneo pueden marcar su resultado.");
-            }
+                { IsHost: false, PlayerId: { } player } => player,
+                { IsHost: true } when tournament.HostPlayerId is { } host => host,
+                _ => throw new TournamentException("Solo los jugadores del torneo pueden marcar su resultado."),
+            };
 
             var pairing = tournament.CurrentRound is { Number: var current } r && current == round
                 ? r.Pairings.FirstOrDefault(p => p.Table == table && p.Involves(me) && !p.IsBye)
@@ -183,12 +195,7 @@ public sealed class OnlineTournamentService : IAsyncDisposable
                 throw new TournamentException("Esa no es tu mesa de esta ronda.");
             }
 
-            if (extras.WipeoutA && extras.WipeoutB)
-            {
-                throw new TournamentException("Solo puede arrasar uno de los dos.");
-            }
-
-            link.PendingReport = new TournamentReport
+            var report = new TournamentReport
             {
                 Round = round,
                 Table = table,
@@ -201,14 +208,42 @@ public sealed class OnlineTournamentService : IAsyncDisposable
                 WipeoutA = extras.WipeoutA,
                 WipeoutB = extras.WipeoutB,
             };
-            await _store.SaveAsync(tournament, cancellationToken);
+
+            if (link!.IsHost)
+            {
+                hostResult = Receive(tournament, link, report);
+                if (hostResult == ReportResult.Ignored)
+                {
+                    throw new TournamentException("Esa mesa ya tiene resultado.");
+                }
+
+                await SaveWithoutPublishingAsync(tournament, cancellationToken);
+            }
+            else
+            {
+                hostResult = ReportResult.Ignored;
+                link.PendingReport = report;
+                await _store.SaveAsync(tournament, cancellationToken);
+            }
         }
         finally
         {
             _gate.Release();
         }
 
-        await SendPendingReportAsync(tournament);
+        if (tournament.IsGuestCopy)
+        {
+            await SendPendingReportAsync(tournament);
+            return tournament;
+        }
+
+        await PublishAsync(tournament);
+        if (hostResult == ReportResult.Conflict && Conflict is { } conflict)
+        {
+            await conflict(tournamentId, table);
+        }
+
+        await RaiseChangedAsync(tournamentId);
         return tournament;
     }
 
@@ -457,6 +492,12 @@ public sealed class OnlineTournamentService : IAsyncDisposable
 
         var origin = TournamentService.OriginOf(band);
         var existing = tournament.Players.FirstOrDefault(p => p.BandOriginId == origin || p.BandId == band.Id);
+        if (existing is not null && existing.Id == tournament.HostPlayerId)
+        {
+            // Esa banda la lleva la organización desde su móvil.
+            return false;
+        }
+
         if (existing is not null)
         {
             existing.BandName = band.Name;

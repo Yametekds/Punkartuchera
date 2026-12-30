@@ -30,7 +30,6 @@
         "name": "Subhumano científico", "replaces": "Subhumano", "cost": 10, "page": 3,
         "stats": { "a": "2", "c": "2", "p": "-", "ag": "2", "f": "2", "d": "2", "t": "-" },
         "weapons": "Garras y dientes", "armor": "Ninguno (ver modificaciones)",
-        "equipmentOptions": [{ "name": "Chapa soldada", "cost": 10 }, { "name": "Explosivos", "cost": 12 }, { "name": "Mandíbula cepo", "cost": 8 }, { "name": "Manostijeras", "cost": 10 }, { "name": "Zancos", "cost": 8 }],
         "specialRules": ["Bersérker", "Mónguer"],
         "rules": [
           { "name": "Modificaciones", "text": "Mismo perfil que el Subhumano, sin la pura chapa. Elige UNA (ninguna más de 3 veces en la banda):\n• Chapa soldada: pura chapa de siempre.\n• Explosivos: explota al tocar a un enemigo o al recibir un proyectil o plantilla; F4, Pen 4 a 5 cm, y se retira sin marcador.\n• Mandíbula cepo: al contactar, el enemigo tira Agilidad o tiene -2 a Dureza el resto de la partida (un uso).\n• Manostijeras: sus garras son un filo pequeño y puede repetir la tirada de Combate.\n• Zancos: Ímpetu (1) y Raudo." }
@@ -60,6 +59,21 @@
           { "name": "Pistola de dardos", "text": "Alcances de pistola, también contra aliados. En vez de daño, elige dardo:\n• Envenenado: Veneno (4).\n• Tranquilizante: 1 Acción menos en su siguiente activación.\n• Estimulante: +5 cm a cada Movimiento en su siguiente activación.\n• Suero X: tirada de Dureza; si la supera +1 permanente a Combate, Fuerza y Dureza (no acumulable); si falla se convierte en Subhumano básico con su Blindaje. Engendros y Subhumanos son inmunes." },
           { "name": "Wunderpincho", "text": "Azuzador que usa con cualquier aliado. Cada vez que Azuza gana +1 acumulable a Fuerza y Penetración; se descarga al usarlo en Combate." }
         ]
+      }
+    ],
+    "extras": [
+      {
+        "title": "Modificaciones de Subhumano", "page": 3,
+        "perBand": 3,
+        "buyers": [{ "troop": "Subhumano científico", "min": 1, "max": 1 }],
+        "items": [
+          { "name": "Chapa soldada", "cost": 10, "text": "Pura chapa de siempre." },
+          { "name": "Explosivos", "cost": 12, "text": "Explota al tocar a un enemigo o al recibir un proyectil o plantilla: F4, Pen 4 a 5 cm. Se retira sin marcador." },
+          { "name": "Mandíbula cepo", "cost": 8, "text": "Al contactar, el enemigo tira Agilidad o tiene -2 a Dureza el resto de la partida. Un solo uso." },
+          { "name": "Manostijeras", "cost": 10, "text": "Sus garras son un filo pequeño y puede repetir la tirada de Combate." },
+          { "name": "Zancos", "cost": 8, "text": "Ímpetu (1) y Raudo." }
+        ],
+        "intro": "Cada Subhumano elige una; ninguna más de 3 veces en la banda."
       }
     ],
     "weapons": [

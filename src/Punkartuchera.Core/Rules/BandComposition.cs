@@ -119,6 +119,7 @@ public sealed class BandComposition(Rulebook book)
             case BandLimitKind.Characters:
                 var characters = band.Members
                     .Where(m => IsPersonality(m.Role, band.FactionId, band.SubfactionId) || (limit.Mercenaries && IsMercenary(m.Role)))
+                    .Where(m => !limit.Except.Any(e => Same(e, m.Role)))
                     .ToList();
                 if (characters.Count > limit.Max)
                 {
@@ -139,6 +140,9 @@ public sealed class BandComposition(Rulebook book)
             case BandLimitKind.Exclusive:
                 var present = limit.Troops.Where(t => Count([t]) > 0).ToList();
                 return present.Count > 1 ? $"Llevas {Join(present)}." : null;
+
+            case BandLimitKind.Requires when count > 0 && Count(limit.Than) == 0:
+                return $"Llevas {Label(limit.Troops, names)} sin {Label(limit.Than, names)}.";
         }
 
         return null;

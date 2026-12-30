@@ -50,8 +50,14 @@ public sealed class Rulebook
     /// </summary>
     public Troop InSubfaction(Troop troop, FactionRules? subfaction)
     {
-        if (subfaction is null || subfaction.Troops.Contains(troop)
-            || subfaction.TroopOptions.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(troop.Name)).Value is not { Count: > 0 } extra)
+        if (subfaction is null || subfaction.Troops.Contains(troop))
+        {
+            return troop;
+        }
+
+        var extra = subfaction.TroopOptions.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(troop.Name)).Value ?? [];
+        var armor = subfaction.TroopArmor.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(troop.Name)).Value;
+        if (extra.Count == 0 && armor is null && subfaction.WeaponNames.Count == 0)
         {
             return troop;
         }
@@ -60,7 +66,7 @@ public sealed class Rulebook
         {
             if (!_subfactionTroops.TryGetValue((subfaction.Id, troop.Name), out var merged))
             {
-                merged = troop.WithOptions(extra, subfaction.Weapons.Concat(Weapons));
+                merged = troop.WithOptions(extra, subfaction.Weapons.Concat(Weapons)).Renamed(subfaction.WeaponNames, armor);
                 _subfactionTroops[(subfaction.Id, troop.Name)] = merged;
             }
 
@@ -291,6 +297,12 @@ public sealed class GearItem
     /// <summary>Cuántos puede haber como máximo en toda la banda (Gato parameño, Tótem…).</summary>
     public int? PerBand { get; set; }
 
+    /// <summary>Se compra por unidades (balas especiales: "Precio por bala").</summary>
+    public bool Each { get; set; }
+
+    /// <summary>Cuántas unidades puede llevar una miniatura si se compra por unidades; sin dato, 3.</summary>
+    public int? Max { get; set; }
+
     /// <summary>
     /// Solo se puede comprar si ya lleva una de estas armas (Arma incrustada: hoz, filo pequeño o filo medio)
     /// o un arma con esa regla (Bayoneta: "Arma de fuego").
@@ -388,6 +400,18 @@ public sealed class FactionRules
     /// </summary>
     public Dictionary<string, List<PriceOption>> TroopOptions { get; set; } = [];
 
+    /// <summary>
+    /// Subfacciones: nombre que reciben aquí las armas de la facción madre ("Maza ligera" → "Tonfa").
+    /// Se ofrecen como "Tonfa (maza ligera)", con el mismo precio.
+    /// </summary>
+    public Dictionary<string, string> WeaponNames { get; set; } = [];
+
+    /// <summary>Subfacciones: Blindaje de serie que sustituye al de la tropa de la facción madre, por nombre de tropa.</summary>
+    public Dictionary<string, string> TroopArmor { get; set; } = [];
+
+    /// <summary>Subfacciones: lo que sus reglas vetan no se ofrece ni bloqueado.</summary>
+    public bool HideBanned { get; set; }
+
     /// <summary>No admite Mercenarios.</summary>
     public bool NoMercenaries { get; set; }
 
@@ -407,6 +431,14 @@ public sealed class FactionRules
 
 public sealed class PriceOption
 {
+    /// <summary>Copia con otro nombre (armas renombradas en una subfacción).</summary>
+    public PriceOption Named(string name)
+    {
+        var copy = (PriceOption)MemberwiseClone();
+        copy.Name = name;
+        return copy;
+    }
+
     public string Name { get; set; } = string.Empty;
 
     public int? Cost { get; set; }
@@ -465,6 +497,9 @@ public sealed class NamedText
 {
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>Otras de la misma lista que ya van dentro y no cuentan aparte (Garras envenenadas lleva las Garras).</summary>
+    public List<string> Includes { get; set; } = [];
+
     public int? Cost { get; set; }
 
     /// <summary>Texto; los saltos de línea separan párrafos y las líneas con "• " son lista.</summary>
@@ -506,6 +541,9 @@ public sealed class Troop
     public int? Page { get; set; }
 
     public bool Personality { get; set; }
+
+    /// <summary>Personalidad que compra su equipo por puntos como una tropa más (los Gorilas de los Nuevos Hijos).</summary>
+    public bool OpenLoadout { get; set; }
 
     /// <summary>Atributos como texto ("4", "3 (5)", "-", "X"), por clave de <see cref="AttributeInfo"/>.</summary>
     public Dictionary<string, string> Stats { get; set; } = [];
@@ -561,6 +599,25 @@ public sealed class Troop
         copy.EquipmentOptions = [.. EquipmentOptions.Where(Kept), .. extra.Where(o => !weaponNames.Contains(RulesText.Fold(o.Name)))];
         return copy;
     }
+
+    /// <summary>
+    /// Copia con las armas renombradas ("Maza ligera" → "Tonfa (maza ligera)", mismo precio) y, si se da,
+    /// otro Blindaje de serie.
+    /// </summary>
+    public Troop Renamed(IReadOnlyDictionary<string, string> weaponNames, string? armor)
+    {
+        if (weaponNames.Count == 0 && armor is null)
+        {
+            return this;
+        }
+
+        var copy = (Troop)MemberwiseClone();
+        copy.WeaponOptions = [.. WeaponOptions.Select(o => weaponNames.FirstOrDefault(p => RulesText.Fold(p.Key) == RulesText.Fold(o.Name)).Value is { } alias
+            ? o.Named($"{alias} ({o.Name.ToLowerInvariant()})")
+            : o)];
+        copy.Armor = armor ?? Armor;
+        return copy;
+    }
 }
 
 public sealed class SubProfile
@@ -583,6 +640,9 @@ public sealed class ExtraGroup
 
     /// <summary>Las que no cuentan para <see cref="PerBand"/>.</summary>
     public List<string> PerBandExcept { get; set; } = [];
+
+    /// <summary>Las que cuentan media para <see cref="PerBand"/>: caben el doble (Catapulta infernal, una vez cada 2).</summary>
+    public List<string> PerBandHalf { get; set; } = [];
 
     /// <summary>Quién puede comprar de esta lista y cuánto. Vacío: cualquier tropa que no tenga el equipo cerrado.</summary>
     public List<ExtraBuyer> Buyers { get; set; } = [];
@@ -623,6 +683,9 @@ public enum BandLimitKind
 
     /// <summary>No pueden ir juntas las tropas de la lista.</summary>
     Exclusive,
+
+    /// <summary>Las tropas de la lista solo pueden ir si en la banda hay alguna de <see cref="BandLimit.Than"/>.</summary>
+    Requires,
 }
 
 /// <summary>Una restricción de creación de banda que la app puede comprobar.</summary>
@@ -645,6 +708,9 @@ public sealed class BandLimit
 
     /// <summary>Characters: un mismo Mercenario no se repite.</summary>
     public bool DistinctMercenaries { get; set; }
+
+    /// <summary>Characters: Personalidades que no ocupan hueco (el Abuelo va con la Familia de la Cabaña).</summary>
+    public List<string> Except { get; set; } = [];
 
     /// <summary>La restricción tal y como se lee en la ficha de la facción.</summary>
     public string Text { get; set; } = string.Empty;
@@ -687,6 +753,9 @@ public sealed class PresetList
     public string Id { get; set; } = string.Empty;
 
     public string FactionId { get; set; } = string.Empty;
+
+    /// <summary>Subfacción de la ficha (Slashers); nula si es de la facción base.</summary>
+    public string? SubfactionId { get; set; }
 
     public string Name { get; set; } = string.Empty;
 

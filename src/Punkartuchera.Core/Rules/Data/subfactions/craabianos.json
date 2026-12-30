@@ -104,6 +104,21 @@
       {"kind": "Characters", "max": 1, "text": "Máximo una Personalidad o Mercenario."}
     ],
     "genericGear": [{ "name": "Protección contra la contaminación", "cost": 5 }],
+    "extras": [
+      {
+        "title": "Bebidas de la carta", "page": 8,
+        "buyers": [{ "troop": "*", "max": 1 }],
+        "items": [
+          { "name": "Champagne Millésimé «Gran Reserva»", "cost": 8, "text": "Turnos 1 y 2: +1 Dureza y Berserker (solo si es Abatida en ese Turno)." },
+          { "name": "Dry Martini con Tres Aceitunas", "cost": 6, "text": "Turno 1: +1 Acciones (máximo 3). Turno 2: -1 Acciones." },
+          { "name": "Bellini de Melocotón Blanco", "cost": 5, "text": "Turno 1: +1 Agilidad y Raudo. Turno 2: +1 Fuerza y -1 Agilidad." },
+          { "name": "Negroni Clásico con Twist de Naranja", "cost": 6, "text": "Turnos 1 y 2: Ímpetu (2)." },
+          { "name": "Cosmopolitan «Sex on the Coast»", "cost": 5, "text": "Turno 1: +2 Precisión y +1 Técnica. Turno 2: Escurridizo y -1 Precisión." },
+          { "name": "Piña Colada «All Inclusive»", "cost": 8, "text": "Turno 1: +2 Dureza. Turno 2: +2 Fuerza." }
+        ],
+        "intro": "Cada miniatura puede comprar una bebida en lugar del licor de garrafón."
+      }
+    ],
     "rules": [
       { "name": "¿Cocido o con resacón?", "text": "Empiezan con Resaca, con efectos acumulativos según los Turnos que lleven (contando el primero). Al principio de cualquier Turno, cada miniatura puede beber una vez por partida: quita los penalizadores y, si compró una bebida de la carta, gana su efecto durante 2 Turnos. El Turno siguiente sufre -1 a Agilidad, Fuerza y Dureza; a partir del otro, además -2 a Combate y Precisión y Mónguer.",
         "table": { "columns": ["Turnos de Resaca", "Efecto acumulado"], "rows": [

@@ -64,7 +64,7 @@
             <FactionBriefPanel Brief="brief" OpenRulesInNewTab="true" />
         }
 
-        @if (ListsFor(chosen.Id) is { Count: > 0 } lists && _subfactionId is null)
+        @if (ListsFor(chosen.Id, _subfactionId) is { Count: > 0 } lists)
         {
             <fieldset class="field">
                 <legend class="field__label">Empezar con</legend>
@@ -122,8 +122,8 @@
         }
     }
 
-    private IReadOnlyList<PresetList> ListsFor(string factionId) =>
-        Book.Lists.Where(l => l.FactionId == factionId).ToList();
+    private IReadOnlyList<PresetList> ListsFor(string factionId, string? subfactionId) =>
+        Book.Lists.Where(l => l.FactionId == factionId && l.SubfactionId == subfactionId).ToList();
 
     private void SelectFaction(string id)
     {
@@ -133,7 +133,7 @@
         }
     }
 
-    /// <summary>Las listas oficiales son de la facción base: elegir subfacción las descarta.</summary>
+    /// <summary>Cada ficha oficial es de la facción base o de una subfacción: cambiar de subfacción descarta la elegida.</summary>
     private void SelectSubfaction(string id) => (_subfactionId, _listId) = (id, null);
 
     private async Task Create()

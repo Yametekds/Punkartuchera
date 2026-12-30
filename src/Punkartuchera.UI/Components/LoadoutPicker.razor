@@ -22,7 +22,7 @@
                     <button type="button" class="loadout-option" disabled="@(!option.CanAdd)" @onclick="() => Pick(option)">
                         <span class="loadout-option__head">
                             <span class="loadout-option__name">@option.Name</span>
-                            @if (option.Owned > 0 && option.Each)
+                            @if (option.Owned > 0 && (option.Each || option.CanAdd))
                             {
                                 <span class="chip loadout-option__owned">lleva @option.Owned</span>
                             }
