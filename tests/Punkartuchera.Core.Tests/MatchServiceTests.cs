@@ -768,6 +768,161 @@ public class MatchServiceTests
         Assert.Null(MatchMessage.TryParse("""{"type":"photo","i":0,"img":"AA=="}"""));
     }
 
+    [Fact]
+    public async Task An_expired_match_is_resumed_with_a_new_code()
+    {
+        await StartOnlineAsync();
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 1, down: true);
+        await _host.Matches.SetScoreAsync(MatchSide.Own, 3);
+        await _guest.Matches.SetRoundAsync(3);
+        await ExpireAsync();
+
+        var reopened = await _guest.Matches.ReopenOnlineAsync();
+        Assert.Equal(MatchMode.Host, reopened.Mode);
+        Assert.False(reopened.ClosedByRival);
+        Assert.True(reopened.WaitingRejoin);
+
+        await _host.Matches.RejoinOnlineAsync(reopened.Code!);
+
+        var atHost = _host.Matches.Current!;
+        var atGuest = _guest.Matches.Current!;
+        Assert.Equal(MatchMode.Guest, atHost.Mode);
+        Assert.False(atHost.WaitingRejoin);
+        Assert.False(atGuest.WaitingRejoin);
+        Assert.Equal(3, atHost.Round);
+        Assert.True(atGuest.Rival[1].Down);
+        Assert.Equal(3, atGuest.RivalScore);
+
+        // Seguimos jugando con la sala nueva.
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 0, down: true);
+        Assert.True(_guest.Matches.Current!.Rival[0].Down);
+    }
+
+    [Fact]
+    public async Task When_copies_differ_each_phone_rules_its_own_band()
+    {
+        await StartOnlineAsync();
+        await ExpireAsync();
+
+        // Cada uno toca lo suyo sin conexión: el otro tiene una copia vieja.
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 0, down: true);
+        await _host.Matches.SetScoreAsync(MatchSide.Own, 2);
+        await _guest.Matches.SetMemberAsync(MatchSide.Own, 0, down: true);
+        await _guest.Matches.SetRoundAsync(4);
+
+        var reopened = await _host.Matches.ReopenOnlineAsync();
+        await _guest.Matches.RejoinOnlineAsync(reopened.Code!);
+
+        Assert.True(_guest.Matches.Current!.Rival[0].Down);
+        Assert.Equal(2, _guest.Matches.Current.RivalScore);
+        Assert.True(_host.Matches.Current!.Rival[0].Down);
+        Assert.Equal(4, _host.Matches.Current.Round);
+        Assert.Equal(4, _guest.Matches.Current.Round);
+    }
+
+    [Fact]
+    public async Task A_resumed_match_keeps_infiltrated_minis_hidden()
+    {
+        await StartOnlineAsync();
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 1, hidden: true);
+        await ExpireAsync();
+
+        var reopened = await _host.Matches.ReopenOnlineAsync();
+        await _guest.Matches.RejoinOnlineAsync(reopened.Code!);
+
+        Assert.True(_guest.Matches.Current!.Rival[1].Hidden);
+        Assert.True(_host.Matches.Current!.Own[1].Hidden);
+    }
+
+    [Fact]
+    public async Task A_rival_without_a_copy_can_come_back_with_the_same_band()
+    {
+        var hostBand = await _host.AddBandAsync("Los Oxidados", "Morro", "Chispas");
+        var guestBand = await _guest.AddBandAsync("Las Ratas", "Roedora");
+        var created = await _host.Matches.CreateOnlineAsync(hostBand.Id);
+        await _guest.Matches.JoinOnlineAsync(created.Code!, guestBand.Id);
+        await _host.Matches.SetMemberAsync(MatchSide.Own, 0, down: true);
+        await _host.Matches.SetRoundAsync(2);
+        await ExpireAsync();
+        await _guest.Matches.DeleteAsync(_guest.Matches.Current!.Id);
+
+        var reopened = await _host.Matches.ReopenOnlineAsync();
+        await _guest.Matches.JoinOnlineAsync(reopened.Code!, guestBand.Id);
+
+        Assert.False(_host.Matches.Current!.WaitingRejoin);
+        Assert.Equal(2, _guest.Matches.Current!.Round);
+        Assert.True(_guest.Matches.Current.Rival[0].Down);
+    }
+
+    [Fact]
+    public async Task A_code_from_another_match_is_turned_away()
+    {
+        await StartOnlineAsync();
+        await ExpireAsync();
+        var stranger = new Device(_server);
+        var strangerBand = await stranger.AddBandAsync("Los Otros", "Fulano");
+
+        var reopened = await _host.Matches.ReopenOnlineAsync();
+        await stranger.Matches.JoinOnlineAsync(reopened.Code!, strangerBand.Id);
+
+        Assert.True(_host.Matches.WrongRival);
+        Assert.True(_host.Matches.Current!.ClosedByRival);
+        Assert.Equal("Las Ratas", _host.Matches.Current.RivalBandName);
+        Assert.True(stranger.Matches.Current!.ClosedByRival);
+    }
+
+    [Fact]
+    public async Task Rejoining_with_a_code_of_another_match_warns_the_guest()
+    {
+        await StartOnlineAsync();
+        await ExpireAsync();
+        var stranger = new Device(_server);
+        var strangerBand = await stranger.AddBandAsync("Los Otros", "Fulano");
+        var other = await stranger.Matches.CreateOnlineAsync(strangerBand.Id);
+
+        await _guest.Matches.RejoinOnlineAsync(other.Code!);
+
+        Assert.True(_guest.Matches.WrongRival);
+        Assert.True(_guest.Matches.Current!.ClosedByRival);
+        Assert.Equal("Los Oxidados", _guest.Matches.Current.RivalBandName);
+    }
+
+    [Fact]
+    public async Task A_match_closed_on_purpose_can_be_resumed_again_and_again()
+    {
+        await StartOnlineAsync();
+        await _guest.Matches.SetRoundAsync(2);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await _host.Relay.LeaveAsync(_host.Matches.Current!.Ticket!);
+            await _host.Matches.ReconnectAsync();
+            var reopened = await _guest.Matches.ReopenOnlineAsync();
+            await _host.Matches.RejoinOnlineAsync(reopened.Code!);
+            Assert.False(_host.Matches.Current!.ClosedByRival);
+            Assert.Equal(2, _host.Matches.Current.Round);
+        }
+    }
+
+    [Fact]
+    public async Task Only_a_closed_online_match_can_be_reopened()
+    {
+        await StartOnlineAsync();
+
+        await Assert.ThrowsAsync<MatchException>(() => _host.Matches.ReopenOnlineAsync());
+        await Assert.ThrowsAsync<MatchException>(() => _host.Matches.RejoinOnlineAsync("ABCDEF"));
+    }
+
+    /// <summary>La sala caduca en el relé: los dos se enteran al intentar mandar algo.</summary>
+    private async Task ExpireAsync()
+    {
+        _server.Remove(_host.Matches.Current!.Code!);
+        await _host.Matches.ReconnectAsync();
+        await _guest.Matches.ReconnectAsync();
+        Assert.True(_host.Matches.Current!.ClosedByRival);
+        Assert.True(_guest.Matches.Current!.ClosedByRival);
+    }
+
     /// <summary>Bytes que pasan por JPEG (empiezan con su firma), del tamaño pedido.</summary>
     private static byte[] Jpeg(int length)
     {

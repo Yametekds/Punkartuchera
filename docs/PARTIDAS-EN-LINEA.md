@@ -31,6 +31,8 @@ Móvil B <════════════ WebSocket ═══════�
 
 Al caducar, una alarma del Durable Object borra la partida y cierra las conexiones con 4410. No hace falta ninguna tarea de limpieza aparte.
 
+Cada móvil se queda con su copia de la partida. Para seguirla, uno pulsa **Reabrir sala** (crea una partida nueva en el relé y pasa a ser el anfitrión) y el otro mete el código nuevo en **Entrar con código nuevo** de su copia guardada, o en **Entrar con código** normal eligiendo la misma banda si ya no la tiene. Al saludarse, cada móvil manda en sus miniaturas, puntos y contadores, y la ronda y la misión se quedan con el reloj más alto. Si llega una banda distinta de la que ya se conocía, la app sale de la sala y avisa de que no es esa partida. El relé no cambia: para él es una partida nueva.
+
 ### Mensajes entre móviles
 
 - `hello`: la banda en el formato del QR, la ronda, el estado de cada miembro, la misión y si está listo para cambiar de ronda. Se manda al conectar o reconectar, así lo que se perdiera sin cobertura se pone al día solo. Con `reply: true` el otro contesta con el suyo. `pics` lista los miembros que tienen foto oficial o propia.

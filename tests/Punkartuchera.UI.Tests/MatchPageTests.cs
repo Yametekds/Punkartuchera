@@ -1,4 +1,5 @@
 using Punkartuchera.Core.Matches;
+using Punkartuchera.Relay.Contracts;
 using Punkartuchera.UI.Pages.Partida;
 
 namespace Punkartuchera.UI.Tests;
@@ -12,6 +13,30 @@ public class MatchPageTests : UiTestContext
         var matches = Get<IMatchService>();
         await matches.StartLocalAsync(own.Id, rival.Id);
         return matches;
+    }
+
+    [Fact]
+    public async Task A_closed_online_match_offers_to_resume_it()
+    {
+        var own = await CreateBandAsync("Los Míos", "pandilleros-1");
+        var store = Get<ISavedMatchStore>();
+        var closed = new ActiveMatch
+        {
+            Mode = MatchMode.Guest,
+            OwnBandId = own.Id,
+            OwnBandName = own.Name,
+            RivalBandName = "Los Otros",
+            ClosedByRival = true,
+            Ticket = new RelayTicket("K7Q2XM", "jugador", "llave", false, DateTimeOffset.UtcNow),
+        };
+        await store.SaveAsync(closed);
+        await store.SetCurrentIdAsync(closed.Id);
+
+        var page = Render<MatchPage>();
+
+        page.WaitForAssertion(() => Assert.Contains("Se acabó", page.Markup, StringComparison.Ordinal));
+        Assert.Contains("Reabrir sala", page.Find(".match-closed").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Entrar con código nuevo", page.Find(".match-closed").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

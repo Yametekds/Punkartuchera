@@ -121,6 +121,12 @@ public sealed class ActiveMatch
     /// <summary>El rival cerró la partida o el relé ya no la reconoce.</summary>
     public bool ClosedByRival { get; set; }
 
+    /// <summary>
+    /// Se reabrió con una sala nueva tras cerrarse y aún no ha vuelto a saludar el rival.
+    /// Hasta entonces, quien la reabrió sigue enseñando el código.
+    /// </summary>
+    public bool WaitingRejoin { get; set; }
+
     /// <summary>Campaña a la que va la partida al terminarla. Solo en este dispositivo.</summary>
     public MatchCampaign? Campaign { get; set; }
 

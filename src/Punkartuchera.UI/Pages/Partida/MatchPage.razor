@@ -201,7 +201,7 @@ else
             </div>
             <span class="chip match-status match-status--@Matches.Connection.ToString().ToLowerInvariant()">@ConnectionText</span>
             <span class="stamp stamp--light match-experimental">Experimental · en proceso</span>
-            @if (!match.HasRival)
+            @if (!match.HasRival || (match.WaitingRejoin && match.Mode == MatchMode.Host))
             {
                 <button type="button" class="btn btn--ghost" @onclick="() => ShareCode(match.Code!)">
                     <Icon Path="@Icons.Share" /> @(_copied ? "¡Copiado!" : "Pasar código")
@@ -216,8 +216,32 @@ else
 
     @if (match.ClosedByRival)
     {
-        <p class="notice notice--danger">
-            <span><strong>Se acabó.</strong> El rival ha cerrado la partida o ha caducado. Lo que veis es cómo quedó.</span>
+        <div class="notice notice--danger match-closed">
+            @if (Matches.WrongRival)
+            {
+                <span><strong>Esa no es vuestra partida.</strong> Al otro lado había otra banda y os hemos echado a los dos. Pedid otra sala y probad de nuevo.</span>
+            }
+            else
+            {
+                <span><strong>Se acabó.</strong> El rival ha cerrado la partida o ha caducado. Lo que veis es cómo quedó, pero podéis retomarla con una sala nueva.</span>
+            }
+            <div class="match-closed__actions">
+                <button type="button" class="btn btn--blood" disabled="@_busy" @onclick="ReopenOnline">Reabrir sala</button>
+                <form class="match-join" @onsubmit="RejoinOnline" @onsubmit:preventDefault>
+                    <label class="field">
+                        <span class="field__label">Entrar con código nuevo</span>
+                        <input class="field__input match-join__code" @bind="_rejoinCode" @bind:event="oninput" maxlength="10" autocomplete="off"
+                               autocapitalize="characters" spellcheck="false" placeholder="K7Q2XM" />
+                    </label>
+                    <button type="submit" class="btn btn--primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_rejoinCode))">Entrar</button>
+                </form>
+            </div>
+        </div>
+    }
+    else if (match.WaitingRejoin && match.Mode == MatchMode.Host)
+    {
+        <p class="notice" role="status">
+            <span><strong>Sala reabierta.</strong> Que tu rival meta el código <strong>@match.Code</strong> en «Entrar con código nuevo» de su partida guardada. Si ya no la tiene, que entre con código y la misma banda.</span>
         </p>
     }
 
@@ -478,6 +502,7 @@ else
     private bool _copied;
     private string? _error;
     private string? _code;
+    private string? _rejoinCode;
     private Guid? _ownId;
     private Guid? _rivalId;
     private (MatchSide Side, int Index)? _sheet;
@@ -496,7 +521,7 @@ else
 
     private string ConnectionText => Matches.Connection switch
     {
-        RelayStatus.Online => Matches.Current?.HasRival == true ? "En línea" : "Esperando",
+        RelayStatus.Online => Matches.Current is { HasRival: true, WaitingRejoin: false } ? "En línea" : "Esperando",
         RelayStatus.Connecting => "Conectando…",
         RelayStatus.Reconnecting => "Reconectando…",
         _ => "Sin conexión",
@@ -876,6 +901,14 @@ else
     {
         await Matches.JoinOnlineAsync(_code ?? string.Empty, _ownId!.Value);
         await ApplyStartAsync();
+    });
+
+    private Task ReopenOnline() => RunAsync(() => Matches.ReopenOnlineAsync());
+
+    private Task RejoinOnline() => RunAsync(async () =>
+    {
+        await Matches.RejoinOnlineAsync(_rejoinCode ?? string.Empty);
+        _rejoinCode = null;
     });
 
     private Task StartLocal() => RunAsync(async () =>

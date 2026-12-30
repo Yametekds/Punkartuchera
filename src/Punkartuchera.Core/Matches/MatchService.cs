@@ -41,6 +41,8 @@ public sealed partial class MatchService(
 
     public int RivalPhotosReceived { get; private set; }
 
+    public bool WrongRival { get; private set; }
+
     public event Action? Changed;
 
     public event Action<int>? RivalAppeared;
@@ -159,6 +161,26 @@ public sealed partial class MatchService(
         var ticket = await relay.JoinAsync(normalized, cancellationToken)
             ?? throw new MatchException("No hay ninguna partida esperando con ese código. Puede que ya tenga rival o que haya caducado.");
         return await StartOnlineAsync(MatchMode.Guest, band, payload, ticket, cancellationToken);
+    }
+
+    public async Task<ActiveMatch> ReopenOnlineAsync(CancellationToken cancellationToken = default)
+    {
+        ClosedOnlineMatch();
+        var ticket = await relay.CreateAsync(cancellationToken);
+        return await ResumeOnlineAsync(MatchMode.Host, ticket, cancellationToken);
+    }
+
+    public async Task<ActiveMatch> RejoinOnlineAsync(string code, CancellationToken cancellationToken = default)
+    {
+        ClosedOnlineMatch();
+        if (!MatchCode.TryNormalize(code, out var normalized))
+        {
+            throw new MatchException($"Un código son {MatchCode.Length} letras y números. Revísalo.");
+        }
+
+        var ticket = await relay.JoinAsync(normalized, cancellationToken)
+            ?? throw new MatchException("No hay ninguna partida esperando con ese código. Puede que ya tenga rival o que haya caducado.");
+        return await ResumeOnlineAsync(MatchMode.Guest, ticket, cancellationToken);
     }
 
     public async Task ReconnectAsync(CancellationToken cancellationToken = default)
@@ -574,6 +596,47 @@ public sealed partial class MatchService(
         _photoSending?.Cancel();
         await relay.DisconnectAsync();
         _gate.Dispose();
+    }
+
+    private ActiveMatch ClosedOnlineMatch()
+    {
+        if (!relay.IsConfigured)
+        {
+            throw new MatchException("Esta versión de la app no tiene partidas en línea.");
+        }
+
+        return Current is { IsOnline: true, ClosedByRival: true } match
+            ? match
+            : throw new MatchException("Solo se puede reabrir una partida en línea que ya se haya cerrado.");
+    }
+
+    /// <summary>
+    /// La partida cerrada sigue en otra sala tal como estaba. Al saludarse, cada móvil manda en lo suyo
+    /// y la ronda y la misión se quedan con el cambio más reciente, como al volver a tener conexión.
+    /// </summary>
+    private async Task<ActiveMatch> ResumeOnlineAsync(MatchMode mode, RelayTicket ticket, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var match = ClosedOnlineMatch();
+            match.Mode = mode;
+            match.Ticket = ticket;
+            match.ClosedByRival = false;
+            match.WaitingRejoin = true;
+            match.OwnReady = null;
+            match.RivalReady = null;
+            WrongRival = false;
+            await SaveAsync(match, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Notify();
+        await TryConnectAsync(cancellationToken);
+        return Current!;
     }
 
     private async Task<ActiveMatch> StartOnlineAsync(MatchMode mode, Band band, string payload, RelayTicket ticket, CancellationToken cancellationToken)

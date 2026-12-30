@@ -30,6 +30,9 @@
 
 .match-join { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .match-join .field { flex: 1 1 180px; }
+.match-closed { flex-direction: column; align-items: stretch; gap: 12px; }
+.match-closed__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.match-closed__actions .match-join { flex: 1 1 260px; }
 .match-join__code { font-family: var(--punk-font-display); font-size: 1.4rem; letter-spacing: .25em; text-transform: uppercase; }
 
 .match-code {

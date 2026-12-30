@@ -55,6 +55,7 @@ public sealed partial class MatchService
         List<int>? missing = null;
         List<int> appeared = [];
         var bothReady = false;
+        RelayTicket? turnAway = null;
         if (message.Type == MessageTypes.Photo && message.Need is { } need)
         {
             StartSendingPhotos(need);
@@ -73,10 +74,22 @@ public sealed partial class MatchService
             switch (message.Type)
             {
                 case MessageTypes.Hello:
+                    if (IsAnotherBand(match, message.Band!))
+                    {
+                        // Al reabrir con un código nuevo ha entrado otra banda: no es esta partida.
+                        turnAway = match.Ticket;
+                        WrongRival = true;
+                        match.ClosedByRival = true;
+                        match.WaitingRejoin = false;
+                        break;
+                    }
+
                     if (!await ApplyRivalBandAsync(match, message.Band!))
                     {
                         return;
                     }
+
+                    match.WaitingRejoin = false;
 
                     ApplyRound(match, message.Round, message.Stamp, message.Over);
                     appeared = ApplyRivalMembers(match, message.Members);
@@ -117,7 +130,10 @@ public sealed partial class MatchService
                     break;
 
                 case MessageTypes.Bye:
+                    // Recién reabierta y sin saludo: el otro lado era otra partida y la ha rechazado.
+                    WrongRival |= match.WaitingRejoin;
                     match.ClosedByRival = true;
+                    match.WaitingRejoin = false;
                     break;
             }
 
@@ -126,6 +142,23 @@ public sealed partial class MatchService
         finally
         {
             _gate.Release();
+        }
+
+        if (turnAway is not null)
+        {
+            Connection = RelayStatus.Offline;
+            try
+            {
+                await relay.LeaveAsync(turnAway, CancellationToken.None);
+            }
+            catch (RelayException)
+            {
+                // Si ya no existe la sala, el otro se queda solo igualmente.
+            }
+
+            await relay.DisconnectAsync();
+            Notify();
+            return;
         }
 
         if (message.Type == MessageTypes.Bye)
@@ -255,6 +288,24 @@ public sealed partial class MatchService
     }
 
     /// <summary>Guarda la banda del rival como banda rival de solo lectura. Devuelve false si no se puede leer.</summary>
+    /// <summary>La banda que llega no es la del rival que ya se conocía.</summary>
+    private static bool IsAnotherBand(ActiveMatch match, string payload)
+    {
+        if (match.RivalSourceId is not { } known || payload == match.RivalPayload)
+        {
+            return false;
+        }
+
+        try
+        {
+            return BandQrCodec.Decode(payload).Id != known;
+        }
+        catch (BandExchangeException)
+        {
+            return false;
+        }
+    }
+
     private async Task<bool> ApplyRivalBandAsync(ActiveMatch match, string payload)
     {
         if (payload == match.RivalPayload && match.RivalBandId is not null)
@@ -325,6 +376,7 @@ public sealed partial class MatchService
         if (Current is { } match)
         {
             match.ClosedByRival = true;
+            match.WaitingRejoin = false;
             await SaveAsync(match, CancellationToken.None);
         }
 

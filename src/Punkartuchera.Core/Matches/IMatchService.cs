@@ -18,6 +18,9 @@ public interface IMatchService
     /// <summary>Cuenta las fotos del rival que han llegado en línea, para saber cuándo recargar su banda.</summary>
     int RivalPhotosReceived { get; }
 
+    /// <summary>Al reabrir, entró una banda que no es la de esta partida y se volvió a cerrar.</summary>
+    bool WrongRival { get; }
+
     /// <summary>Se lanza cuando cambia la partida o la conexión, también por mensajes del rival.</summary>
     event Action? Changed;
 
@@ -46,6 +49,15 @@ public interface IMatchService
     Task<ActiveMatch> CreateOnlineAsync(Guid ownBandId, CancellationToken cancellationToken = default);
 
     Task<ActiveMatch> JoinOnlineAsync(string code, Guid ownBandId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Pide una sala nueva para la partida de pantalla, que se cerró (caducó o la cerró el rival), con todo lo guardado.
+    /// Quien la reabre pasa a ser el anfitrión; el código nuevo queda en <see cref="ActiveMatch.Code"/>.
+    /// </summary>
+    Task<ActiveMatch> ReopenOnlineAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Une la partida de pantalla, ya cerrada, a la sala que reabrió el rival con un código nuevo.</summary>
+    Task<ActiveMatch> RejoinOnlineAsync(string code, CancellationToken cancellationToken = default);
 
     /// <summary>Vuelve a conectar con el relé si se perdió la conexión.</summary>
     Task ReconnectAsync(CancellationToken cancellationToken = default);
