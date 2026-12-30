@@ -61,6 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<StampNotifier>();
         services.AddScoped<DeviceFlags>();
         services.AddScoped<AppInstall>();
+        services.AddScoped<BackupReminder>();
         services.AddScoped<LocalUserProfileStore>();
         services.AddScoped<IUserProfileStore>(sp => sp.GetRequiredService<LocalUserProfileStore>());
         services.AddScoped<Punkartuchera.Core.Campaigns.ICampaignStore, IndexedDbCampaignStore>();

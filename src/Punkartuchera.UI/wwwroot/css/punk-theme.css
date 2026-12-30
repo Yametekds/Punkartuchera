@@ -828,8 +828,8 @@ textarea.field__input { resize: vertical; }
 
 /* Aviso de mudanza a otra dirección (MovingNotice), arriba de todas las pantallas. */
 /* Avisos de beta (BetaNotice) y de instalar la app (InstallNotice), hasta que se cierran. */
-.beta-notice .stack, .install-notice .stack { gap: 10px; }
-.beta-notice p, .install-notice p { margin: 0; }
+.beta-notice .stack, .install-notice .stack, .backup-notice .stack { gap: 10px; }
+.beta-notice p, .install-notice p, .backup-notice p { margin: 0; }
 .beta-notice a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 .moving-notice .stack { gap: 10px; }
