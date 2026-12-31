@@ -287,3 +287,7 @@ button.gear-item__link {
 /* Atributos de un tipo oficial: solo lectura, en placas como en la ficha. */
 .stat-grid--locked { grid-template-columns: repeat(auto-fit, minmax(36px, 1fr)); gap: 5px; margin: 0; color: var(--punk-text); }
 .stat-grid__note { margin: 0; font-size: .85rem; }
+
+.band-name-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.band-name-row .field { flex: 1 1 220px; }
+.band-name-row .btn { flex: none; min-height: 46px; }
