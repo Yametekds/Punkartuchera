@@ -39,6 +39,7 @@ public enum MissionPool
 /// <param name="Author">Quién firma el escenario, en los de la comunidad.</param>
 /// <param name="Campaign">Minicampaña a la que pertenece, si es de una. Se puede jugar suelta igual.</param>
 /// <param name="CampaignStep">Posición dentro de la minicampaña, empezando por 1.</param>
+/// <param name="Pages">Páginas que ocupa en su documento, empezando por <paramref name="Page"/>.</param>
 public sealed record Mission(
     string Id,
     string Name,
@@ -51,7 +52,8 @@ public sealed record Mission(
     bool HasMap = true,
     string? Author = null,
     string? Campaign = null,
-    int? CampaignStep = null)
+    int? CampaignStep = null,
+    int Pages = 1)
 {
     /// <summary>Si se puede enseñar el plano.</summary>
     public bool ShowsMap => HasArt && HasMap;
@@ -123,7 +125,7 @@ public static class MissionCatalog
             "1 por posición vigilada cada Turno; al final, 5 si el viejo es tuyo y 3 más si lo tienes en tu despliegue.", 1),
         new("sondas-del-espacio-exterior", "Sondas del espacio exterior", 17,
             "Se ha estrellado un platillo en mitad de la mesa y los marcianos que quedan disparan a todo lo que se mueve. Desguázalo antes de que algún listo apriete el botón rojo.",
-            "1 por pieza normal y 3 por pieza chula.", 2),
+            "1 por pieza normal y 3 por pieza chula.", 2, Pages: 2),
         new("sueltalo", "Suéltalo", 19,
             "Tres de los tuyos van con un apretón de los que hacen historia y solo hay tres truñaderos en el centro. Corre, que no llegas.",
             "5 por soltarlo en un truñadero, 2 por hacerlo donde pille y −1 por cada accidente en los pantalones.", 1),
@@ -182,7 +184,7 @@ public static class MissionCatalog
         new("asalto-al-furgon-del-colacao", "Asalto al furgón del Colacao", 9,
             "La Banda de Zed sube una cuesta con un furgón cargado de Cola-Cao y Carlos, el chatarrero que conduce, no para de calarlo. Súbete al remolque en marcha con Agilidad, trinca una caja y que no te atropelle la tartana.",
             "3 por caja que saques del furgón, 1 por cada una rapiñada y −1 por cada mini tuya atropellada.", 2,
-            Punkomunidad, Author: "Alex Rata, Flautaman, Álvaro Unami y Miguelo"),
+            Punkomunidad, Author: "Alex Rata, Flautaman, Álvaro Unami y Miguelo", Pages: 2),
         new("barrio-sesico", "Barrio Sésico", 11,
             "Llega una tormenta corrosiva y alguien ha perdido la imagen de don Teleñusco. Registra las cuatro casas de la placita con Técnica y sácalo en procesión antes de que la lluvia, que avanza desde los bordes, te deshaga.",
             "1 por encontrarlo; cada Turno, 2 si lo llevas en procesión y 1 por cada 10 cm que lo pasees.", 2,
@@ -214,7 +216,7 @@ public static class MissionCatalog
         new("como-alma-que-lleva-el-diablo", "Como alma que lleva el diablo", 18,
             "Carrera por el barrio más chungo de Puentechatarra, de dos a cinco bandas y sin despliegue. Corre y solo corre, que cualquier otra cosa te gana un tiro desde las ventanas, y en la meta trágate el fresisuis de la Manola sin palmar.",
             "Sin puntos ni Turnos fijos: gana la primera mini que llegue a la meta y supere Dureza ×2 al beberse el fresisuis.", 2,
-            Punkomunidad, Author: "Miguelo, Caronte y Álvaro Unami"),
+            Punkomunidad, Author: "Miguelo, Caronte y Álvaro Unami", Pages: 2),
         new("cria-pavos-y-me-cagontusmuertos", "Cría pavos y me cagontusmuertos", 20,
             "Cuatro pavos parameños vuelan a su bola cagando ácido sobre quien pillan, y hay tres nidos en la línea central. Roba huevos para la tortilla, que los pavos acuden a defender a su prole.",
             "1 por huevo que conserve tu banda al acabar; como mucho 2 por mini.", 2,
@@ -258,7 +260,7 @@ public static class MissionCatalog
         new("furbol", "Furbol", 30,
             "Partido en el Páramo con un galligarto, un martinejo y un punkicornio de balones. Cada Turno el público tira bombas y bichos, el entrenador echa una mano y el árbitro reparte piedrarjetas a quien saque un arma.",
             "Gana quien meta más goles. Si empatáis, cada baja rival es 1 punto.", 2,
-            Punkomunidad, HasMap: false, Author: "Keko"),
+            Punkomunidad, HasMap: false, Author: "Keko", Pages: 2),
         new("huelete-las-manos", "Huélete las manos", 32,
             "Fiestas en Fuerte Thule y toca cazar dos puercos bipolares para el codillo. Pilla uno y a cara o cruz: lo atrapas, te embiste o sale pitando soltando gases que dejan frito a quien los cruce.",
             "5 por cerdo en tu poder al acabar y 1 cada vez que lo capturas y te hueles las manos.", 4,
@@ -294,7 +296,7 @@ public static class MissionCatalog
         new("la-taberna-de-nepe", "La taberna de Nepe", 40,
             "Nepe, un mutardo bicéfalo, lanza sus flambeados al aire en su tugurio de Puentechatarra. Caza uno al vuelo, bébetelo, que te trastoca los atributos, y luego luce tus pruebas chorras en las cuatro mesas del bar.",
             "1 por cada prueba superada en las mesas, al final de cada Turno.", 0,
-            Punkomunidad, Author: "Miguelo, Keko & Flautaman"),
+            Punkomunidad, Author: "Miguelo, Keko & Flautaman", Pages: 2),
         new("las-puertas-del-tio-rick", "Las puertas del tío Rick", 42,
             "Seis portales interdimensionales de brilli brilli en mitad del Páramo. Cruza uno y tira 1d6: puedes salir por otro, salir en pelotas sin equipo, salir más tocho o perderte para siempre.",
             "1 por cada mini que salga bien por otro portal. Ninguna puede repetir portal.", 2,
@@ -310,7 +312,7 @@ public static class MissionCatalog
         new("majauchsuwi-awakens", "Majauchsuwi Awakens", 45,
             "El pulpo gigante que adoran los Unami se va a despertar y te controlará la mente. Plántate en uno de los tres escudos mentales del centro antes de que abra el ojo, o acabarás currando para el rival.",
             "2 por escudo controlado al final de cada Turno y 1 por cada mini controlada por Majauchsuwi que muera; masacre, 5.", 2,
-            Punkomunidad, Author: "Álex Rata"),
+            Punkomunidad, Author: "Álex Rata", Pages: 2),
         new("mata-mutila-quema", "Mata, mutila, quema", 47,
             "Final de la guerra por La Gran Raja: sin objetivos ni tonterías, solo sangre para La Madre. Se juega obligatoriamente a 400 puntos y gana el más bruto.",
             "1 por cada 25 puntos de minis rivales abatidas, según su coste en la lista; masacre, 5.", 2,
@@ -415,7 +417,11 @@ public static class MissionCatalog
     public static string? PdfLink(Mission mission) =>
         (mission.Source is null ? PdfUrl : mission.Source.Pdf) is { } pdf ? $"{pdf}#page={mission.Page}" : null;
 
-    /// <summary>Cómo se cita la publicación: "PDF" para las de la web y el nombre y año si no está colgada.</summary>
-    public static string PdfLabel(Mission mission) =>
-        mission.Source is { Pdf: null } source ? $"{source.Name} {source.Year}" : "PDF";
+    /// <summary>Nombre del documento del que sale: "Escenarios" o el de su publicación con el año.</summary>
+    public static string DocumentName(Mission mission) =>
+        mission.Source is { } source ? $"{source.Name} {source.Year}" : "Escenarios";
+
+    /// <summary>"p. 5" o "pp. 17-18" si ocupa más de una.</summary>
+    public static string PageLabel(Mission mission) =>
+        mission.Pages > 1 ? $"pp. {mission.Page}-{mission.Page + mission.Pages - 1}" : $"p. {mission.Page}";
 }

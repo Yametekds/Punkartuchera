@@ -1,0 +1,32 @@
+@* Botón para leer la misión en su documento: abre una hoja con sus páginas como imagen. *@
+
+<button type="button" class="btn btn--ghost mission-document @Class" @onclick="() => _open = true">
+    <Icon Path="@Icons.Document" /> Ver en el documento
+    <span class="mission-document__where">@MissionCatalog.DocumentName(Mission), @MissionCatalog.PageLabel(Mission)</span>
+</button>
+
+@if (_open)
+{
+    <Sheet Title="@Mission.Name" Class="mission-pages" OnClose="() => _open = false">
+        <p class="sheet__small">@MissionCatalog.DocumentName(Mission), @MissionCatalog.PageLabel(Mission). Toca una página para verla en grande.</p>
+        @for (var n = 1; n <= Mission.Pages; n++)
+        {
+            var src = MissionImages.Page(Mission, n);
+            <a class="mission-pages__page" href="@src" target="_blank" rel="noopener">
+                <img src="@src" alt="Página @(Mission.Page + n - 1) de @MissionCatalog.DocumentName(Mission): @Mission.Name" width="1100" height="1556" decoding="async" />
+            </a>
+        }
+        @if (MissionCatalog.PdfLink(Mission) is { } pdf)
+        {
+            <a class="mission-pages__pdf" href="@pdf" target="_blank" rel="noopener">PDF completo en la web oficial</a>
+        }
+    </Sheet>
+}
+
+@code {
+    [Parameter, EditorRequired] public Mission Mission { get; set; } = default!;
+
+    [Parameter] public string? Class { get; set; }
+
+    private bool _open;
+}

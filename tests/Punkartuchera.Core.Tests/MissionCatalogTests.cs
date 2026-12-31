@@ -76,7 +76,17 @@ public class MissionCatalogTests
     {
         Assert.EndsWith("Escenarios_.pdf#page=17", MissionCatalog.PdfLink(MissionCatalog.Find("sondas-del-espacio-exterior")!));
         Assert.EndsWith("Punkalabazas.pdf#page=1", MissionCatalog.PdfLink(MissionCatalog.Find("punkalabazas")!));
-        Assert.Equal("PDF", MissionCatalog.PdfLabel(MissionCatalog.Find("punkalabazas")!));
+        Assert.Equal("Punkalabazas 2026", MissionCatalog.DocumentName(MissionCatalog.Find("punkalabazas")!));
+    }
+
+    [Fact]
+    public void Document_and_pages_are_cited_for_every_mission()
+    {
+        var sondas = MissionCatalog.Find("sondas-del-espacio-exterior")!;
+
+        Assert.Equal("Escenarios", MissionCatalog.DocumentName(sondas));
+        Assert.Equal("pp. 17-18", MissionCatalog.PageLabel(sondas));
+        Assert.Equal("p. 5", MissionCatalog.PageLabel(MissionCatalog.Find("abrazame-y-boom")!));
     }
 
     [Fact]
@@ -85,7 +95,7 @@ public class MissionCatalogTests
         var parasitos = MissionCatalog.Find("parasitos")!;
 
         Assert.Null(MissionCatalog.PdfLink(parasitos));
-        Assert.Equal("Punkachopo 2026", MissionCatalog.PdfLabel(parasitos));
+        Assert.Equal("Punkachopo 2026", MissionCatalog.DocumentName(parasitos));
     }
 
     [Fact]
@@ -103,6 +113,14 @@ public class MissionCatalogTests
         {
             Assert.True(File.Exists(Path.Combine(folder, $"{m.Id}.webp")), m.Id);
             Assert.Equal(m.ShowsMap, File.Exists(Path.Combine(folder, $"{m.Id}-mapa.webp")));
+        });
+        Assert.All(MissionCatalog.All, m =>
+        {
+            for (var n = 1; n <= m.Pages; n++)
+            {
+                var page = n > 1 ? $"{m.Id}-{n}.webp" : $"{m.Id}.webp";
+                Assert.True(File.Exists(Path.Combine(folder, "paginas", page)), page);
+            }
         });
         Assert.All(MissionCatalog.All.Select(m => m.Source).OfType<MissionSource>().Distinct(), s =>
             Assert.True(File.Exists(Path.Combine(folder, $"pegatina-{s.Id}.webp")), s.Id));
@@ -146,7 +164,7 @@ public class MissionCatalogTests
         Assert.True(MissionCatalog.Punkomunidad.Community);
         Assert.False(MissionCatalog.Punkachopo2026.Community);
         Assert.Null(MissionCatalog.PdfLink(marrano));
-        Assert.Equal("Punkomunidad 2025", MissionCatalog.PdfLabel(marrano));
+        Assert.Equal("Punkomunidad 2025", MissionCatalog.DocumentName(marrano));
     }
 
     [Theory]
@@ -199,7 +217,7 @@ public class MissionCatalogTests
             Assert.True(m.HasArt);
             Assert.False(m.ShowsMap);
             Assert.Null(MissionCatalog.PdfLink(m));
-            Assert.Equal("Freak Wars 2026", MissionCatalog.PdfLabel(m));
+            Assert.Equal("Freak Wars 2026", MissionCatalog.DocumentName(m));
         });
         Assert.Equal("Minicampaña El entierro de la sardina · 3 de 3", MissionCatalog.CampaignLabel(freak[2]));
     }

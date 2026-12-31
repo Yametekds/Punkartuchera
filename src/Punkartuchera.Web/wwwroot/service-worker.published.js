@@ -54,9 +54,10 @@ const shellExclude = [
     hasShellCopy ? /^index\.html$/ : /^carcasa\.html$/,
 ];
 
-// Lo que se descarga en segundo plano: todo lo que no va en la carcasa salvo licencias y la imagen
-// para redes sociales, que la app no usa.
-const warmExclude = [/\.txt$/, /^og-image\./, /\.html$/];
+// Lo que se descarga en segundo plano: todo lo que no va en la carcasa salvo licencias, la imagen
+// para redes sociales, que la app no usa, y las páginas de los documentos de las misiones, que pesan
+// mucho y se guardan solo las que se abren.
+const warmExclude = [/\.txt$/, /^og-image\./, /\.html$/, /\/img\/misiones\/paginas\//];
 
 // La base es el ámbito del service worker, así funciona también en un subdirectorio (GitHub Pages).
 const baseUrl = new URL(self.registration.scope);
