@@ -31,14 +31,7 @@
                     <img src="@MissionImages.Map(chosen)" alt="Plano de @chosen.Name: zonas de despliegue y dónde va cada objetivo" width="420" height="428" loading="lazy" decoding="async" />
                 </details>
             }
-            @if (MissionCatalog.PdfLink(chosen) is { } pdf)
-            {
-                <a class="mission-picker__pdf" href="@pdf" target="_blank" rel="noopener">Reglas completas: @MissionCatalog.PdfLabel(chosen), p. @chosen.Page</a>
-            }
-            else
-            {
-                <span class="mission-picker__pdf">Reglas completas: @MissionCatalog.PdfLabel(chosen), p. @chosen.Page</span>
-            }
+            <MissionDocument Mission="chosen" Class="mission-picker__document" />
         </div>
     }
     else

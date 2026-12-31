@@ -51,24 +51,15 @@
             1 => "1 zona contaminada",
             var zones => $"{zones} zonas contaminadas",
         })
-        ·
-        @if (MissionCatalog.PdfLink(Mission) is { } pdf)
-        {
-            <a href="@pdf" target="_blank" rel="noopener">@MissionCatalog.PdfLabel(Mission), p. @Mission.Page</a>
-        }
-        else
-        {
-            <span>@MissionCatalog.PdfLabel(Mission), p. @Mission.Page</span>
-        }
         @if (MissionDetails.VersionOf(Mission) is { } version)
         {
             <text> · </text><span class="mission-card__version">v@(version)</span>
         }
     </p>
-    @if (ChildContent is not null)
-    {
-        <div class="mission-card__actions">@ChildContent</div>
-    }
+    <div class="mission-card__actions">
+        <MissionDocument Mission="Mission" />
+        @ChildContent
+    </div>
 </article>
 
 @code {

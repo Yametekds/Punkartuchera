@@ -33,8 +33,29 @@ public class MissionPageTests : UiTestContext
         Assert.EndsWith("pegatina-punkachopo-2026.webp", sticker.GetAttribute("src"));
         var meta = page.Find(".mission-card__meta");
         Assert.Contains("las que ponga la organización", meta.TextContent, StringComparison.Ordinal);
-        Assert.Contains("Punkachopo 2026, p. 9", meta.TextContent, StringComparison.Ordinal);
-        Assert.Empty(meta.QuerySelectorAll("a"));
+        Assert.Contains("Punkachopo 2026, p. 9", page.Find(".mission-document").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_document_button_opens_the_pages_of_the_mission()
+    {
+        var page = Render<MissionPage>(p => p.Add(m => m.Id, "parasitos"));
+        page.WaitForAssertion(() => page.Find(".mission-document").Click());
+
+        Assert.EndsWith("paginas/parasitos.webp", page.Find(".mission-pages__page img").GetAttribute("src"));
+        Assert.Empty(page.FindAll(".mission-pages__pdf"));
+    }
+
+    [Fact]
+    public void A_mission_of_two_pages_shows_both_and_the_official_pdf()
+    {
+        var page = Render<MissionPage>(p => p.Add(m => m.Id, "sondas-del-espacio-exterior"));
+        page.WaitForAssertion(() => page.Find(".mission-document").Click());
+
+        var pages = page.FindAll(".mission-pages__page img").Select(i => i.GetAttribute("src")).ToList();
+        Assert.Equal(2, pages.Count);
+        Assert.EndsWith("paginas/sondas-del-espacio-exterior-2.webp", pages[1]);
+        Assert.EndsWith("Escenarios_.pdf#page=17", page.Find(".mission-pages__pdf").GetAttribute("href"));
     }
 
     [Fact]
@@ -69,8 +90,7 @@ public class MissionPageTests : UiTestContext
         var picker = Render<MissionPicker>(p => p.Add(m => m.Value, "menudo-monton-de-mierda"));
 
         Assert.Equal("Punkachopo 2026", picker.Find(".mission-picker__sticker img").GetAttribute("alt"));
-        Assert.Contains("Punkachopo 2026, p. 10", picker.Find(".mission-picker__pdf").TextContent, StringComparison.Ordinal);
-        Assert.Empty(picker.FindAll("a.mission-picker__pdf"));
+        Assert.Contains("Punkachopo 2026, p. 10", picker.Find(".mission-picker__document").TextContent, StringComparison.Ordinal);
 
         picker.Find(".mission-picker__actions button").Click();
 
