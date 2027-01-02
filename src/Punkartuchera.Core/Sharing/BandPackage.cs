@@ -19,6 +19,9 @@ public sealed class BandPackage
 
     public Band Band { get; set; } = new();
 
+    /// <summary>Pasada como amigo: va entera y quien la recibe la guarda como suya.</summary>
+    public bool Friend { get; set; }
+
     /// <summary>Fotos propias indexadas por la clave que usa <see cref="PhotoRef.Key"/> dentro de la banda.</summary>
     public List<PackagedPhoto> Photos { get; set; } = [];
 }

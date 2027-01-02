@@ -224,6 +224,95 @@ public class BandExchangeTests
         }
     }
 
+    private static readonly Rulebook Book = RulebookLoader.LoadEmbedded();
+    private static readonly UnitRules Units = new(Book, new UnitCostCalculator(Book), new GearLookup(Book));
+
+    private async Task<(BandExchangeService Mine, Band Band)> CreateBandWithScoutAsync()
+    {
+        var mine = new BandExchangeService(_myBands, _myPhotos, Rules, unitRules: Units);
+        var band = await CreateBandAsync();
+        band.SubfactionId = null;
+        band.Members.Add(new Miniature { Name = "Sombra", Role = "Sonda", Ammo = 1, Cost = 20 });
+        band.Members[0].Cost = 30;
+        band.Members[1].Cost = 10;
+        await _myBands.SaveAsync(band);
+        return (mine, band);
+    }
+
+    [Fact]
+    public async Task As_rival_the_file_and_qr_leave_out_infiltrators_but_count_their_points()
+    {
+        var (mine, band) = await CreateBandWithScoutAsync();
+
+        var fromFile = await _host.ImportAsync(new MemoryStream((await mine.ExportAsync(band.Id, BandShare.Rival)).Content));
+        var fromQr = await _host.ImportSharedQrAsync((await mine.ExportQrAsync(band.Id, BandShare.Rival)).Text);
+
+        foreach (var rival in new[] { fromFile, fromQr })
+        {
+            Assert.True(rival.IsReadOnly);
+            Assert.DoesNotContain(rival.Members, m => m.Name == "Sombra");
+            Assert.Equal(60, rival.Cost);
+            Assert.All(rival.Members, m => Assert.Equal(0, m.Ammo));
+        }
+    }
+
+    [Fact]
+    public async Task Online_matches_still_get_every_mini()
+    {
+        var (mine, band) = await CreateBandWithScoutAsync();
+
+        var rival = await _host.ImportQrAsync((await mine.ExportQrAsync(band.Id)).Text);
+
+        Assert.Contains(rival.Members, m => m.Name == "Sombra");
+    }
+
+    [Fact]
+    public async Task As_friend_the_file_arrives_whole_as_an_own_band()
+    {
+        var (mine, band) = await CreateBandWithScoutAsync();
+
+        var export = await mine.ExportAsync(band.Id, BandShare.Friend);
+        var copy = await _host.ImportAsync(new MemoryStream(export.Content));
+
+        Assert.DoesNotContain("Plan secreto", Encoding.UTF8.GetString(export.Content));
+        Assert.Equal(BandOwnership.Own, copy.Ownership);
+        Assert.False(copy.IsReadOnly);
+        Assert.NotEqual(band.Id, copy.Id);
+        Assert.Null(copy.SourceId);
+        Assert.Null(copy.Notes);
+        Assert.Equal([4, 2, 1], copy.Members.Select(m => m.Ammo));
+        Assert.Equal(60, copy.Cost);
+        Assert.Contains(copy.Members, m => m.Name == "Sombra");
+        Assert.DoesNotContain(copy.Members, m => band.Members.Any(o => o.Id == m.Id));
+        Assert.Equal(Jpeg, (await _hostPhotos.GetAsync(copy.Members[0].Photo!.Key))!.Data);
+
+        // Otra copia no machaca la primera.
+        var second = await _host.ImportAsync(new MemoryStream(export.Content));
+        Assert.NotEqual(copy.Id, second.Id);
+        Assert.Equal(2, (await _hostBands.GetAllAsync()).Count);
+    }
+
+    [Fact]
+    public async Task As_friend_the_qr_carries_ammo_and_costs()
+    {
+        var (mine, band) = await CreateBandWithScoutAsync();
+        band.SubfactionId = "carroneros";
+        await _myBands.SaveAsync(band);
+
+        var text = (await mine.ExportQrAsync(band.Id, BandShare.Friend)).Text;
+        var copy = await _host.ImportSharedQrAsync(text);
+
+        Assert.False(copy.IsReadOnly);
+        Assert.Equal("carroneros", copy.SubfactionId);
+        Assert.Equal([4, 2, 1], copy.Members.Select(m => m.Ammo));
+        Assert.Equal([30, 10, 20], copy.Members.Select(m => m.Cost));
+
+        // Por la partida en línea nunca entra como propia.
+        var rival = await _host.ImportQrAsync(text);
+        Assert.True(rival.IsReadOnly);
+        Assert.All(rival.Members, m => Assert.Equal(0, m.Ammo));
+    }
+
     private async Task<Band> CreateBandAsync()
     {
         var photoKey = await _myPhotos.SaveAsync(Jpeg, "image/jpeg");

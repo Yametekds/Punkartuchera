@@ -8,6 +8,7 @@ namespace Punkartuchera.Core.Sharing;
 
 /// <summary>
 /// Mete una banda entera, sin fotos ni balas, en el texto de un QR y la recupera.
+/// Pasada como amigo lleva también las balas y el coste de cada mini, y se recupera como banda propia.
 /// Formato: <c>PKB1:</c> + Base45( CRC-32 (4 bytes) + JSON compacto comprimido con Deflate ).
 /// La suma de comprobación hace que una lectura dañada se rechace en vez de cargar datos rotos.
 /// </summary>
@@ -30,9 +31,9 @@ public static class BandQrCodec
     public const int MaxJsonBytes = 64 * 1024;
 
     /// <exception cref="BandExchangeException">Si la banda no cabe ni quitando las notas.</exception>
-    public static BandQrPayload Encode(Band band, IReadOnlyList<string> statOrder, string? playerName = null)
+    public static BandQrPayload Encode(Band band, IReadOnlyList<string> statOrder, string? playerName = null, bool friend = false)
     {
-        var compact = ToCompact(band, statOrder);
+        var compact = ToCompact(band, statOrder, friend);
         compact.Player = NullIfEmpty(playerName);
         var text = Pack(compact);
         if (text.Length <= MaxLength)
@@ -124,7 +125,7 @@ public static class BandQrCodec
         return Prefix + Base45.Encode(bytes);
     }
 
-    private static CompactBand ToCompact(Band band, IReadOnlyList<string> statOrder)
+    private static CompactBand ToCompact(Band band, IReadOnlyList<string> statOrder, bool friend)
     {
         // Atributos como lista en un orden fijo: las claves solo se escriben una vez.
         var keys = statOrder
@@ -137,7 +138,9 @@ public static class BandQrCodec
             Id = band.Id.ToString("N"),
             Name = band.Name,
             Faction = band.FactionId,
-            TotalCost = band.Cost,
+            Subfaction = friend ? NullIfEmpty(band.SubfactionId) : null,
+            Friend = friend ? true : null,
+            TotalCost = friend ? null : band.Cost,
             Extras = band.Extras.Count == 0 ? null : band.Extras.Select(e => e.Name).ToList(),
             StatKeys = keys,
             Members = band.Members.Select(m => new CompactMember
@@ -149,6 +152,8 @@ public static class BandQrCodec
                 Gear = m.Gear.Select(g => string.IsNullOrWhiteSpace(g.Notes) ? new List<string> { g.Name } : [g.Name, g.Notes]).ToList(),
                 Notes = NullIfEmpty(m.Notes),
                 Portrait = m.Photo is { Source: PhotoSource.Stock } photo ? photo.Key : null,
+                Cost = friend ? m.Cost : null,
+                Ammo = friend && m.Ammo > 0 ? m.Ammo : null,
             }).ToList(),
         };
     }
@@ -161,7 +166,8 @@ public static class BandQrCodec
             Id = Guid.TryParseExact(compact.Id, "N", out var id) ? id : Guid.NewGuid(),
             Name = compact.Name ?? string.Empty,
             FactionId = compact.Faction ?? string.Empty,
-            Ownership = BandOwnership.Rival,
+            SubfactionId = compact.Subfaction,
+            Ownership = compact.Friend == true ? BandOwnership.Own : BandOwnership.Rival,
             TotalCost = compact.TotalCost,
             PlayerName = compact.Player,
             Extras = (compact.Extras ?? []).OfType<string>().Select(name => new BandExtra { Name = name }).ToList(),
@@ -178,6 +184,7 @@ public static class BandQrCodec
                         .Select(g => new Equipment { Name = g[0], Notes = g.Count > 1 ? g[1] : null })
                         .ToList(),
                     Cost = m.Cost,
+                    Ammo = m.Ammo ?? 0,
                     Notes = m.Notes,
                     Photo = string.IsNullOrEmpty(m.Portrait) ? null : PhotoRef.Stock(m.Portrait),
                 };
@@ -194,8 +201,12 @@ public static class BandQrCodec
             }).ToList(),
         };
 
-        // Códigos antiguos traían el coste por miniatura: se queda solo el total.
-        band.KeepOnlyTotalCost();
+        // Como rival se queda solo el total (códigos antiguos traían el coste por miniatura).
+        if (band.IsReadOnly)
+        {
+            band.KeepOnlyTotalCost();
+        }
+
         return band;
     }
 
@@ -212,6 +223,11 @@ internal sealed class CompactBand
     [JsonPropertyName("n")] public string? Name { get; set; }
 
     [JsonPropertyName("f")] public string? Faction { get; set; }
+
+    [JsonPropertyName("s")] public string? Subfaction { get; set; }
+
+    /// <summary>Pasada como amigo: se guarda como banda propia.</summary>
+    [JsonPropertyName("a")] public bool? Friend { get; set; }
 
     [JsonPropertyName("t")] public int? TotalCost { get; set; }
 
@@ -245,6 +261,9 @@ internal sealed class CompactMember
 
     /// <summary>Clave del retrato genérico, si lo tiene.</summary>
     [JsonPropertyName("p")] public string? Portrait { get; set; }
+
+    /// <summary>Balas cargadas; solo si se pasa como amigo.</summary>
+    [JsonPropertyName("b")] public int? Ammo { get; set; }
 }
 
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

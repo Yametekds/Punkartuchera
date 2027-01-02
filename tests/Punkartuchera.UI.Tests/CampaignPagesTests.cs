@@ -39,12 +39,14 @@ public class CampaignPagesTests : UiTestContext
 
         var page = Render<MatchPage>();
         page.WaitForAssertion(() => Assert.Contains("Campaña Verano", page.Markup, StringComparison.Ordinal));
-        var ownTiles = page.FindAll(".faction-grid")[0].QuerySelectorAll("button");
-        Assert.Equal(["Los Míos"], ownTiles.Select(t => t.TextContent.Trim()));
-        var firstStep = MissionCatalog.All.Single(m => m.Campaign == MissionCatalog.SummerCampaign && m.CampaignStep == 1);
-        Assert.Contains(firstStep.Name, page.Find(".mission-picker__name").TextContent, StringComparison.Ordinal);
+        // La banda de la campaña ya está puesta y no se cambia.
+        var ownStep = page.Find(".match-step.is-done");
+        Assert.Equal("Los Míos", ownStep.QuerySelector(".match-step__done strong")!.TextContent.Trim());
+        Assert.Empty(ownStep.QuerySelectorAll("button"));
 
         page.FindAll("button.faction-tile").Last(b => b.TextContent.Contains("Los Otros", StringComparison.Ordinal)).Click();
+        var firstStep = MissionCatalog.All.Single(m => m.Campaign == MissionCatalog.SummerCampaign && m.CampaignStep == 1);
+        Assert.Contains(firstStep.Name, page.Find(".mission-picker__name").TextContent, StringComparison.Ordinal);
         page.FindAll("button").Single(b => b.TextContent.Contains("A pelear", StringComparison.Ordinal)).Click();
 
         var matches = Get<IMatchService>();

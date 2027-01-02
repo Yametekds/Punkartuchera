@@ -945,3 +945,21 @@
     .reveal__card { animation: reveal-still 3.2s ease both; }
 }
 @keyframes reveal-still { 0% { opacity: 0; } 8%, 92% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Partida nueva por pasos: los hechos se pliegan con la banda elegida, los que faltan esperan apagados */
+.match-mode { margin-bottom: 14px; }
+.match-step { margin-bottom: 18px; }
+.match-step__title { display: flex; align-items: center; gap: 10px; }
+.match-step__num {
+    display: inline-grid; place-items: center; flex: none;
+    width: 1.7em; height: 1.7em; border-radius: 50%;
+    background: var(--punk-blood); color: var(--punk-text);
+    font-size: .8em; text-shadow: none;
+}
+.match-step.is-waiting .match-step__title { opacity: .45; margin-bottom: 0; }
+.match-step.is-done .match-step__num { background: var(--punk-black); }
+.match-step__done { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.match-step__done strong { font-size: 1.1rem; overflow-wrap: anywhere; }
+.match-step__done .btn { margin-left: auto; }
+.match-step__load { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.match-step__load p { flex: 1 1 14rem; }

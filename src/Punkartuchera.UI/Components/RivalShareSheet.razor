@@ -1,8 +1,23 @@
 @inject BandExchangeService Exchange
 @inject FileSharer Sharer
 
-@* Hoja para pasar la banda al rival: QR sin fotos o archivo completo. *@
-<Sheet Title="Pásale la banda al rival" OnClose="Close">
+@* Hoja para pasar la banda: QR sin fotos o archivo completo, como rival o como amigo. *@
+<Sheet Title="Pasar la banda" OnClose="Close">
+
+    <div class="page-tabs share-mode" role="radiogroup" aria-label="A quién se la pasas">
+        <button type="button" role="radio" class="page-tabs__tab @(_friend ? null : "is-active")" aria-checked="@(_friend ? "false" : "true")" @onclick="() => SetFriend(false)">Como rival</button>
+        <button type="button" role="radio" class="page-tabs__tab @(_friend ? "is-active" : null)" aria-checked="@(_friend ? "true" : "false")" @onclick="() => SetFriend(true)">Como amigo</button>
+    </div>
+    <p class="sheet__small">
+        @if (_friend)
+        {
+            <text>Va entera: balas, infiltradas y coste de cada mini. Le llega como banda suya para copiarla y toquetearla. Las notas se quedan en casa.</text>
+        }
+        else
+        {
+            <text>Para pegaros: no lleva las balas ni las minis que pueden infiltrarse. Sus puntos sí cuentan en el total.</text>
+        }
+    </p>
 
     @if (_qr is not null)
     {
@@ -36,8 +51,6 @@
     {
         <p class="notice notice--danger">@_error</p>
     }
-
-    <p class="sheet__small">Las balas no van ni en el QR ni en el archivo.</p>
 </Sheet>
 
 @code {
@@ -52,22 +65,51 @@
     private string? _info;
     private string? _error;
     private bool _sending;
+    private bool _friend;
     private Task<ExportedBand>? _export;
 
-    protected override async Task OnInitializedAsync()
+    private BandShare Share => _friend ? BandShare.Friend : BandShare.Rival;
+
+    protected override Task OnInitializedAsync() => PrepareAsync();
+
+    private async Task SetFriend(bool friend)
     {
-        try
+        if (_friend == friend)
         {
-            _qr = await Exchange.ExportQrAsync(BandId);
+            return;
         }
-        catch (BandExchangeException ex)
-        {
-            _qrError = ex.Message;
-        }
+
+        _friend = friend;
+        await PrepareAsync();
+    }
+
+    private async Task PrepareAsync()
+    {
+        _qr = null;
+        _qrError = null;
+        _info = null;
+        _error = null;
 
         // El archivo se prepara al abrir la hoja: el menú de compartir solo se abre si se pide
         // justo después del toque, y leer las fotos puede tardar.
-        _export ??= Exchange.ExportAsync(BandId);
+        _export = Exchange.ExportAsync(BandId, Share);
+
+        var friend = _friend;
+        try
+        {
+            var qr = await Exchange.ExportQrAsync(BandId, Share);
+            if (friend == _friend)
+            {
+                _qr = qr;
+            }
+        }
+        catch (BandExchangeException ex)
+        {
+            if (friend == _friend)
+            {
+                _qrError = ex.Message;
+            }
+        }
     }
 
     private Task Close() => OnClose.InvokeAsync();
@@ -79,13 +121,13 @@
         _sending = true;
         try
         {
-            var export = await (_export ??= Exchange.ExportAsync(BandId));
+            var export = await (_export ??= Exchange.ExportAsync(BandId, Share));
             var outcome = await Sharer.ShareAsync(export.FileName, export.Content, BandName,
                 "Mi banda para Punkartuchera. Ábrela en la app con «Cargar rival».");
             _info = outcome switch
             {
-                ShareOutcome.Shared => "Banda enviada. Las balas se quedan en casa.",
-                ShareOutcome.Downloaded => $"Descargado «{export.FileName}». Pásaselo al rival como quieras.",
+                ShareOutcome.Shared => _friend ? "Banda enviada, entera." : "Banda enviada. Las balas se quedan en casa.",
+                ShareOutcome.Downloaded => $"Descargado «{export.FileName}». Pásaselo como quieras.",
                 _ => null,
             };
         }
