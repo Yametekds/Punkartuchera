@@ -25,4 +25,8 @@ public static class MissionSearch
             })
             .ToList();
     }
+
+    /// <summary>Como <see cref="Filter(IEnumerable{Mission}, string?)"/>, pero solo dentro del grupo elegido.</summary>
+    public static IReadOnlyList<Mission> Filter(IEnumerable<Mission> missions, string? query, MissionPool pool) =>
+        Filter(missions.Where(m => MissionCatalog.InPool(m, pool)), query);
 }

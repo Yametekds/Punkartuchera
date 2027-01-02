@@ -94,7 +94,7 @@ public class MissionPageTests : UiTestContext
 
         picker.Find(".mission-picker__actions button").Click();
 
-        var withSticker = MissionCatalog.All.Count(m => m.Source is not null);
+        var withSticker = MissionCatalog.All.Count(m => m.Source is not null && !m.IsCommunity);
         Assert.Equal(withSticker, picker.FindAll(".mission-option__sticker").Count);
     }
 }

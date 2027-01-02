@@ -129,9 +129,10 @@
 .paper .mission-pool__option, .mission-picker .mission-pool__option { background: rgba(29, 23, 18, .12); color: var(--punk-ink); }
 .paper .mission-pool__option[aria-pressed="true"], .mission-picker .mission-pool__option[aria-pressed="true"] { background: var(--punk-ink); color: var(--punk-accent); }
 
+.mission-picker__search { margin-bottom: 0; }
 .mission-picker__list {
     list-style: none; margin: 0; padding: 0;
-    display: grid; gap: 8px;
+    display: grid; gap: 14px;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
 }
 .mission-option {
@@ -139,7 +140,7 @@
     display: flex; flex-direction: column; gap: 4px; text-align: left;
     padding: 10px 12px;
     background: rgba(13, 11, 9, .04); color: var(--punk-ink);
-    border: 1px dashed var(--punk-ink-muted);
+    border: 2px solid var(--punk-ink);
     font: inherit; cursor: pointer;
 }
 .mission-option:hover { background: rgba(13, 11, 9, .09); }
@@ -150,7 +151,7 @@
     border-style: solid; border-color: var(--punk-black);
 }
 .mission-option__name {
-    font-family: var(--punk-font-display); font-size: 1rem; text-transform: uppercase; letter-spacing: .04em;
+    font-family: var(--punk-font-display); font-size: 1.12rem; text-transform: uppercase; letter-spacing: .04em;
 }
 .mission-option__summary { font-size: .85rem; line-height: 1.4; }
 .mission-option:has(.mission-option__sticker) { position: relative; padding-right: 58px; }

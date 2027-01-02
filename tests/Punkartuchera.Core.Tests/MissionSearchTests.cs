@@ -52,4 +52,18 @@ public class MissionSearchTests
         Assert.Contains(found, m => m.Id == "cazafantasmones");
         Assert.All(found, m => Assert.Equal("delKampo", m.Author));
     }
+
+    [Fact]
+    public void Filters_by_pool_and_words_together()
+    {
+        var official = MissionSearch.Filter(MissionCatalog.All, null, MissionPool.Official);
+        var community = MissionSearch.Filter(MissionCatalog.All, null, MissionPool.Community);
+
+        Assert.All(official, m => Assert.False(m.IsCommunity));
+        Assert.All(community, m => Assert.True(m.IsCommunity));
+        Assert.Equal(MissionCatalog.All.Count, official.Count + community.Count);
+        Assert.Equal(MissionCatalog.All.Count, MissionSearch.Filter(MissionCatalog.All, null, MissionPool.All).Count);
+        Assert.Contains(MissionSearch.Filter(MissionCatalog.All, "delkampo", MissionPool.Community), m => m.Id == "cazafantasmones");
+        Assert.Empty(MissionSearch.Filter(MissionCatalog.All, "delkampo", MissionPool.Official));
+    }
 }

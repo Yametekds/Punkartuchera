@@ -40,7 +40,7 @@
     }
 
     <div class="actions mission-picker__actions">
-        <button type="button" class="btn btn--ghost" aria-expanded="@(_open ? "true" : "false")" disabled="@Disabled" @onclick="() => _open = !_open">
+        <button type="button" class="btn btn--ghost" aria-expanded="@(_open ? "true" : "false")" disabled="@Disabled" @onclick="ToggleList">
             <Icon Path="@Icons.Flag" /> @(_open ? "Cerrar la lista" : Value is null ? "Elegir misión" : "Cambiar")
         </button>
         <button type="button" class="btn btn--blood" disabled="@Disabled" @onclick="PickRandom">
@@ -51,12 +51,24 @@
             <button type="button" class="btn btn--ghost btn--danger-text" disabled="@Disabled" @onclick="() => Choose(null)">Quitar</button>
         }
     </div>
-    <MissionPoolSelect @bind-Value="_pool" Disabled="Disabled" />
+    <MissionPoolSelect @bind-Value="_pool" Disabled="Disabled" Label="Misiones" GroupLabel="Misiones que salen en la lista y al azar" />
 
     @if (_open)
     {
+        <div class="rules-search mission-picker__search">
+            <div class="rules-search__row">
+                <label class="visually-hidden" for="@_queryId">Buscar misión</label>
+                <input id="@_queryId" class="field__input rules-search__input" type="search" autocomplete="off"
+                       placeholder="Busca: agua, cubata, plagas…" disabled="@Disabled" @bind="_query" @bind:event="oninput" />
+            </div>
+        </div>
+        var found = MissionSearch.Filter(MissionCatalog.All, _query, _pool);
+        @if (found.Count == 0)
+        {
+            <p class="rules-search__empty scribble" role="status">Ni rastro de esa misión. Prueba con otra palabra.</p>
+        }
         <ul class="mission-picker__list" aria-label="Misiones">
-            @foreach (var mission in MissionCatalog.All)
+            @foreach (var mission in found)
             {
                 <li>
                     <button type="button" class="mission-option @(mission.Id == Value ? "is-selected" : null)"
@@ -81,14 +93,23 @@
 
     [Parameter] public bool Disabled { get; set; }
 
+    private readonly string _queryId = $"mission-picker-query-{Guid.NewGuid():N}";
     private bool _open;
+    private string? _query;
     private MissionPool _pool = MissionPool.Official;
 
     private Task PickRandom() => Choose(MissionCatalog.Random(Random.Shared, Value, _pool).Id);
 
+    private void ToggleList()
+    {
+        _open = !_open;
+        _query = null;
+    }
+
     private async Task Choose(string? id)
     {
         _open = false;
+        _query = null;
         Value = id;
         await ValueChanged.InvokeAsync(id);
     }
