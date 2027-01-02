@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Punkartuchera.Core.Campaigns;
+using Punkartuchera.Core.Maps;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Rules;
@@ -21,7 +22,8 @@ public sealed class BackupService(
     ISavedMatchStore matches,
     IUserProfileStore profiles,
     IRulesCatalog rules,
-    ICampaignStore? campaigns = null)
+    ICampaignStore? campaigns = null,
+    ITerrainLibraryStore? terrain = null)
 {
     public const string FileExtension = ".json";
     public const string ContentType = "application/json";
@@ -49,6 +51,7 @@ public sealed class BackupService(
             Bands = (await bands.GetAllAsync(cancellationToken)).OrderBy(b => b.CreatedAt).ToList(),
             Matches = (await matches.GetAllAsync(cancellationToken)).OrderBy(m => m.StartedAt).ToList(),
             Campaigns = campaigns is null ? [] : (await campaigns.GetAllAsync(cancellationToken)).OrderBy(c => c.CreatedAt).ToList(),
+            Terrain = terrain is null ? null : await terrain.GetAsync(cancellationToken),
         };
 
         var packaged = new Dictionary<string, PackagedPhoto?>();
@@ -91,6 +94,14 @@ public sealed class BackupService(
             }
 
             match.Photos = kept;
+        }
+
+        foreach (var piece in backup.Terrain?.Pieces ?? [])
+        {
+            if (piece.PhotoKey is { } key && !await PackAsync(key))
+            {
+                piece.PhotoKey = null;
+            }
         }
 
         backup.Photos = packaged.Values.OfType<PackagedPhoto>().ToList();
@@ -139,6 +150,7 @@ public sealed class BackupService(
         backup.Matches = (backup.Matches ?? []).OfType<ActiveMatch>().ToList();
         backup.Photos = (backup.Photos ?? []).OfType<PackagedPhoto>().ToList();
         backup.Campaigns = (backup.Campaigns ?? []).OfType<Campaign>().ToList();
+        backup.Terrain?.Tidy(new DefaultTerrainCatalog());
 
         foreach (var band in backup.Bands)
         {
@@ -258,6 +270,30 @@ public sealed class BackupService(
                     }
                 }
             }
+        }
+
+        if (terrain is not null && backup.Terrain is { } shared)
+        {
+            var library = await terrain.GetAsync(cancellationToken);
+            foreach (var piece in shared.Pieces)
+            {
+                piece.PhotoKey = piece.PhotoKey is { } key ? await SavePhotoAsync(key) : null;
+                if (library.FindPiece(piece.Id)?.PhotoKey is { } old && old != piece.PhotoKey)
+                {
+                    await photos.DeleteAsync(old, cancellationToken);
+                }
+
+                library.SavePiece(piece);
+            }
+
+            foreach (var preset in shared.Presets)
+            {
+                library.SavePreset(preset);
+            }
+
+            library.Pieces = library.Pieces.Take(TerrainLibrary.MaxPieces).ToList();
+            library.Presets = library.Presets.Take(TerrainLibrary.MaxPresets).ToList();
+            await terrain.SaveAsync(library, cancellationToken);
         }
 
         var profile = await profiles.GetAsync(cancellationToken);
