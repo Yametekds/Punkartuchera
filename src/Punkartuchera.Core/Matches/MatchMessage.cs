@@ -18,6 +18,8 @@ namespace Punkartuchera.Core.Matches;
 /// En el <c>hello</c>, <see cref="Pictures"/> dice qué miembros tienen foto para que el otro pida las que le falten.</item>
 /// <item><c>mission</c>: cambio de misión (<see cref="Mission"/>, vacía si se quita) con su reloj <see cref="MissionStamp"/>.
 /// También va en el <c>hello</c>.</item>
+/// <item><c>map</c>: cambio de mapa (<see cref="Map"/>, la consulta del generador, vacía si se quita) con su reloj
+/// <see cref="MapStamp"/>. También va en el <c>hello</c>.</item>
 /// <item><c>ready</c>: ronda a la que quiere pasar el jugador (<see cref="Ready"/>, vacía si cancela), con el reloj de la ronda
 /// que tenía al pedirlo. También va en el <c>hello</c>.</item>
 /// <item><c>bye</c>: lo manda el relé cuando el rival cierra la partida.</item>
@@ -81,6 +83,10 @@ public sealed class MatchMessage
 
     [JsonPropertyName("ready")] public int? Ready { get; set; }
 
+    [JsonPropertyName("map")] public string? Map { get; set; }
+
+    [JsonPropertyName("mps")] public long? MapStamp { get; set; }
+
     public static string Serialize(MatchMessage message) =>
         JsonSerializer.Serialize(message, MatchJsonContext.Default.MatchMessage);
 
@@ -103,11 +109,12 @@ public sealed class MatchMessage
             var valid = message.Type switch
             {
                 MessageTypes.Hello => message.Band is { Length: > 0 and <= 4096 } && ValidRound(message) && ValidMembers(message) && ValidCounters(message)
-                    && ValidIndices(message.Pictures) && ValidMission(message) && ValidReady(message),
+                    && ValidIndices(message.Pictures) && ValidMission(message) && ValidReady(message) && ValidMap(message),
                 MessageTypes.Photo => ValidPhoto(message),
                 MessageTypes.Status => message.Members is not null && ValidMembers(message) && ValidCounters(message),
                 MessageTypes.Round => message.Round is not null && message.Stamp is not null && ValidRound(message),
                 MessageTypes.Mission => message.MissionStamp is not null && ValidMission(message),
+                MessageTypes.Map => message.MapStamp is not null && ValidMap(message),
                 MessageTypes.Ready => message.Stamp is not null && ValidRound(message) && ValidReady(message),
                 MessageTypes.Bye => true,
                 _ => false,
@@ -122,6 +129,10 @@ public sealed class MatchMessage
 
     private static bool ValidRound(MatchMessage m) =>
         m.Round is null or (>= 1 and <= ActiveMatch.MaxRound) && m.Stamp is null or (>= 0 and <= ActiveMatch.MaxRoundStamp);
+
+    private static bool ValidMap(MatchMessage m) =>
+        (m.Map is null || (m.Map.Length <= MatchMap.MaxQueryLength && MatchMap.FromQuery(m.Map) is not null))
+        && m.MapStamp is null or (>= 0 and <= ActiveMatch.MaxRoundStamp);
 
     private static bool ValidMission(MatchMessage m) =>
         m.Mission is null or { Length: > 0 and <= MaxMissionId } && m.MissionStamp is null or (>= 0 and <= ActiveMatch.MaxRoundStamp);

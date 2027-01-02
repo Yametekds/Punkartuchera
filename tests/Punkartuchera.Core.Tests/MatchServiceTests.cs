@@ -130,6 +130,8 @@ public class MatchServiceTests
     [InlineData("{\"type\":\"ready\",\"ready\":2}")]
     [InlineData("{\"type\":\"ready\",\"ready\":9,\"stamp\":0}")]
     [InlineData("{\"type\":\"mission\",\"mission\":\"gasofa-barata\"}")]
+    [InlineData("{\"type\":\"map\",\"map\":\"codigo=K7Q2XM\"}")]
+    [InlineData("{\"type\":\"map\",\"map\":\"mesa=90x90\",\"mps\":3}")]
     [InlineData("{\"type\":\"status\",\"members\":[],\"counters\":{\"ambrosia\":5000}}")]
     public async Task Bad_messages_from_the_rival_are_ignored(string message)
     {
@@ -563,6 +565,33 @@ public class MatchServiceTests
 
         Assert.Equal("gasofa-barata", _host.Matches.Current!.MissionId);
         Assert.Equal("gasofa-barata", _guest.Matches.Current!.MissionId);
+    }
+
+    [Fact]
+    public async Task The_map_and_its_scrap_reach_the_rival_and_can_be_removed()
+    {
+        await StartOnlineAsync();
+        var map = MatchMap.FromQuery("codigo=K7Q2XM&mesa=90x90&despliegue=h&terreno=pabcdef-2&preset=P4&chatarra=AQdNaSBjYWph")!;
+
+        await _host.Matches.SetMapAsync(map);
+
+        Assert.Equal(map.Query, _guest.Matches.Current!.Map!.Query);
+        Assert.Equal("K7Q2XM-P4", _guest.Matches.Current.Map.ShortCode);
+
+        await _guest.Matches.SetMapAsync(null);
+        Assert.Null(_host.Matches.Current!.Map);
+    }
+
+    [Fact]
+    public async Task A_map_set_while_offline_arrives_on_reconnect()
+    {
+        await StartOnlineAsync();
+        await _guest.Relay.DropAsync();
+
+        await _guest.Matches.SetMapAsync(MatchMap.FromCode("K7Q2XM-P4"));
+        await _guest.Matches.ReconnectAsync();
+
+        Assert.Equal("codigo=K7Q2XM&preset=P4", _host.Matches.Current!.Map!.Query);
     }
 
     [Fact]

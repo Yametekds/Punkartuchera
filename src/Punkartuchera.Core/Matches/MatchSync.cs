@@ -91,6 +91,35 @@ internal static class MatchSync
         }
     }
 
+    /// <summary>Como la misión: gana el reloj más alto; si empatan, el del anfitrión, o con reloj 0 el que haya.</summary>
+    internal static void ApplyMap(ActiveMatch match, string? query, long? stamp)
+    {
+        if (stamp is not { } s)
+        {
+            return;
+        }
+
+        var map = MatchMap.FromQuery(query);
+        if (query is not null && map is null)
+        {
+            return;
+        }
+
+        if (map?.Query == match.Map?.Query)
+        {
+            match.MapStamp = Math.Max(match.MapStamp, s);
+            return;
+        }
+
+        var newer = s > match.MapStamp
+            || (s == match.MapStamp && (s == 0 ? map is not null : match.Mode == MatchMode.Guest));
+        if (newer)
+        {
+            match.Map = map;
+            match.MapStamp = s;
+        }
+    }
+
     /// <summary>Pone el estado que manda el rival y devuelve los miembros suyos que acaban de salir de la infiltración.</summary>
     internal static List<int> ApplyRivalMembers(ActiveMatch match, List<MemberFlags>? flags)
     {
@@ -151,6 +180,15 @@ internal static class MatchSync
         Mission = match.MissionId,
         MissionStamp = match.MissionStamp,
         Ready = match.OwnReady,
+        Map = match.Map?.Query,
+        MapStamp = match.MapStamp,
+    };
+
+    internal static MatchMessage MapMessage(ActiveMatch match) => new()
+    {
+        Type = MessageTypes.Map,
+        Map = match.Map?.Query,
+        MapStamp = match.MapStamp,
     };
 
     internal static MatchMessage MissionMessage(ActiveMatch match) => new()

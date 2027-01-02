@@ -466,8 +466,25 @@ public sealed partial class MatchService(
         return match;
     }
 
-    public Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default) =>
-        ChangeLocalAsync(match => match.Map = map, cancellationToken);
+    /// <summary>En línea, el mapa se le manda al rival con toda su chatarra, como la misión.</summary>
+    public async Task SetMapAsync(MatchMap? map, CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var match = Current ?? throw new MatchException("No hay ninguna partida en marcha.");
+            match.Map = map;
+            match.MapStamp = Math.Min(match.MapStamp + 1, ActiveMatch.MaxRoundStamp);
+            await SaveAsync(match, cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        Notify();
+        await SendAsync(MapMessage(Current!), cancellationToken);
+    }
 
     public Task SetMissionAsync(string? missionId, CancellationToken cancellationToken = default) =>
         ChangeMissionAsync(missionId, starting: false, cancellationToken);

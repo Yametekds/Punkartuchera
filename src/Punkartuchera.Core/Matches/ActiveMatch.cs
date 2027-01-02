@@ -74,8 +74,11 @@ public sealed class ActiveMatch
     /// <summary>Último cambio, para ordenar la lista de partidas guardadas.</summary>
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 
-    /// <summary>Mapa en el que se juega, para poder volver a generarlo igual. Solo en este dispositivo.</summary>
+    /// <summary>Mapa en el que se juega, para poder volver a generarlo igual. En línea, lo comparten los dos.</summary>
     public MatchMap? Map { get; set; }
+
+    /// <summary>Reloj del mapa en línea, como el de la misión: gana el más alto y, si empatan, el del anfitrión.</summary>
+    public long MapStamp { get; set; }
 
     /// <summary>Misión (escenario) a la que se juega, de <see cref="Missions.MissionCatalog"/>. En línea, la comparten los dos.</summary>
     public string? MissionId { get; set; }
@@ -152,11 +155,19 @@ public sealed record MatchCampaign(Guid Id, string Name, int Number);
 
 /// <summary>
 /// Mapa de la partida: el código que se ve y el resto de la consulta del generador
-/// (mesa, despliegue y chatarra), que con el mismo código dan el mismo mapa.
+/// (mesa, despliegue, chatarra y preset), que con el mismo código dan el mismo mapa.
 /// </summary>
 public sealed class MatchMap
 {
+    /// <summary>Largo máximo de la consulta: cabe un preset con todas sus piezas propias.</summary>
+    public const int MaxQueryLength = 5000;
+
+    private const int MaxValueLength = 300;
+
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>Código que se dicta: el del mapa y, si el preset no es el de siempre, sus dos letras (K7Q2XM-P4).</summary>
+    public string ShortCode => Param("preset") is { Length: 2 } preset ? $"{Code}-{preset}" : Code;
 
     /// <summary>Consulta de la página del mapa, sin el "?" (codigo=…&amp;mesa=…&amp;despliegue=…&amp;terreno=…).</summary>
     public string Query { get; set; } = string.Empty;
@@ -192,7 +203,8 @@ public sealed class MatchMap
                 code = Maps.MapSeed.Normalize(value);
                 value = code ?? string.Empty;
             }
-            else if (name is not ("mesa" or "despliegue" or "terreno") || value.Length > 300)
+            else if (name == "chatarra" ? value.Length > Maps.TerrainPresetCodec.MaxTextLength
+                     : name is not ("mesa" or "despliegue" or "terreno" or "preset") || value.Length > MaxValueLength)
             {
                 continue;
             }
@@ -203,9 +215,22 @@ public sealed class MatchMap
         return code is null ? null : new MatchMap { Code = code, Query = string.Join('&', parts) };
     }
 
-    /// <summary>Mapa con solo el código (por ejemplo, el que dicta el rival): el resto, lo de por defecto.</summary>
+    /// <summary>
+    /// Mapa con solo el código (por ejemplo, el que dicta el rival): el resto, lo de por defecto. Si lleva las dos
+    /// letras de un preset (K7Q2XM-P4), se apuntan para buscarlo.
+    /// </summary>
     public static MatchMap? FromCode(string? code) =>
-        Maps.MapSeed.Normalize(code) is { } clean ? new MatchMap { Code = clean, Query = $"codigo={clean}" } : null;
+        Maps.MapTerrain.SplitCode(code) switch
+        {
+            ({ } seed, { } preset) => new MatchMap { Code = seed, Query = $"codigo={seed}&preset={preset}" },
+            ({ } seed, null) => new MatchMap { Code = seed, Query = $"codigo={seed}" },
+            _ => null,
+        };
+
+    private string? Param(string name) =>
+        Query.Split('&').Select(p => p.Split('=', 2)).FirstOrDefault(p => p.Length == 2 && p[0] == name) is { } pair
+            ? Uri.UnescapeDataString(pair[1])
+            : null;
 }
 
 /// <summary>Foto de la mesa guardada en el almacén de fotos.</summary>
