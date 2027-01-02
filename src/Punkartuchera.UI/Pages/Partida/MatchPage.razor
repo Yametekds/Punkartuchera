@@ -13,6 +13,7 @@
 @inject GearLookup Lookup
 @inject LoadoutModifiers Loadout
 @inject UnitRules UnitRules
+@inject DeviceFlags Flags
 
 <PageTitle>Partida · Punkartuchera</PageTitle>
 
@@ -109,85 +110,145 @@ else if (Matches.Current is not { } match)
                 <button type="button" class="btn btn--ghost" @onclick="LeaveCampaign">Jugar una suelta</button>
             </p>
         }
-        <h2 class="section-title">Mi banda</h2>
-        <div class="faction-grid">
-            @foreach (var band in _bands.Where(b => !b.IsReadOnly && (_campaign is null || b.Id == _campaign.BandId)))
-            {
-                <button type="button" class="faction-tile @(band.Id == _ownId ? "is-selected" : null)"
-                        aria-pressed="@((band.Id == _ownId) ? "true" : "false")" @onclick="() => SelectOwn(band.Id)">
-                    @band.Name
-                </button>
-            }
+        <div class="page-tabs match-mode" role="radiogroup" aria-label="Cómo jugáis">
+            <button type="button" role="radio" class="page-tabs__tab @(_online ? null : "is-active")" aria-checked="@(_online ? "false" : "true")" @onclick="() => SetOnline(false)">En un móvil</button>
+            <button type="button" role="radio" class="page-tabs__tab @(_online ? "is-active" : null)" aria-checked="@(_online ? "true" : "false")" @onclick="() => SetOnline(true)">Cada uno en su móvil</button>
         </div>
 
-        <h2 class="section-title">Misión</h2>
-        <div class="paper match-setup">
-            <MissionPicker @bind-Value="_missionId" Disabled="_busy" />
-            @if (MissionConditions.Of(MissionCatalog.Find(_missionId)) is { } condition)
-            {
-                <MissionConditionNotice Condition="condition" Band="_bands.FirstOrDefault(b => b.Id == _ownId)" />
-            }
-        </div>
+        var ownBand = _bands.FirstOrDefault(b => b.Id == _ownId);
+        var rivalBand = _bands.FirstOrDefault(b => b.Id == _rivalId);
+        var ownDone = ownBand is not null && _ownDone;
+        var rivalDone = rivalBand is not null && _rivalDone;
 
-        @if (Matches.SupportsOnlineMatches)
-        {
-            <h2 class="section-title">Cada uno en su móvil</h2>
-            <div class="paper match-setup">
-                <span class="stamp match-experimental">Experimental · en proceso</span>
-                <p>Crea la partida y pásale el código al rival, o mete el que te haya dado él. Su banda te llega sola, con sus fotos y todo. Las balas no: lo que lleve cargado lo descubres a tiros.</p>
-                <p class="match-experimental__note">Esto aún está a medio soldar y puede fallar. Si queréis ir a lo seguro, jugad las dos bandas en un móvil.</p>
-                <div class="actions">
-                    <button type="button" class="btn btn--blood" disabled="@(_busy || _ownId is null)" @onclick="CreateOnline">
-                        <Icon Path="@Icons.Dice" /> Crear partida
-                    </button>
-                </div>
-                <form class="match-join" @onsubmit="JoinOnline" @onsubmit:preventDefault>
-                    <label class="field">
-                        <span class="field__label">Código del rival</span>
-                        <input class="field__input match-join__code" @bind="_code" @bind:event="oninput" maxlength="10" autocomplete="off"
-                               autocapitalize="characters" spellcheck="false" placeholder="K7Q2XM" />
-                    </label>
-                    <button type="submit" class="btn btn--primary" disabled="@(_busy || _ownId is null || string.IsNullOrWhiteSpace(_code))">Entrar</button>
-                </form>
-            </div>
-        }
-        else
-        {
-            <p class="notice notice--warning">
-                <span>Las partidas con código son experimentales y están en proceso: aún no están montadas en esta versión. Podéis jugar en un solo móvil.</span>
-            </p>
-        }
-
-        <h2 class="section-title">La del rival</h2>
-        <div class="paper match-setup">
-            <p>Las dos bandas en el mismo móvil. Vale cualquiera: una de las tuyas o una que te haya pasado el rival.</p>
-            <h3 class="match-pick__title">Mías</h3>
-            <div class="faction-grid">
-                @foreach (var band in _bands.Where(b => !b.IsReadOnly))
-                {
-                    @RivalTile(band)
-                }
-            </div>
-            @if (_bands.Any(b => b.IsReadOnly))
+        <section class="match-step @(ownDone ? "is-done" : "is-open")">
+            <h2 class="section-title match-step__title"><span class="match-step__num">1</span> Tu banda</h2>
+            @if (ownDone)
             {
-                <h3 class="match-pick__title">Cargadas del rival</h3>
-                <div class="faction-grid">
-                    @foreach (var band in _bands.Where(b => b.IsReadOnly))
+                <div class="match-step__done">
+                    <strong>@ownBand!.Name</strong>
+                    @if (_campaign is null)
                     {
-                        @RivalTile(band)
+                        <button type="button" class="btn btn--ghost" @onclick="() => _ownDone = false">Cambiar</button>
                     }
                 </div>
             }
-            @if (IsMirrorMatch)
+            else
             {
-                <p class="shout" role="alert">¡eh! ¡que te vas a partir la cara contigo mismo, colega! Tú verás, pero luego no llores.</p>
+                <div class="faction-grid">
+                    @foreach (var band in _bands.Where(b => !b.IsReadOnly))
+                    {
+                        <button type="button" class="faction-tile @(band.Id == _ownId ? "is-selected" : null)"
+                                aria-pressed="@((band.Id == _ownId) ? "true" : "false")" @onclick="() => SelectOwn(band.Id)">
+                            @band.Name
+                        </button>
+                    }
+                </div>
             }
-            <div class="actions">
-                <button type="button" class="btn btn--primary" disabled="@(_busy || _ownId is null || _rivalId is null)" @onclick="StartLocal">
-                    A pelear
-                </button>
-            </div>
-        </div>
+        </section>
+
+        @if (!_online)
+        {
+            <section class="match-step @(rivalDone ? "is-done" : ownDone ? "is-open" : "is-waiting")">
+                <h2 class="section-title match-step__title"><span class="match-step__num">2</span> La del rival</h2>
+                @if (rivalDone)
+                {
+                    <div class="match-step__done">
+                        <strong>@rivalBand!.Name</strong>
+                        @if (rivalBand.IsReadOnly)
+                        {
+                            <span class="faction-tile__tag"><Icon Path="@Icons.Lock" /> Rival</span>
+                        }
+                        <button type="button" class="btn btn--ghost" @onclick="() => _rivalDone = false">Cambiar</button>
+                    </div>
+                    @if (IsMirrorMatch)
+                    {
+                        <p class="shout" role="alert">¡eh! ¡que te vas a partir la cara contigo mismo, colega! Tú verás, pero luego no llores.</p>
+                    }
+                }
+                else if (ownDone)
+                {
+                    <div class="paper match-setup">
+                        <div class="match-step__load">
+                            <p>¿Te la pasa ahora? Escanea su QR o abre su archivo.</p>
+                            <button type="button" class="btn btn--blood" @onclick="() => _importing = true"><Icon Path="@Icons.Inbox" /> Cargar rival</button>
+                        </div>
+                        @if (_bands.Any(b => b.IsReadOnly))
+                        {
+                            <h3 class="match-pick__title">Cargadas del rival</h3>
+                            <div class="faction-grid">
+                                @foreach (var band in _bands.Where(b => b.IsReadOnly))
+                                {
+                                    @RivalTile(band)
+                                }
+                            </div>
+                        }
+                        <h3 class="match-pick__title">Mías</h3>
+                        <div class="faction-grid">
+                            @foreach (var band in _bands.Where(b => !b.IsReadOnly))
+                            {
+                                @RivalTile(band)
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+
+        var missionOpen = _online ? ownDone : rivalDone;
+        <section class="match-step @(missionOpen ? "is-open" : "is-waiting")">
+            <h2 class="section-title match-step__title"><span class="match-step__num">@(_online ? 2 : 3)</span> Misión y a pelear</h2>
+            @if (missionOpen)
+            {
+                <div class="paper match-setup">
+                    <MissionPicker @bind-Value="_missionId" Disabled="_busy" />
+                    @if (MissionConditions.Of(MissionCatalog.Find(_missionId)) is { } condition)
+                    {
+                        <MissionConditionNotice Condition="condition" Band="ownBand" />
+                    }
+                    @if (!_online)
+                    {
+                        <div class="actions">
+                            <button type="button" class="btn btn--primary" disabled="@(_busy || _ownId is null || _rivalId is null)" @onclick="StartLocal">
+                                A pelear
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                @if (_online && Matches.SupportsOnlineMatches)
+                {
+                    <div class="paper match-setup">
+                        <span class="stamp match-experimental">Experimental · en proceso</span>
+                        <p>Crea la partida y pásale el código al rival, o mete el que te haya dado él. Su banda te llega sola, con sus fotos y todo. Las balas no: lo que lleve cargado lo descubres a tiros.</p>
+                        <p class="match-experimental__note">Esto aún está a medio soldar y puede fallar. Si queréis ir a lo seguro, jugad las dos bandas en un móvil.</p>
+                        <div class="actions">
+                            <button type="button" class="btn btn--blood" disabled="@(_busy || _ownId is null)" @onclick="CreateOnline">
+                                <Icon Path="@Icons.Dice" /> Crear partida
+                            </button>
+                        </div>
+                        <form class="match-join" @onsubmit="JoinOnline" @onsubmit:preventDefault>
+                            <label class="field">
+                                <span class="field__label">Código del rival</span>
+                                <input class="field__input match-join__code" @bind="_code" @bind:event="oninput" maxlength="10" autocomplete="off"
+                                       autocapitalize="characters" spellcheck="false" placeholder="K7Q2XM" />
+                            </label>
+                            <button type="submit" class="btn btn--primary" disabled="@(_busy || _ownId is null || string.IsNullOrWhiteSpace(_code))">Entrar</button>
+                        </form>
+                    </div>
+                }
+                else if (_online)
+                {
+                    <p class="notice notice--warning">
+                        <span>Las partidas con código son experimentales y están en proceso: aún no están montadas en esta versión. Podéis jugar en un solo móvil.</span>
+                    </p>
+                }
+            }
+        </section>
+
+        @if (_importing)
+        {
+            <RivalImportSheet OnClose="() => _importing = false" OnImported="OnRivalImported" />
+        }
     }
 }
 else
@@ -480,6 +541,16 @@ else
     private string? _code;
     private Guid? _ownId;
     private Guid? _rivalId;
+
+    /// <summary>Pestaña «Cada uno en su móvil»; se recuerda la última usada en este dispositivo.</summary>
+    private bool _online;
+
+    /// <summary>Pasos ya hechos de la partida nueva: se pliegan con la banda elegida.</summary>
+    private bool _ownDone;
+    private bool _rivalDone;
+    private bool _importing;
+
+    private const string ModeFlag = "partida-modo";
     private (MatchSide Side, int Index)? _sheet;
     private MatchSide _tab = MatchSide.Own;
     private bool _creaturesTab;
@@ -518,8 +589,9 @@ else
         await LoadBandsAsync();
         await LoadSavedAsync();
         await LoadMatchCampaignAsync();
-        _ownId = _bands.FirstOrDefault(b => !b.IsReadOnly)?.Id;
+        PickDefaultOwn();
         _missionId = MissionCatalog.Find(MissionQuery)?.Id;
+        _online = await Flags.GetValueAsync(ModeFlag) == "online";
         await LoadCampaignAsync();
         _loading = false;
     }
@@ -847,7 +919,33 @@ else
                 : $"Gana {rival}, {match.RivalScore} a {match.OwnScore}.";
     }
 
-    private void SelectOwn(Guid id) => _ownId = id;
+    private void SelectOwn(Guid id)
+    {
+        _ownId = id;
+        _ownDone = true;
+    }
+
+    /// <summary>Con una sola banda propia no hay nada que elegir: el paso sale hecho.</summary>
+    private void PickDefaultOwn()
+    {
+        var own = _bands.Where(b => !b.IsReadOnly).ToList();
+        _ownId = own.FirstOrDefault()?.Id;
+        _ownDone = own.Count == 1;
+    }
+
+    private async Task SetOnline(bool online)
+    {
+        _online = online;
+        await Flags.SetValueAsync(ModeFlag, online ? "online" : "local");
+    }
+
+    private async Task OnRivalImported(Band band)
+    {
+        _importing = false;
+        await LoadBandsAsync();
+        _rivalId = band.Id;
+        _rivalDone = true;
+    }
 
     // Misma banda a los dos lados, o la tuya que te has vuelto a cargar como rival.
     private bool IsMirrorMatch =>
@@ -857,7 +955,7 @@ else
     private RenderFragment RivalTile(Band band) => __builder =>
     {
         <button type="button" class="faction-tile @(band.IsReadOnly ? "faction-tile--rival" : null) @(band.Id == _rivalId ? "is-selected" : null)"
-                aria-pressed="@((band.Id == _rivalId) ? "true" : "false")" @onclick="() => _rivalId = band.Id">
+                aria-pressed="@((band.Id == _rivalId) ? "true" : "false")" @onclick="() => SelectRival(band.Id)">
             @if (band.IsReadOnly)
             {
                 <span class="faction-tile__tag"><Icon Path="@Icons.Lock" /> Rival</span>
@@ -865,6 +963,12 @@ else
             @band.Name
         </button>
     };
+
+    private void SelectRival(Guid id)
+    {
+        _rivalId = id;
+        _rivalDone = true;
+    }
 
     private Task CreateOnline() => RunAsync(async () =>
     {
@@ -919,6 +1023,7 @@ else
         }
 
         _ownId = _campaign.BandId;
+        _ownDone = true;
         _missionId ??= CampaignService.NextMissionId(_campaign);
 
         // Se llega para empezar una partida nueva: la que hubiera en pantalla queda a medias.
@@ -932,7 +1037,7 @@ else
     private void LeaveCampaign()
     {
         _campaign = null;
-        _ownId = _bands.FirstOrDefault(b => !b.IsReadOnly)?.Id;
+        PickDefaultOwn();
         _missionId = MissionCatalog.Find(MissionQuery)?.Id;
     }
 
@@ -1122,6 +1227,7 @@ else
         _confirmNext = false;
         _code = null;
         _rivalId = null;
+        _rivalDone = false;
         _missionId = null;
         await LoadSavedAsync();
         await LoadBandsAsync();

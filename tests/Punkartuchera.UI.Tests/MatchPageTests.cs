@@ -27,11 +27,45 @@ public class MatchPageTests : UiTestContext
     public async Task The_match_cannot_start_until_the_rival_is_chosen()
     {
         await CreateBandAsync("Los Míos", "pandilleros-1");
+        await CreateBandAsync("Los Otros", "mutardos-1");
         var page = Render<MatchPage>();
 
-        page.WaitForAssertion(() => page.Find("button.btn--primary"));
+        // Paso a paso: primero tu banda; la del rival y la misión esperan.
+        page.WaitForAssertion(() => page.Find(".match-step.is-open"));
+        Assert.Single(page.FindAll(".match-step.is-open"));
+        Assert.DoesNotContain("A pelear", page.Markup, StringComparison.Ordinal);
+        page.FindAll("button.faction-tile").Single(b => b.TextContent.Contains("Los Míos", StringComparison.Ordinal)).Click();
+
+        Assert.Contains("Los Míos", page.Find(".match-step.is-done .match-step__done").TextContent, StringComparison.Ordinal);
+        Assert.Single(page.FindAll("button"), b => b.TextContent.Contains("Cargar rival", StringComparison.Ordinal));
+        Assert.DoesNotContain("A pelear", page.Markup, StringComparison.Ordinal);
+        page.FindAll("button.faction-tile").Last(b => b.TextContent.Contains("Los Otros", StringComparison.Ordinal)).Click();
+
         var start = page.FindAll("button.btn--primary").Single(b => b.TextContent.Contains("A pelear", StringComparison.Ordinal));
-        Assert.True(start.HasAttribute("disabled"));
+        Assert.False(start.HasAttribute("disabled"));
+        Assert.Equal(2, page.FindAll(".match-step.is-done").Count);
+
+        // Cambiar vuelve a abrir el paso.
+        page.FindAll(".match-step.is-done button").Last(b => b.TextContent.Contains("Cambiar", StringComparison.Ordinal)).Click();
+        Assert.DoesNotContain("A pelear", page.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Each_tab_shows_only_what_its_kind_of_match_needs()
+    {
+        await CreateBandAsync("Los Míos", "pandilleros-1");
+        var page = Render<MatchPage>();
+
+        // Con una sola banda no hay nada que elegir: el primer paso sale hecho.
+        page.WaitForAssertion(() => page.Find(".match-step.is-done"));
+        Assert.Contains("La del rival", page.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("Crear partida", page.Markup, StringComparison.Ordinal);
+
+        page.FindAll("button[role=radio]").Single(b => b.TextContent.Contains("Cada uno en su móvil", StringComparison.Ordinal)).Click();
+
+        Assert.DoesNotContain("La del rival", page.Markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("A pelear", page.Markup, StringComparison.Ordinal);
+        Assert.Contains("Elegir misión", page.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -114,6 +148,8 @@ public class MatchPageTests : UiTestContext
         var band = await CreateBandAsync("Los Míos", "pandilleros-1");
         Get<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("partida?mision=mata-mutila-quema");
         var page = Render<MatchPage>();
+        page.WaitForAssertion(() => page.Find(".match-step.is-open button.faction-tile"));
+        page.Find(".match-step.is-open button.faction-tile").Click();
 
         page.WaitForAssertion(() => page.Find(".mission-condition"));
         var notice = page.Find(".mission-condition").TextContent;
@@ -128,6 +164,8 @@ public class MatchPageTests : UiTestContext
         await CreateBandAsync("Los Míos", "pandilleros-1");
         Get<Microsoft.AspNetCore.Components.NavigationManager>().NavigateTo("partida?mision=semillas-espaciales");
         var page = Render<MatchPage>();
+        page.WaitForAssertion(() => page.Find(".match-step.is-open button.faction-tile"));
+        page.Find(".match-step.is-open button.faction-tile").Click();
 
         page.WaitForAssertion(() => page.Find("button.btn--primary"));
         Assert.Empty(page.FindAll(".mission-condition"));
