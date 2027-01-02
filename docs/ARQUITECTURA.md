@@ -53,7 +53,7 @@ Los servicios se registran en `ServiceCollectionExtensions.AddPunkartucheraUi()`
 
 En la interfaz:
 
-- "Pasar al rival" (menú ⋮ de la banda) abre `RivalShareSheet`: el QR (`QrCode`, dibujado en SVG con QRCoder) y el botón para enviar el archivo. `FileSharer` (`wwwroot/js/punkShare.js`) abre el menú de compartir del sistema (Web Share API) y, si el navegador no deja compartir archivos, lo descarga.
+- "Pasar banda" (menú ⋮ de la banda) abre `RivalShareSheet`: pestañas «Como rival» / «Como amigo» (`BandShare`), el QR (`QrCode`, dibujado en SVG con QRCoder) y el botón para enviar el archivo. `FileSharer` (`wwwroot/js/punkShare.js`) abre el menú de compartir del sistema (Web Share API) y, si el navegador no deja compartir archivos, lo descarga.
 - "Cargar rival" (lista de bandas) abre `RivalImportSheet`: enciende la cámara y lee el QR (`wwwroot/js/punkQr.js`, con `BarcodeDetector` si existe y si no con jsQR, en `wwwroot/js/vendor/`, que solo se descarga cuando hace falta), o abre el archivo.
 
 ### IndexedDB

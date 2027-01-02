@@ -1235,3 +1235,9 @@ a.menu-pop__item { text-decoration: none; }
     .shout { animation: none; }
     .stamp-toast__stamp { transform: rotate(-6deg); animation: stamp-fade 1.8s linear both; }
 }
+
+/* Pasar la banda: pestañas sobre el papel de la hoja, en tinta */
+.share-mode { margin-bottom: 4px; }
+.share-mode .page-tabs__tab { color: rgba(35, 30, 24, .6); }
+.share-mode .page-tabs__tab:hover { color: var(--punk-ink); }
+.share-mode .page-tabs__tab.is-active { color: var(--punk-ink); }

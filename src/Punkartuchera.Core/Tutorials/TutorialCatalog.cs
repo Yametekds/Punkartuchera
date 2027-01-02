@@ -103,16 +103,16 @@ public static class TutorialCatalog
             },
             new("Pásale tu banda al rival",
             [
-                "En el menú **⋮** de la banda, **Pasar al rival** enseña un **QR** y el botón **Enviar archivo** para mandar el .punkband por donde quieras (WhatsApp, Telegram, correo…).",
-                "El rival la carga desde Bandas con **Cargar rival**: escanea el QR o abre el archivo. **El QR no lleva fotos**; el archivo sí.",
-                "• **Viaja**: perfiles, equipo, habilidades y el coste total.",
-                "• **No viaja**: tus **balas**. Son secretas, como manda el reglamento.",
-                "La banda que te llega queda marcada como **Rival** y es **de solo lectura**: puedes cotillear, no tocar.",
+                "En el menú **⋮** de la banda, **Pasar banda** enseña un **QR** y el botón **Enviar archivo** para mandar el .punkband por donde quieras (WhatsApp, Telegram, correo…).",
+                "Arriba eliges **Como rival** o **Como amigo**. El otro la carga desde Bandas con **Cargar rival**: escanea el QR o abre el archivo. **El QR no lleva fotos**; el archivo sí.",
+                "• **Como rival viaja**: perfiles, equipo, habilidades y el coste total. **No viajan** tus **balas** ni las minis que pueden **infiltrarse**: eso se descubre en la mesa.",
+                "La banda que llega como rival queda marcada como **Rival** y es **de solo lectura**: puedes cotillear, no tocar.",
+                "• **Como amigo** va entera, con balas, infiltradas y coste de cada mini, y le llega como **banda suya** para copiarla y cambiar lo que quiera.",
             ])
             {
                 Shots =
                 [
-                    new("pasar-al-rival.webp", "Ventana Pásale la banda al rival con un código QR y el botón Enviar archivo", "Pasar al rival: QR o archivo, y las balas no viajan."),
+                    new("pasar-al-rival.webp", "Ventana Pásale la banda al rival con un código QR y el botón Enviar archivo", "Pasar banda: QR o archivo, como rival o como amigo."),
                 ],
             },
             new("Sácala en PDF",

@@ -41,6 +41,9 @@
 @code {
     [Parameter] public EventCallback OnClose { get; set; }
 
+    /// <summary>Si se pasa, recibe la banda cargada en vez de abrir su página.</summary>
+    [Parameter] public EventCallback<Band> OnImported { get; set; }
+
     private ElementReference _video;
     private IJSObjectReference? _module;
     private DotNetObjectReference<RivalImportSheet>? _self;
@@ -98,8 +101,8 @@
         StateHasChanged();
         try
         {
-            var band = await Exchange.ImportQrAsync(text);
-            Navigation.NavigateTo($"bandas/{band.Id}");
+            var band = await Exchange.ImportSharedQrAsync(text);
+            await Done(band);
             return false;
         }
         catch (BandExchangeException ex)
@@ -114,6 +117,18 @@
         }
     }
 
+    private async Task Done(Band band)
+    {
+        if (OnImported.HasDelegate)
+        {
+            await OnImported.InvokeAsync(band);
+        }
+        else
+        {
+            Navigation.NavigateTo($"bandas/{band.Id}");
+        }
+    }
+
     private async Task ImportFile(InputFileChangeEventArgs e)
     {
         _error = null;
@@ -122,7 +137,7 @@
         {
             await using var stream = e.File.OpenReadStream(BandExchangeService.MaxFileBytes);
             var band = await Exchange.ImportAsync(stream);
-            Navigation.NavigateTo($"bandas/{band.Id}");
+            await Done(band);
         }
         catch (BandExchangeException ex)
         {
