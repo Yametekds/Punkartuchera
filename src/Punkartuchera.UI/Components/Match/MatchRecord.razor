@@ -50,14 +50,14 @@
     <details class="match-fold">
     <summary class="section-title match-fold__head">
         <span>Mapa</span>
-        <span class="match-fold__meta">@(Match.Map is { } summaryMap ? summaryMap.Code : "sin mapa")</span>
+        <span class="match-fold__meta">@(Match.Map is { } summaryMap ? summaryMap.ShortCode : "sin mapa")</span>
     </summary>
     <div class="card match-map">
         @if (Match.Map is { } map)
         {
             <div class="match-code__value">
                 <span class="datacard__label">Código del mapa</span>
-                <span class="stamp stamp--light match-code__seed">@map.Code</span>
+                <span class="stamp stamp--light match-code__seed">@map.ShortCode</span>
             </div>
             <a class="btn btn--ghost" href="@map.Link"><Icon Path="@Icons.Map" /> Ver el mapa</a>
             <button type="button" class="btn btn--ghost btn--danger-text" disabled="@_busy" @onclick="() => RunAsync(() => Matches.SetMapAsync(null))">Quitar</button>
@@ -65,16 +65,16 @@
         else
         {
             <p class="match-map__hint">
-                Genera el mapa y pulsa <strong>Jugar este mapa</strong>, así podréis volver a montarlo igual.
+                Genera el mapa y pulsa <strong>Jugar este mapa</strong>, así podréis volver a montarlo igual. En línea le llega también al rival, con su chatarra.
                 Si os lo ha pasado otro, mete aquí el código.
             </p>
             <a class="btn btn--ghost" href="mapa"><Icon Path="@Icons.Map" /> Ir al generador</a>
             <form class="map-seed-form match-map__form" @onsubmit="SetCode" @onsubmit:preventDefault>
                 <label class="visually-hidden" for="match-map-code">Código del mapa</label>
-                <input id="match-map-code" class="field__input" @bind="_mapCode" placeholder="Ej. K7Q2XM" autocomplete="off" maxlength="12" />
+                <input id="match-map-code" class="field__input" @bind="_mapCode" placeholder="Ej. K7Q2XM-P4" autocomplete="off" maxlength="14" />
                 <button type="submit" class="btn btn--primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_mapCode))">Apuntar</button>
             </form>
-            <p class="muted match-map__note">Con solo el código sale con la mesa y la chatarra del reglamento. Si cambiasteis algo, mejor desde el generador.</p>
+            <p class="muted match-map__note">Con solo el código sale con la mesa del reglamento; si lleva dos letras al final, con ese preset si lo tienes guardado. Si cambiasteis algo, mejor desde el generador.</p>
         }
     </div>
     </details>
@@ -253,7 +253,7 @@
     {
         if (MatchMap.FromCode(_mapCode) is not { } map)
         {
-            _error = "Ese código no vale. Son letras y números, como K7Q2XM.";
+            _error = "Ese código no vale. Son letras y números, como K7Q2XM o K7Q2XM-P4.";
             return;
         }
 

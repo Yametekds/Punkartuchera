@@ -4,6 +4,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject Punkartuchera.Core.Matches.IMatchService Matches
+@inject ITerrainLibraryStore Library
 
 <PageTitle>Generador de mapas · Punkartuchera</PageTitle>
 <PageDescription Text="Generador de mapas para Punkapocalyptic: mesa, despliegue y chatarra al azar con las medidas oficiales, y un código para compartir el mismo mapa con el rival." />
@@ -24,10 +25,10 @@
             <div class="map-code card">
                 <div class="map-code__value">
                     <span class="datacard__label">Código del mapa</span>
-                    <span class="stamp stamp--light map-code__seed">@_layout.Code</span>
+                    <span class="stamp stamp--light map-code__seed">@_terrain.ShortCode(_layout.Code)</span>
                 </div>
-                <button type="button" class="btn btn--ghost" @onclick="Share">
-                    <Icon Path="@Icons.Copy" /> @(_shared ? "¡Pillado!" : "Pasar al rival")
+                <button type="button" class="btn btn--ghost" @onclick="() => _sharing = true">
+                    <Icon Path="@Icons.Share" /> Pasar al rival
                 </button>
                 @if (Matches.Current is { } match)
                 {
@@ -44,9 +45,28 @@
                 }
             </div>
 
+            @if (_terrain.Unknown)
+            {
+                <p class="notice notice--warning" role="status">
+                    <span><strong>Te falta la chatarra de este mapa.</strong> Pide el QR o el enlace a quien te lo pasó: lo que ves es con la del reglamento.</span>
+                </p>
+            }
+            else if (_terrain.Shared is { } shared)
+            {
+                <p class="notice map-shared" role="status">
+                    <span>Este mapa va con la chatarra «@shared.Preset.Name», que no tienes guardada.</span>
+                    <button type="button" class="btn btn--ghost" disabled="@_busy" @onclick="SaveShared">Guardar esta chatarra</button>
+                </p>
+            }
+
             <div class="map-frame">
                 <MapDiagram @key="_layout" Layout="_layout" />
             </div>
+
+            @if (MissingText is { } missing)
+            {
+                <p class="map-missing">@missing</p>
+            }
 
             @if (_layout.Leftovers.Count > 0)
             {
@@ -112,112 +132,188 @@
         </section>
 
         <section class="map-panel @(_tab == TabTerrain ? "is-active" : null)" aria-label="Elegir terreno">
-            <h2 class="section-title">Mesa</h2>
-            <div class="faction-grid">
-                @foreach (var board in Terrain.Boards)
+            <section class="match-step @(_open == StepBoard ? "is-open" : "is-done")">
+                <h2 class="section-title match-step__title"><span class="match-step__num">1</span> Mesa</h2>
+                @if (_open == StepBoard)
                 {
-                    <button type="button" class="faction-tile map-option @(board == _board ? "is-selected" : null)"
-                            aria-pressed="@((board == _board) ? "true" : "false")" @onclick="() => SelectBoard(board)">
-                        <span>@board.Name</span>
-                        <small>@board.Note · despliegue de @board.DeploymentDepth cm</small>
-                    </button>
-                }
-            </div>
-
-            <h2 class="section-title">Zonas de despliegue</h2>
-            <div class="faction-grid">
-                @foreach (var (orientation, name, hint) in Orientations)
-                {
-                    <button type="button" class="faction-tile map-option @(orientation == _orientation ? "is-selected" : null)"
-                            aria-pressed="@((orientation == _orientation) ? "true" : "false")" @onclick="() => SelectOrientation(orientation)">
-                        <span class="map-option__head">
-                            <svg class="map-option__icon" viewBox="0 0 12 12" aria-hidden="true">
-                                <rect x=".5" y=".5" width="11" height="11" />
-                                @if (orientation == DeploymentOrientation.Vertical)
-                                {
-                                    <rect class="map-option__zone" x=".5" y=".5" width="3" height="11" />
-                                    <rect class="map-option__zone" x="8.5" y=".5" width="3" height="11" />
-                                }
-                                else
-                                {
-                                    <rect class="map-option__zone" x=".5" y=".5" width="11" height="3" />
-                                    <rect class="map-option__zone" x=".5" y="8.5" width="11" height="3" />
-                                }
-                            </svg>
-                            @name
-                        </span>
-                        <small>@hint</small>
-                    </button>
-                }
-            </div>
-
-            <h2 class="section-title">Chatarra para la mesa</h2>
-            <div class="paper terrain-picker">
-                @foreach (var type in Terrain.Types)
-                {
-                    var pick = _picks[type.Id];
-                    var material = Terrain.FindMaterial(pick.MaterialId)!;
-                    <div class="terrain-row">
-                        <Stepper Label="@type.Name" Value="@pick.Count" Max="TerrainSelection.MaxPerType"
-                                 ValueChanged="value => SetCount(type, value)" />
-                        <div class="terrain-row__material">
-                            <MaterialSwatch Material="material" />
-                            <label class="visually-hidden" for="mat-@type.Id">Material de @type.Name</label>
-                            <select id="mat-@type.Id" class="field__input terrain-row__select" value="@pick.MaterialId"
-                                    @onchange="e => SetMaterial(type, e.Value as string)">
-                                @foreach (var grade in Terrain.Materials.GroupBy(m => m.Grade))
-                                {
-                                    <optgroup label="@GradeGroupName(grade.Key)">
-                                        @foreach (var option in grade)
-                                        {
-                                            <option value="@option.Id">@option.Name</option>
-                                        }
-                                    </optgroup>
-                                }
-                            </select>
-                            <span class="terrain-row__grade">@GradeText(material)</span>
-                        </div>
-                        <p class="terrain-row__info">
-                            @type.Width×@type.Depth cm · @SizeText(type)@(type.Description is null ? null : $" · {type.Description}")
-                        </p>
+                    <div class="faction-grid">
+                        @foreach (var board in Terrain.Boards)
+                        {
+                            <button type="button" class="faction-tile map-option @(board == _board ? "is-selected" : null)"
+                                    aria-pressed="@((board == _board) ? "true" : "false")" @onclick="() => SelectBoard(board)">
+                                <span>@board.Name</span>
+                                <small>@board.Note · despliegue de @board.DeploymentDepth cm</small>
+                            </button>
+                        }
                     </div>
                 }
-                <p class="terrain-picker__total">@TotalPieces piezas en total</p>
-                <p class="terrain-picker__rule">
-                    El reglamento pide para @_board.Name:
-                    @for (var size = 3; size >= 1; size--)
-                    {
-                        var wanted = _board.ElementsBySize[size - 1];
-                        var have = _bySize[size];
-                        <span class="terrain-picker__size @(have == wanted ? "is-ok" : null)">
-                            @wanted de tamaño @size<small> (llevas @have)</small>
-                        </span>
-                    }
+                else
+                {
+                    <div class="match-step__done">
+                        <strong>@_board.Name</strong>
+                        <span class="muted">@_board.Note</span>
+                        <button type="button" class="btn btn--ghost" @onclick="() => _open = StepBoard">Cambiar</button>
+                    </div>
+                }
+            </section>
+
+            <section class="match-step @(_open == StepDeploy ? "is-open" : "is-done")">
+                <h2 class="section-title match-step__title"><span class="match-step__num">2</span> Despliegue</h2>
+                @if (_open == StepDeploy)
+                {
+                    <div class="faction-grid">
+                        @foreach (var (orientation, name, hint) in Orientations)
+                        {
+                            <button type="button" class="faction-tile map-option @(orientation == _orientation ? "is-selected" : null)"
+                                    aria-pressed="@((orientation == _orientation) ? "true" : "false")" @onclick="() => SelectOrientation(orientation)">
+                                <span class="map-option__head">
+                                    @DeployIcon(orientation)
+                                    @name
+                                </span>
+                                <small>@hint</small>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    var (_, doneName, doneHint) = Orientations.First(o => o.Item1 == _orientation);
+                    <div class="match-step__done">
+                        <strong class="map-option__head">@DeployIcon(_orientation) @doneName</strong>
+                        <span class="muted">@doneHint</span>
+                        <button type="button" class="btn btn--ghost" @onclick="() => _open = StepDeploy">Cambiar</button>
+                    </div>
+                }
+            </section>
+
+            <section class="match-step @(_open == StepScrap ? "is-open" : "is-done")">
+                <h2 class="section-title match-step__title"><span class="match-step__num">3</span> Chatarra</h2>
+                @if (_open == StepScrap)
+                {
+                    <div class="faction-grid map-presets">
+                        @foreach (var preset in AllPresets)
+                        {
+                            var selected = preset == _terrain.Preset || (_terrain.Shared is null && preset.Id == _terrain.Preset.Id);
+                            <button type="button" class="faction-tile map-option @(selected ? "is-selected" : null)"
+                                    aria-pressed="@(selected ? "true" : "false")" @onclick="() => SelectPreset(preset)">
+                                <span>@preset.Name</span>
+                                <small>@PresetNote(preset)</small>
+                            </button>
+                        }
+                    </div>
+                    <div class="actions map-presets__actions">
+                        <button type="button" class="btn btn--ghost" @onclick="() => _managing = true"><Icon Path="@Icons.Edit" /> Tus piezas y presets</button>
+                    </div>
+
+                    <div class="paper terrain-picker">
+                        @foreach (var (type, have) in _terrain.Entries)
+                        {
+                            var pick = _picks.GetValueOrDefault(type.Id) ?? new TerrainPick(0, type.MaterialId);
+                            var material = Catalog.FindMaterial(pick.MaterialId)!;
+                            <div class="terrain-row">
+                                <Stepper Label="@type.Name" Value="@pick.Count" Max="TerrainSelection.MaxPerType"
+                                         ValueChanged="value => SetCount(type, value)" />
+                                <div class="terrain-row__material">
+                                    <MaterialSwatch Material="material" />
+                                    <label class="visually-hidden" for="mat-@type.Id">Material de @type.Name</label>
+                                    <select id="mat-@type.Id" class="field__input terrain-row__select" value="@pick.MaterialId"
+                                            @onchange="e => SetMaterial(type, e.Value as string)">
+                                        @foreach (var grade in Terrain.Materials.GroupBy(m => m.Grade))
+                                        {
+                                            <optgroup label="@GradeGroupName(grade.Key)">
+                                                @foreach (var option in grade)
+                                                {
+                                                    <option value="@option.Id">@option.Name</option>
+                                                }
+                                            </optgroup>
+                                        }
+                                    </select>
+                                    <span class="terrain-row__grade">@GradeText(material)</span>
+                                </div>
+                                <p class="terrain-row__info">
+                                    Tienes @have · @type.Width×@type.Depth cm@(ShapeText(type)) · @SizeText(type)@(type.Description is null ? null : $" · {type.Description}")
+                                </p>
+                            </div>
+                        }
+                        <p class="terrain-picker__total">@TotalPieces piezas en la mesa</p>
+                        <p class="terrain-picker__rule">
+                            El reglamento pide para @_board.Name:
+                            @for (var size = 3; size >= 1; size--)
+                            {
+                                var wanted = _board.ElementsBySize[size - 1];
+                                var have = _bySize[size];
+                                <span class="terrain-picker__size @(have == wanted ? "is-ok" : null)">
+                                    @wanted de tamaño @size<small> (llevas @have)</small>
+                                </span>
+                            }
+                        </p>
+                    </div>
+
+                    <div class="actions">
+                        <button type="button" class="btn btn--ghost" @onclick="ResetCounts">Lo del reglamento</button>
+                        <button type="button" class="btn btn--ghost" @onclick="AllCounts">Todo lo que tengo</button>
+                        <button type="button" class="btn btn--ghost" @onclick="ClearCounts">Mesa pelada</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="match-step__done">
+                        <strong>@_terrain.Preset.Name</strong>
+                        <span class="muted">@TotalPieces piezas en la mesa</span>
+                        <button type="button" class="btn btn--ghost" @onclick="() => _open = StepScrap">Cambiar</button>
+                    </div>
+                }
+            </section>
+
+            <details class="match-fold map-seed">
+                <summary class="section-title match-fold__head"><span>¿Te han pasado un código?</span><span class="match-fold__meta">código o QR</span></summary>
+                <form class="map-seed-form" @onsubmit="ApplyCode" @onsubmit:preventDefault>
+                    <label class="visually-hidden" for="map-code">Código del mapa</label>
+                    <input id="map-code" class="field__input" @bind="_codeInput" placeholder="Ej. K7Q2XM-P4" autocomplete="off" maxlength="14" />
+                    <button type="submit" class="btn btn--primary">Cargar</button>
+                </form>
+                @if (_codeError is not null)
+                {
+                    <p class="notice notice--danger" role="alert">@_codeError</p>
+                }
+                <div class="actions">
+                    <button type="button" class="btn btn--ghost" @onclick="() => _scanning = true"><Icon Path="@Icons.Scan" /> Escanear su QR</button>
+                </div>
+                <p class="muted">
+                    Mismo código, misma chatarra y mismo despliegue, mismo mapa. Las dos letras del final son su preset:
+                    si no lo tienes, escanea su QR una vez. Con el enlace o el QR ya viene todo puesto.
                 </p>
-            </div>
-
-            <div class="actions">
-                <button type="button" class="btn btn--ghost" @onclick="ResetCounts">Lo del reglamento</button>
-                <button type="button" class="btn btn--ghost" @onclick="ClearCounts">Mesa pelada</button>
-            </div>
-
-            <h2 class="section-title">¿Te han pasado un código?</h2>
-            <form class="map-seed-form" @onsubmit="ApplyCode">
-                <label class="visually-hidden" for="map-code">Código del mapa</label>
-                <input id="map-code" class="field__input" @bind="_codeInput" placeholder="Ej. K7Q2XM" autocomplete="off" maxlength="12" />
-                <button type="submit" class="btn btn--primary">Cargar</button>
-            </form>
-            <p class="muted">Mismo código, misma chatarra y mismo despliegue, mismo mapa. Si te pasan el enlace, ya viene todo puesto.</p>
+            </details>
         </section>
     </div>
 }
 
 <button type="button" class="btn btn--blood fab" @onclick="Reroll"><Icon Path="@Icons.Dice" /> Otro mapa</button>
 
+@if (_managing)
+{
+    <TerrainLibrarySheet Catalog="Terrain" OnChanged="LibraryChanged" OnClose="() => _managing = false" />
+}
+
+@if (_scanning)
+{
+    <MapScanSheet OnClose="() => _scanning = false" />
+}
+
+@if (_sharing && _layout is not null)
+{
+    <TerrainShareSheet Title="@($"Mapa {_terrain.ShortCode(_layout.Code)}")"
+                       Intro="@ShareIntro" Url="@Navigation.Uri" ShortCode="@_terrain.ShortCode(_layout.Code)" OnClose="() => _sharing = false" />
+}
+
 @code {
     private const string TabMap = "Mapa";
     private const string TabTerrain = "Terreno";
     private static readonly string[] TabNames = [TabMap, TabTerrain];
+
+    private const string StepBoard = "mesa";
+    private const string StepDeploy = "despliegue";
+    private const string StepScrap = "chatarra";
 
     [SupplyParameterFromQuery(Name = "codigo")] public string? CodeQuery { get; set; }
 
@@ -227,6 +323,10 @@
 
     [SupplyParameterFromQuery(Name = "despliegue")] public string? OrientationQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "preset")] public string? PresetQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "chatarra")] public string? PayloadQuery { get; set; }
+
     private static readonly (DeploymentOrientation, string, string)[] Orientations =
     [
         (DeploymentOrientation.Horizontal, "Horizontal", "Arriba y abajo"),
@@ -234,13 +334,25 @@
     ];
 
     private string _tab = TabMap;
+    private string? _open = StepScrap;
     private BoardPreset _board = default!;
     private DeploymentOrientation _orientation;
+    private TerrainLibrary _library = new();
+    private MapTerrain _terrain = default!;
     private Dictionary<string, TerrainPick> _picks = [];
     private int[] _bySize = new int[4];
     private MapLayout? _layout;
     private string? _codeInput;
-    private bool _shared;
+    private string? _codeError;
+    private bool _sharing;
+    private bool _managing;
+    private bool _scanning;
+    private bool _busy;
+
+    private ITerrainCatalog Catalog => _terrain.Catalog;
+
+    private IEnumerable<TerrainPreset> AllPresets =>
+        Terrain.Presets.Concat(_library.Presets).Concat(_terrain.Shared is { } shared ? [shared.Preset] : []);
 
     private int TotalPieces => _picks.Values.Sum(p => p.Count);
 
@@ -248,8 +360,24 @@
         .GroupBy(t => t.Name)
         .Select(g => $"{g.Count()}× {g.Key}"));
 
+    private string ShareIntro => _terrain.Payload is null
+        ? "Que escanee el QR o le mandas el enlace. Si solo te pide el código, díctaselo."
+        : "Que escanee el QR o le mandas el enlace: va con tu chatarra dentro. El código corto solo le vale si ya tiene guardado este preset.";
+
+    /// <summary>Aviso discreto si el preset no llega a lo que pide el reglamento para la mesa.</summary>
+    private string? MissingText
+    {
+        get
+        {
+            var missing = PresetPicks.Missing(_terrain.Preset, Catalog, _board);
+            var parts = Enumerable.Range(1, 3).Reverse().Where(s => missing[s] > 0).Select(s => $"{missing[s]} de tamaño {s}").ToList();
+            return parts.Count == 0 ? null : $"Con «{_terrain.Preset.Name}» no llega a lo del reglamento para {_board.Name}: faltan {string.Join(", ", parts)}.";
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        _library = await Library.GetAsync();
         try
         {
             await Matches.RestoreAsync();
@@ -265,7 +393,7 @@
     private bool IsMatchMap(Punkartuchera.Core.Matches.ActiveMatch match) =>
         match.Map is { } map && Punkartuchera.Core.Matches.MatchMap.FromQuery(CurrentQuery) is { } here && here.Query == map.Query;
 
-    /// <summary>Apunta este mapa (código, mesa, despliegue y chatarra) en la partida en marcha.</summary>
+    /// <summary>Apunta este mapa (código, mesa, despliegue y chatarra) en la partida en marcha. En línea, le llega al rival.</summary>
     private async Task UseInMatch()
     {
         if (Punkartuchera.Core.Matches.MatchMap.FromQuery(CurrentQuery) is { } map)
@@ -285,31 +413,31 @@
     /// </summary>
     protected override async Task OnParametersSetAsync()
     {
-        if (CodeQuery is null && BoardQuery is null && TerrainQuery is null && OrientationQuery is null
+        if (CodeQuery is null && BoardQuery is null && TerrainQuery is null && OrientationQuery is null && PresetQuery is null && PayloadQuery is null
             && Punkartuchera.Core.Matches.MatchMap.FromQuery(await LoadLastQueryAsync()) is { } last)
         {
             Navigation.NavigateTo(last.Link, replace: true);
             return;
         }
 
+        _terrain = MapTerrain.Resolve(Terrain, _library, PresetQuery, PayloadQuery);
         var code = MapSeed.Normalize(CodeQuery);
         var board = Terrain.FindBoard(BoardQuery);
         if (code is null || TerrainQuery is null || board is null)
         {
             board ??= Terrain.DefaultBoard;
-            Go(code ?? MapSeed.NewCode(),
-               board,
-               TerrainSelection.ParseOrientation(OrientationQuery),
-               TerrainQuery is null ? TerrainSelection.Defaults(Terrain, board) : TerrainSelection.Parse(TerrainQuery, Terrain));
+            var picks = TerrainQuery is null
+                ? RulePicks(_terrain, board)
+                : TerrainSelection.Parse(TerrainQuery, Catalog);
+            Go(code ?? MapSeed.NewCode(), board, TerrainSelection.ParseOrientation(OrientationQuery), _terrain, picks);
             return;
         }
 
         _board = board;
         _orientation = TerrainSelection.ParseOrientation(OrientationQuery);
-        _picks = TerrainSelection.Parse(TerrainQuery, Terrain);
-        _bySize = TerrainSelection.CountBySize(_picks, Terrain);
-        _layout = MapGenerator.Generate(_board, TerrainSelection.ToCounts(_picks, Terrain), code, _orientation);
-        _shared = false;
+        _picks = TerrainSelection.Parse(TerrainQuery, Catalog);
+        _bySize = TerrainSelection.CountBySize(_picks, Catalog);
+        _layout = MapGenerator.Generate(_board, TerrainSelection.ToCounts(_picks, Catalog), code, _orientation);
         await SaveLastQueryAsync();
     }
 
@@ -347,90 +475,180 @@
         }
     }
 
-    private void Go(string code, BoardPreset board, DeploymentOrientation orientation, IReadOnlyDictionary<string, TerrainPick> picks)
+    private void Go(string code, BoardPreset board, DeploymentOrientation orientation, MapTerrain terrain, IReadOnlyDictionary<string, TerrainPick> picks)
     {
         var uri = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
             ["codigo"] = code,
             ["mesa"] = board.Id,
             ["despliegue"] = TerrainSelection.FormatOrientation(orientation),
-            ["terreno"] = TerrainSelection.Format(picks, Terrain),
+            ["terreno"] = TerrainSelection.Format(picks, terrain.Catalog),
+            ["preset"] = terrain.Fingerprint.Length == 0 ? null : terrain.Fingerprint,
+            ["chatarra"] = terrain.Payload,
         });
         Navigation.NavigateTo(uri, replace: true);
     }
 
-    private void Go(IReadOnlyDictionary<string, TerrainPick> picks) => Go(_layout!.Code, _board, _orientation, picks);
+    private void Go(IReadOnlyDictionary<string, TerrainPick> picks) => Go(_layout!.Code, _board, _orientation, _terrain, picks);
 
     private void Reroll()
     {
         _tab = TabMap;
-        Go(MapSeed.NewCode(), _board, _orientation, _picks);
+        Go(MapSeed.NewCode(), _board, _orientation, _terrain, _picks);
     }
+
+    /// <summary>Lo del reglamento para esa mesa, sacado del preset, con los materiales de cada pieza.</summary>
+    private static Dictionary<string, TerrainPick> RulePicks(MapTerrain terrain, BoardPreset board) =>
+        WithCounts(TerrainSelection.Empty(terrain.Catalog), PresetPicks.ForRules(terrain.Preset, terrain.Catalog, board));
 
     /// <summary>Si la chatarra era la del reglamento para la mesa anterior, pasa a la de la nueva.</summary>
     private void SelectBoard(BoardPreset board)
     {
-        var wasDefault = Terrain.Types.All(t => _picks[t.Id].Count == Terrain.DefaultCounts(_board).GetValueOrDefault(t.Id));
-        var picks = wasDefault ? WithCounts(Terrain.DefaultCounts(board)) : _picks;
-        Go(_layout!.Code, board, _orientation, picks);
+        var rules = PresetPicks.ForRules(_terrain.Preset, Catalog, _board);
+        var wasDefault = Catalog.Types.All(t => _picks.GetValueOrDefault(t.Id)?.Count == rules.GetValueOrDefault(t.Id));
+        var picks = wasDefault ? WithCounts(_picks, PresetPicks.ForRules(_terrain.Preset, Catalog, board)) : _picks;
+        _open = null;
+        Go(_layout!.Code, board, _orientation, _terrain, picks);
     }
 
-    private void SelectOrientation(DeploymentOrientation orientation) => Go(_layout!.Code, _board, orientation, _picks);
+    private void SelectOrientation(DeploymentOrientation orientation)
+    {
+        _open = null;
+        Go(_layout!.Code, _board, orientation, _terrain, _picks);
+    }
+
+    /// <summary>Cambia de preset y saca lo del reglamento de él, con los materiales de cada pieza.</summary>
+    private void SelectPreset(TerrainPreset preset)
+    {
+        var terrain = _terrain.Shared is { } shared && preset == shared.Preset
+            ? _terrain
+            : MapTerrain.For(preset, new ExtendedTerrainCatalog(Terrain, _library.Pieces.Select(p => p.ToType())), _library);
+        Go(_layout!.Code, _board, _orientation, terrain, RulePicks(terrain, _board));
+    }
 
     private void SetCount(TerrainType type, int value) =>
-        Go(new Dictionary<string, TerrainPick>(_picks) { [type.Id] = _picks[type.Id] with { Count = value } });
+        Go(new Dictionary<string, TerrainPick>(_picks) { [type.Id] = (_picks.GetValueOrDefault(type.Id) ?? new TerrainPick(0, type.MaterialId)) with { Count = value } });
 
     private void SetMaterial(TerrainType type, string? materialId)
     {
         if (Terrain.FindMaterial(materialId) is { } material)
         {
-            Go(new Dictionary<string, TerrainPick>(_picks) { [type.Id] = _picks[type.Id] with { MaterialId = material.Id } });
+            Go(new Dictionary<string, TerrainPick>(_picks) { [type.Id] = (_picks.GetValueOrDefault(type.Id) ?? new TerrainPick(0, type.MaterialId)) with { MaterialId = material.Id } });
         }
     }
 
     /// <summary>Cambia las cantidades y deja los materiales que hubiera elegido el jugador.</summary>
-    private Dictionary<string, TerrainPick> WithCounts(IReadOnlyDictionary<string, int> counts) =>
-        _picks.ToDictionary(p => p.Key, p => p.Value with { Count = counts.GetValueOrDefault(p.Key) });
+    private static Dictionary<string, TerrainPick> WithCounts(IReadOnlyDictionary<string, TerrainPick> picks, IReadOnlyDictionary<string, int> counts) =>
+        picks.ToDictionary(p => p.Key, p => p.Value with { Count = counts.GetValueOrDefault(p.Key) });
 
-    private void ResetCounts() => Go(WithCounts(Terrain.DefaultCounts(_board)));
+    private void ResetCounts() => Go(WithCounts(_picks, PresetPicks.ForRules(_terrain.Preset, Catalog, _board)));
 
-    private void ClearCounts() => Go(WithCounts(new Dictionary<string, int>()));
+    private void AllCounts() => Go(WithCounts(_picks, PresetPicks.Everything(_terrain.Preset)));
+
+    private void ClearCounts() => Go(WithCounts(_picks, new Dictionary<string, int>()));
+
+    /// <summary>Tras tocar las piezas o presets: se vuelve a buscar el preset del mapa por si ha cambiado.</summary>
+    private async Task LibraryChanged()
+    {
+        _library = await Library.GetAsync();
+        if (_terrain.Shared is not null)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        var catalog = new ExtendedTerrainCatalog(Terrain, _library.Pieces.Select(p => p.ToType()));
+        var preset = _terrain.Preset.BuiltIn ? _terrain.Preset : _library.FindPreset(_terrain.Preset.Id);
+        var terrain = MapTerrain.For(preset ?? Terrain.Presets[0], catalog, _library);
+        var picks = preset is null ? RulePicks(terrain, _board) : TerrainSelection.Parse(TerrainSelection.Format(_picks, _terrain.Catalog), catalog);
+        Go(_layout!.Code, _board, _orientation, terrain, picks);
+    }
+
+    /// <summary>Guarda en este móvil la chatarra que ha llegado con el enlace.</summary>
+    private async Task SaveShared()
+    {
+        if (_terrain.Shared is not { } shared)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            _library = await Library.GetAsync();
+            if (_library.Presets.Count >= TerrainLibrary.MaxPresets || _library.Pieces.Count + shared.Pieces.Count > TerrainLibrary.MaxPieces)
+            {
+                _codeError = null;
+                _tab = TabTerrain;
+                _managing = true;
+                return;
+            }
+
+            var saved = _library.Adopt(shared);
+            await Library.SaveAsync(_library);
+            var catalog = new ExtendedTerrainCatalog(Terrain, _library.Pieces.Select(p => p.ToType()));
+            var terrain = MapTerrain.For(saved, catalog, _library);
+            _terrain = terrain;
+            Go(_layout!.Code, _board, _orientation, terrain, TerrainSelection.Parse(TerrainSelection.Format(_picks, Catalog), catalog));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private void ApplyCode()
     {
-        var code = MapSeed.Normalize(_codeInput);
-        if (code is null)
+        _codeError = null;
+        if (MapTerrain.SplitCode(_codeInput) is not var (code, fingerprint))
         {
+            _codeError = "Ese código no vale. Son letras y números, como K7Q2XM o K7Q2XM-P4.";
+            return;
+        }
+
+        var terrain = MapTerrain.Resolve(Terrain, _library, fingerprint, null);
+        if (terrain.Unknown)
+        {
+            _codeError = "Te falta la chatarra de ese mapa. Pide a quien te lo pasó que te enseñe el QR.";
             return;
         }
 
         _codeInput = null;
         _tab = TabMap;
-        Go(code, _board, _orientation, _picks);
+        var samePreset = terrain.Preset.Id == _terrain.Preset.Id && _terrain.Shared is null;
+        Go(code, _board, _orientation, terrain, samePreset ? _picks : RulePicks(terrain, _board));
     }
 
-    private async Task Share()
+    private string PresetNote(TerrainPreset preset)
     {
-        var text = $"Mapa {_layout!.Code} para Punkapocalyptic";
-        try
-        {
-            await JS.InvokeVoidAsync("navigator.share", new { title = text, url = Navigation.Uri });
-            return;
-        }
-        catch (JSException)
-        {
-            // Sin menú de compartir (o cancelado): se copia el enlace.
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Navigation.Uri);
-            _shared = true;
-        }
-        catch (JSException)
-        {
-        }
+        var count = preset.Entries.Sum(e => e.Count);
+        var origin = preset.BuiltIn ? "de la app" : _terrain.Shared?.Preset == preset ? "del enlace" : "tuya";
+        return $"{count} piezas · {origin}";
     }
+
+    private static RenderFragment DeployIcon(DeploymentOrientation orientation) => __builder =>
+    {
+        <svg class="map-option__icon" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x=".5" y=".5" width="11" height="11" />
+            @if (orientation == DeploymentOrientation.Vertical)
+            {
+                <rect class="map-option__zone" x=".5" y=".5" width="3" height="11" />
+                <rect class="map-option__zone" x="8.5" y=".5" width="3" height="11" />
+            }
+            else
+            {
+                <rect class="map-option__zone" x=".5" y=".5" width="11" height="3" />
+                <rect class="map-option__zone" x=".5" y="8.5" width="11" height="3" />
+            }
+        </svg>
+    };
+
+    private static string ShapeText(TerrainType type) => type.Shape switch
+    {
+        TerrainShape.Circle => " redonda",
+        TerrainShape.L => " en L",
+        _ => string.Empty,
+    };
 
     private static string GradeText(TerrainMaterial material) =>
         material.Grade == CoverGrade.None ? "Sin Cobertura" : $"{material.GradeName} {material.ArmourText}";

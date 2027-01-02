@@ -94,6 +94,36 @@
 .terrain-picker__size { font-weight: 600; color: var(--punk-blood); }
 .terrain-picker__size.is-ok { color: var(--punk-ink); }
 .terrain-picker__size small { font-weight: 400; color: var(--punk-ink-muted); }
+/* Pasos del terreno: uno abierto cada vez; los hechos enseñan lo elegido */
+.map-panel .match-step__done .muted { font-size: .85rem; }
+.map-presets .map-option { min-height: 64px; }
+.map-presets__actions { margin: 8px 0 12px; }
+.map-seed .actions { margin-top: 8px; }
+.map-missing { margin: 6px 0 0; font-size: .85rem; color: var(--punk-text-muted); }
+.map-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.map-shared .btn { margin-left: auto; }
+
+/* Chatarra propia: listas de presets y piezas, y el formulario de cada pieza */
+.terrain-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.terrain-list__item {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    padding: 10px 0; border-bottom: 2px dashed rgba(29, 23, 18, .3);
+}
+.terrain-list__text { display: flex; flex-direction: column; flex: 1 1 12rem; min-width: 0; }
+.terrain-list__text strong { overflow-wrap: anywhere; }
+.terrain-list__text small { font-size: .8rem; color: var(--punk-ink-muted); }
+.terrain-list__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.terrain-form { display: flex; flex-direction: column; gap: 12px; }
+.terrain-form__shape { border: 0; margin: 0; padding: 0; }
+.terrain-form__shape .faction-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.terrain-form__shape .map-option { align-items: center; min-height: 48px; font-size: .72rem; letter-spacing: .4px; hyphens: manual; overflow-wrap: normal; padding-inline: 6px; }
+.terrain-form__sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 10px; }
+.terrain-form__result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: .9rem; color: var(--punk-ink); }
+.terrain-form__photo { display: block; width: 100%; max-width: 280px; margin-top: 8px; border: 2px solid var(--punk-ink); }
+.terrain-share__code { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 8px; }
+.terrain-share__seed { font-size: 1.5rem; letter-spacing: .18em; }
+.terrain-share__qr { max-width: 300px; margin: 8px auto 12px; }
+
 .map-seed-form { display: flex; gap: 8px; }
 .map-seed-form .field__input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .15em; font-family: var(--punk-font-display); }
 
@@ -116,3 +146,4 @@
 @media (prefers-reduced-motion: reduce) {
     .map-piece { animation: none; }
 }
+.map-presets .map-option > span { hyphens: manual; overflow-wrap: normal; font-size: .85rem; letter-spacing: .5px; }

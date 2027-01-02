@@ -1,0 +1,504 @@
+@using Punkartuchera.Core.Maps
+@using Punkartuchera.Core.Storage
+@inject ITerrainLibraryStore Store
+@inject IPhotoStore Photos
+@inject PhotoUrlProvider PhotoUrls
+@inject NavigationManager Navigation
+@* Hoja para montar la chatarra propia: piezas con sus medidas y material, y presets con cuántas hay de cada una. *@
+<Sheet Title="@SheetTitle" Class="terrain-library" OnClose="Close">
+    @if (_piece is not null)
+    {
+        <form class="terrain-form" @onsubmit="SavePiece" @onsubmit:preventDefault>
+            <label class="field">
+                <span class="field__label">Nombre</span>
+                <input class="field__input" @bind="_piece.Name" maxlength="@CustomTerrain.MaxNameLength" placeholder="Ej. Torre de vigía" />
+            </label>
+
+            <fieldset class="terrain-form__shape">
+                <legend class="field__label">Forma</legend>
+                <div class="faction-grid">
+                    @foreach (var (shape, label) in Shapes)
+                    {
+                        <button type="button" class="faction-tile map-option @(_piece.Shape == shape ? "is-selected" : null)"
+                                aria-pressed="@(_piece.Shape == shape ? "true" : "false")" @onclick="() => SetShape(shape)">
+                            @label
+                        </button>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="terrain-form__sizes">
+                <label class="field">
+                    <span class="field__label">Ancho (cm)</span>
+                    <input class="field__input" type="number" inputmode="numeric" min="@CustomTerrain.MinSide" max="@CustomTerrain.MaxSide" @bind="_piece.Width" />
+                </label>
+                <label class="field">
+                    <span class="field__label">Fondo (cm)</span>
+                    <input class="field__input" type="number" inputmode="numeric" min="@CustomTerrain.MinSide" max="@CustomTerrain.MaxSide" @bind="_piece.Depth" />
+                </label>
+                @if (_piece.Shape == TerrainShape.L)
+                {
+                    <label class="field">
+                        <span class="field__label">Grosor brazos (cm)</span>
+                        <input class="field__input" type="number" inputmode="numeric" min="1" max="@CustomTerrain.MaxSide" @bind="_piece.Arm" />
+                    </label>
+                }
+                <label class="field">
+                    <span class="field__label">Alto (cm)</span>
+                    <input class="field__input" type="number" inputmode="numeric" min="0" max="@CustomTerrain.MaxHeight" @bind="_piece.Height" />
+                </label>
+            </div>
+
+            <label class="field">
+                <span class="field__label">Material</span>
+                <select class="field__input" @bind="_piece.MaterialId">
+                    @foreach (var grade in TerrainMaterial.All.GroupBy(m => m.Grade))
+                    {
+                        <optgroup label="@GradeGroupName(grade.Key)">
+                            @foreach (var option in grade)
+                            {
+                                <option value="@option.Id">@option.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </label>
+
+            @{ var type = _piece.ToType(); var material = TerrainMaterial.Find(_piece.MaterialId); }
+            <p class="terrain-form__result">
+                @if (material is not null)
+                {
+                    <MaterialSwatch Material="material" />
+                }
+                <span>@CoverText(type, material)</span>
+                @if (type.Size > 0 && material is { Grade: not CoverGrade.None })
+                {
+                    <span class="stamp map-legend__mark">@type.Size@material.GradeLetter</span>
+                }
+            </p>
+
+            <div class="field">
+                <span class="field__label">Foto de tu pieza</span>
+                <PhotoPicker Value="@(_piece.PhotoKey is { } key ? PhotoRef.Stored(key) : null)" ValueChanged="SetPhoto"
+                             OnPhotoStored="key => _newPhotos.Add(key)" NoStock="true" Aspect="4.0 / 3" CropTitle="Encuadra la pieza" />
+                @if (_photoUrl is not null)
+                {
+                    <img class="terrain-form__photo" src="@_photoUrl" alt="Foto de @_piece.Name" />
+                }
+            </div>
+
+            <label class="field">
+                <span class="field__label">Nota</span>
+                <textarea class="field__input" rows="2" maxlength="@CustomTerrain.MaxNoteLength" @bind="_piece.Note" placeholder="Ej. La de la tapa rota, en la caja azul"></textarea>
+            </label>
+
+            @if (_error is not null)
+            {
+                <p class="notice notice--danger" role="alert">@_error</p>
+            }
+            <div class="actions">
+                <button type="submit" class="btn btn--primary">Guardar pieza</button>
+                <button type="button" class="btn btn--ghost" @onclick="CancelPiece">Cancelar</button>
+            </div>
+        </form>
+    }
+    else if (_preset is not null)
+    {
+        <form class="terrain-form" @onsubmit="SavePreset" @onsubmit:preventDefault>
+            <label class="field">
+                <span class="field__label">Nombre del preset</span>
+                <input class="field__input" @bind="_preset.Name" maxlength="@TerrainPreset.MaxNameLength" placeholder="Ej. Mi caja de casa" />
+            </label>
+            <p class="muted">Pon cuántas tienes de cada una. Lo que se quede a cero no sale en el preset.</p>
+
+            @if (_library.Pieces.Count > 0)
+            {
+                <h3 class="match-pick__title">Tus piezas</h3>
+                <div class="paper terrain-picker">
+                    @foreach (var piece in _library.Pieces)
+                    {
+                        @PresetRow(piece.ToType())
+                    }
+                </div>
+            }
+            <h3 class="match-pick__title">De la app</h3>
+            <div class="paper terrain-picker">
+                @foreach (var type in Catalog.Types)
+                {
+                    @PresetRow(type)
+                }
+            </div>
+
+            @if (_error is not null)
+            {
+                <p class="notice notice--danger" role="alert">@_error</p>
+            }
+            <div class="actions">
+                <button type="submit" class="btn btn--primary">Guardar preset</button>
+                <button type="button" class="btn btn--ghost" @onclick="() => { _preset = null; _error = null; }">Cancelar</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <h3 class="section-title">Presets</h3>
+        <ul class="terrain-list">
+            @foreach (var preset in Catalog.Presets.Concat(_library.Presets))
+            {
+                <li class="terrain-list__item">
+                    <div class="terrain-list__text">
+                        <strong>@preset.Name</strong>
+                        <small>@PresetSummary(preset)@(preset.BuiltIn ? " · de la app" : null)</small>
+                    </div>
+                    <div class="terrain-list__actions">
+                        @if (!preset.BuiltIn)
+                        {
+                            <button type="button" class="btn btn--ghost" @onclick="() => EditPreset(preset)"><Icon Path="@Icons.Edit" /> Editar</button>
+                            <button type="button" class="btn btn--ghost" @onclick="() => _sharing = preset"><Icon Path="@Icons.Share" /> Pasar</button>
+                        }
+                        <button type="button" class="btn btn--ghost" disabled="@(_library.Presets.Count >= TerrainLibrary.MaxPresets)" @onclick="() => Duplicate(preset)">
+                            <Icon Path="@Icons.Copy" /> Duplicar
+                        </button>
+                        @if (!preset.BuiltIn)
+                        {
+                            <ConfirmButton Text="Borrar" OnConfirm="() => DeletePreset(preset)" />
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+        <div class="actions">
+            <button type="button" class="btn btn--primary" disabled="@(_library.Presets.Count >= TerrainLibrary.MaxPresets)"
+                    @onclick="() => EditPreset(new TerrainPreset { Id = TerrainLibrary.NewPresetId() })">
+                <Icon Path="@Icons.Plus" /> Nuevo preset
+            </button>
+            <label class="btn btn--ghost">
+                <Icon Path="@Icons.Inbox" /> Abrir archivo
+                <InputFile class="visually-hidden" OnChange="ImportFile" accept=".punkchatarra,.txt" />
+            </label>
+        </div>
+
+        <h3 class="section-title">Tus piezas</h3>
+        @if (_library.Pieces.Count == 0)
+        {
+            <p class="muted">Aún no tienes piezas propias. Mete las de tu mesa con sus medidas y luego júntalas en un preset.</p>
+        }
+        else
+        {
+            <ul class="terrain-list">
+                @foreach (var piece in _library.Pieces)
+                {
+                    var type = piece.ToType();
+                    var material = TerrainMaterial.Find(piece.MaterialId)!;
+                    <li class="terrain-list__item">
+                        <MaterialSwatch Material="material" />
+                        <div class="terrain-list__text">
+                            <strong>@piece.Name</strong>
+                            <small>@Describe(type, material)</small>
+                        </div>
+                        <div class="terrain-list__actions">
+                            <button type="button" class="btn btn--ghost" @onclick="() => EditPiece(piece)"><Icon Path="@Icons.Edit" /> Editar</button>
+                            <ConfirmButton Text="Borrar" OnConfirm="() => DeletePiece(piece)" />
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="actions">
+            <button type="button" class="btn btn--primary" disabled="@(_library.Pieces.Count >= TerrainLibrary.MaxPieces)"
+                    @onclick="() => EditPiece(new CustomTerrain { Id = _library.NewPieceId() })">
+                <Icon Path="@Icons.Plus" /> Nueva pieza
+            </button>
+        </div>
+        @if (_error is not null)
+        {
+            <p class="notice notice--danger" role="alert">@_error</p>
+        }
+        @if (_notice is not null)
+        {
+            <p class="notice" role="status">@_notice</p>
+        }
+    }
+</Sheet>
+
+@if (_sharing is { } shared)
+{
+    <TerrainShareSheet Title="@($"Chatarra «{shared.Name}»")"
+                       Intro="Que lo escanee una vez y la guarde: luego os basta el código corto del mapa."
+                       Url="@ShareUrl(shared)" FileName="@FileNameFor(shared)" OnClose="() => _sharing = null" />
+}
+
+@code {
+    private static readonly (TerrainShape, string)[] Shapes =
+    [
+        (TerrainShape.Rectangle, "Rectangular"),
+        (TerrainShape.Circle, "Redonda"),
+        (TerrainShape.L, "En L"),
+    ];
+
+    /// <summary>Catálogo de la app, sin piezas propias.</summary>
+    [Parameter, EditorRequired] public ITerrainCatalog Catalog { get; set; } = default!;
+
+    /// <summary>Se llama al cerrar si se ha guardado algo.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private TerrainLibrary _library = new();
+    private CustomTerrain? _piece;
+    private TerrainPreset? _preset;
+    private TerrainPreset? _sharing;
+    private string? _photoUrl;
+    private string? _previousPhoto;
+    private readonly List<string> _newPhotos = [];
+    private string? _error;
+    private string? _notice;
+    private bool _changed;
+
+    private string SheetTitle => _piece is not null ? "Pieza" : _preset is not null ? "Preset" : "Tu chatarra";
+
+    protected override async Task OnInitializedAsync() => _library = await Store.GetAsync();
+
+    private RenderFragment PresetRow(TerrainType type) => __builder =>
+    {
+        var count = _preset!.CountOf(type.Id);
+        <div class="terrain-row">
+            <Stepper Label="@type.Name" Value="@count" Max="TerrainPreset.MaxCount" ValueChanged="value => SetPresetCount(type, value)" />
+            <p class="terrain-row__info">@Describe(type, Catalog.FindMaterial(type.MaterialId))</p>
+        </div>
+    };
+
+    private void SetPresetCount(TerrainType type, int value)
+    {
+        var entries = _preset!.Entries;
+        var index = entries.FindIndex(e => e.TypeId == type.Id);
+        if (index >= 0)
+        {
+            entries[index] = entries[index] with { Count = value };
+        }
+        else
+        {
+            entries.Add(new PresetEntry(type.Id, value));
+        }
+    }
+
+    private void EditPreset(TerrainPreset preset)
+    {
+        _error = null;
+        _notice = null;
+        _preset = new TerrainPreset { Id = preset.Id, Name = preset.Name, Entries = preset.Entries.ToList() };
+    }
+
+    private async Task SavePreset()
+    {
+        _preset!.Name = TerrainPreset.Trim(_preset.Name);
+        _preset.Entries = _preset.Entries.Where(e => e.Count > 0).Take(TerrainPreset.MaxEntries).ToList();
+        if (_preset.Name.Length == 0)
+        {
+            _error = "Ponle nombre al preset.";
+            return;
+        }
+
+        if (_preset.Entries.Count == 0)
+        {
+            _error = "Un preset sin piezas no sirve ni para sentarse. Pon alguna.";
+            return;
+        }
+
+        _library.SavePreset(_preset);
+        _preset = null;
+        _error = null;
+        await SaveAsync();
+    }
+
+    private async Task Duplicate(TerrainPreset preset)
+    {
+        var copy = preset.Duplicate(TerrainLibrary.NewPresetId());
+        _library.SavePreset(copy);
+        await SaveAsync();
+        EditPreset(copy);
+    }
+
+    private async Task DeletePreset(TerrainPreset preset)
+    {
+        _library.Presets.RemoveAll(p => p.Id == preset.Id);
+        await SaveAsync();
+    }
+
+    private async Task EditPiece(CustomTerrain piece)
+    {
+        _error = null;
+        _notice = null;
+        _piece = piece.Clone();
+        _previousPhoto = piece.PhotoKey;
+        _newPhotos.Clear();
+        _photoUrl = await PhotoUrls.GetUrlAsync(piece.PhotoKey is { } key ? PhotoRef.Stored(key) : null);
+    }
+
+    private void SetShape(TerrainShape shape)
+    {
+        _piece!.Shape = shape;
+        if (shape == TerrainShape.L && _piece.Arm <= 0)
+        {
+            _piece.Arm = Math.Max(1, Math.Min(_piece.Width, _piece.Depth) / 3);
+        }
+    }
+
+    private async Task SetPhoto(PhotoRef? photo)
+    {
+        _piece!.PhotoKey = photo?.Source == PhotoSource.Stored ? photo.Key : null;
+        _photoUrl = await PhotoUrls.GetUrlAsync(photo);
+    }
+
+    private async Task SavePiece()
+    {
+        _piece!.Name = _piece.Name.Trim();
+        _piece.Note = string.IsNullOrWhiteSpace(_piece.Note) ? null : _piece.Note.Trim();
+        if (_piece.Problem() is { } problem)
+        {
+            _error = problem;
+            return;
+        }
+
+        _piece.Tidy();
+        await ForgetPhotosAsync(keep: _piece.PhotoKey, dropPrevious: _previousPhoto != _piece.PhotoKey);
+        _library.SavePiece(_piece);
+        _piece = null;
+        _error = null;
+        await SaveAsync();
+    }
+
+    private async Task CancelPiece()
+    {
+        await ForgetPhotosAsync(keep: _previousPhoto, dropPrevious: false);
+        _piece = null;
+        _error = null;
+    }
+
+    /// <summary>Borra las fotos que se han hecho en el editor y no se quedan, y la anterior si se ha cambiado.</summary>
+    private async Task ForgetPhotosAsync(string? keep, bool dropPrevious)
+    {
+        var drop = _newPhotos.Where(k => k != keep).ToList();
+        if (dropPrevious && _previousPhoto is { } previous)
+        {
+            drop.Add(previous);
+        }
+
+        foreach (var key in drop)
+        {
+            await Photos.DeleteAsync(key);
+            PhotoUrls.Forget(key);
+        }
+
+        _newPhotos.Clear();
+    }
+
+    private async Task DeletePiece(CustomTerrain piece)
+    {
+        _library.RemovePiece(piece.Id);
+        if (piece.PhotoKey is { } key)
+        {
+            await Photos.DeleteAsync(key);
+            PhotoUrls.Forget(key);
+        }
+
+        await SaveAsync();
+    }
+
+    private async Task ImportFile(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _notice = null;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(TerrainPresetCodec.MaxTextLength * 2L));
+            var text = await reader.ReadToEndAsync();
+            var all = new ExtendedTerrainCatalog(Catalog, _library.Pieces.Select(p => p.ToType()));
+            if (TerrainPresetCodec.Decode(MapTerrain.PayloadFrom(text), all) is not { Preset.Entries.Count: > 0 } shared)
+            {
+                _error = "Ese archivo no es chatarra de Punkartuchera.";
+                return;
+            }
+
+            if (_library.Presets.Count >= TerrainLibrary.MaxPresets || _library.Pieces.Count + shared.Pieces.Count > TerrainLibrary.MaxPieces)
+            {
+                _error = "No cabe más chatarra: borra algún preset o pieza antes.";
+                return;
+            }
+
+            var saved = _library.Adopt(shared);
+            await SaveAsync();
+            _notice = $"Guardada «{saved.Name}».";
+        }
+        catch (IOException)
+        {
+            _error = "No se pudo leer el archivo. ¿Seguro que es chatarra y no pesa una barbaridad?";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await Store.SaveAsync(_library);
+        _changed = true;
+    }
+
+    private async Task Close()
+    {
+        if (_piece is not null)
+        {
+            await CancelPiece();
+        }
+
+        if (_changed)
+        {
+            await OnChanged.InvokeAsync();
+        }
+
+        await OnClose.InvokeAsync();
+    }
+
+    private string ShareUrl(TerrainPreset preset)
+    {
+        var fingerprint = TerrainPresetCodec.Fingerprint(preset, _library.FindPiece);
+        var payload = TerrainPresetCodec.Encode(preset, _library.FindPiece);
+        return Navigation.ToAbsoluteUri($"mapa?preset={fingerprint}&chatarra={payload}").ToString();
+    }
+
+    private static string FileNameFor(TerrainPreset preset)
+    {
+        var safe = new string(preset.Name.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray()).Trim('-');
+        return $"chatarra-{(safe.Length == 0 ? "propia" : safe)}.punkchatarra";
+    }
+
+    private string PresetSummary(TerrainPreset preset)
+    {
+        var all = new ExtendedTerrainCatalog(Catalog, _library.Pieces.Select(p => p.ToType()));
+        var count = preset.Entries.Where(e => all.FindType(e.TypeId) is not null).Sum(e => e.Count);
+        return count == 1 ? "1 pieza" : $"{count} piezas";
+    }
+
+    public static string Describe(TerrainType type, TerrainMaterial? material)
+    {
+        var shape = type.Shape switch
+        {
+            TerrainShape.Circle => " redonda",
+            TerrainShape.L => $" en L (brazos de {type.Arm})",
+            _ => string.Empty,
+        };
+        var height = type.Height > 0 ? $" · {type.Height} cm de alto" : string.Empty;
+        return $"{type.Width}×{type.Depth} cm{shape}{height} · {CoverText(type, material)}";
+    }
+
+    public static string CoverText(TerrainType type, TerrainMaterial? material) =>
+        material is null ? "sin material"
+        : type.Size == 0 || material.Grade == CoverGrade.None ? $"{material.Name}, no da Cobertura"
+        : $"{material.Name}, Cobertura {material.GradeName.ToLowerInvariant()} de tamaño {type.Size}";
+
+    private static string GradeGroupName(CoverGrade grade) => grade switch
+    {
+        CoverGrade.Light => "Cobertura ligera",
+        CoverGrade.Medium => "Cobertura media",
+        CoverGrade.Heavy => "Cobertura pesada",
+        _ => "Sin Cobertura",
+    };
+}
