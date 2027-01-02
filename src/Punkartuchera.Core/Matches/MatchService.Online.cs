@@ -82,6 +82,7 @@ public sealed partial class MatchService
                     appeared = ApplyRivalMembers(match, message.Members);
                     ApplyRivalCounters(match, message);
                     ApplyMission(match, message.Mission, message.MissionStamp);
+                    ApplyMap(match, message.Map, message.MapStamp);
                     bothReady = ApplyRivalReady(match, message.Ready, message.Stamp);
                     answer = message.Reply ? HelloMessage(match, reply: false) : null;
                     missing = await MissingRivalPhotosAsync(match, message.Pictures);
@@ -110,6 +111,10 @@ public sealed partial class MatchService
 
                 case MessageTypes.Mission:
                     ApplyMission(match, message.Mission, message.MissionStamp);
+                    break;
+
+                case MessageTypes.Map:
+                    ApplyMap(match, message.Map, message.MapStamp);
                     break;
 
                 case MessageTypes.Ready:

@@ -1,0 +1,76 @@
+@inject IJSRuntime JS
+@inject FileSharer Files
+@* Hoja para pasar un mapa o una chatarra: QR con el enlace entero, el enlace y, si se pide, un archivo. *@
+<Sheet Title="@Title" OnClose="() => OnClose.InvokeAsync()">
+    @if (ShortCode is not null)
+    {
+        <p class="terrain-share__code">
+            <span class="datacard__label">Código para dictar</span>
+            <span class="stamp terrain-share__seed">@ShortCode</span>
+        </p>
+    }
+    <p>@Intro</p>
+    <div class="terrain-share__qr">
+        <QrCode Text="@Url" Label="@($"QR de {Title.ToLowerInvariant()}")" />
+    </div>
+    <div class="actions">
+        <button type="button" class="btn btn--primary" @onclick="ShareLink">
+            <Icon Path="@Icons.Copy" /> @(_copied ? "¡Enlace pillado!" : "Mandar enlace")
+        </button>
+        @if (FileName is not null)
+        {
+            <button type="button" class="btn btn--ghost" @onclick="ShareFile"><Icon Path="@Icons.Inbox" /> Mandar archivo</button>
+        }
+    </div>
+</Sheet>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Intro { get; set; } = string.Empty;
+
+    /// <summary>Dirección entera: es lo que lleva el QR.</summary>
+    [Parameter, EditorRequired] public string Url { get; set; } = string.Empty;
+
+    [Parameter] public string? ShortCode { get; set; }
+
+    /// <summary>Si se pone, ofrece mandar el enlace dentro de un archivo con este nombre.</summary>
+    [Parameter] public string? FileName { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool _copied;
+
+    private async Task ShareLink()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.share", new { title = Title, url = Url });
+            return;
+        }
+        catch (JSException)
+        {
+            // Sin menú de compartir (o cancelado): se copia el enlace.
+        }
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Url);
+            _copied = true;
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task ShareFile()
+    {
+        try
+        {
+            await Files.ShareAsync(FileName!, System.Text.Encoding.UTF8.GetBytes(Url), Title, Intro);
+        }
+        catch (JSException)
+        {
+        }
+    }
+}

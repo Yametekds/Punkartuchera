@@ -83,6 +83,7 @@ public static class MessageTypes
     public const string Round = "round";
     public const string Photo = "photo";
     public const string Mission = "mission";
+    public const string Map = "map";
     public const string Ready = "ready";
     public const string Bye = "bye";
 }

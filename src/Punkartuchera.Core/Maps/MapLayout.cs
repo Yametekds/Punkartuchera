@@ -23,8 +23,10 @@ public sealed record TerrainCount(TerrainType Type, int Count, TerrainMaterial M
 /// <summary>
 /// Pieza colocada. <see cref="X"/> e <see cref="Y"/> son el centro en centímetros desde la esquina
 /// superior izquierda; <see cref="Width"/> y <see cref="Depth"/> ya tienen en cuenta el giro.
+/// <see cref="Corner"/> solo cuenta en las piezas en L: la esquina donde se juntan los brazos
+/// (0 arriba a la izquierda, 1 arriba a la derecha, 2 abajo a la derecha, 3 abajo a la izquierda).
 /// </summary>
-public sealed record PlacedTerrain(TerrainType Type, TerrainMaterial Material, double X, double Y, int Width, int Depth, MapSide Side)
+public sealed record PlacedTerrain(TerrainType Type, TerrainMaterial Material, double X, double Y, int Width, int Depth, MapSide Side, int Corner = 0)
 {
     public double Left => X - Width / 2.0;
 

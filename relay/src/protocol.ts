@@ -18,7 +18,7 @@ export const MAX_MESSAGE_BYTES = 32 * 1024;
 export const MESSAGES_PER_MINUTE = 90;
 
 /** Tipos que puede mandar un jugador. "bye" solo lo manda el relé al salir el rival. */
-export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round", "photo", "mission", "ready"]);
+export const CLIENT_MESSAGE_TYPES: ReadonlySet<string> = new Set(["hello", "status", "round", "photo", "mission", "map", "ready"]);
 
 /** Torneos: el código deja de valer tras un día sin actividad. */
 export const TOURNAMENT_IDLE_MS = 24 * 60 * 60 * 1000;

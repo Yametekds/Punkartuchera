@@ -48,6 +48,10 @@
             {
                 <ellipse cx="@Num(piece.X)" cy="@Num(piece.Y)" rx="@Num(piece.Width / 2.0)" ry="@Num(piece.Depth / 2.0)" fill="@fill" />
             }
+            else if (piece.Type.Shape == TerrainShape.L && piece.Type.Arm > 0)
+            {
+                <polygon points="@LPoints(piece)" fill="@fill" />
+            }
             else
             {
                 <rect x="@Num(piece.Left)" y="@Num(piece.Top)" width="@piece.Width" height="@piece.Depth" fill="@fill" />
@@ -86,6 +90,20 @@
         piece.Type.Size == 0 || piece.Material.Grade == CoverGrade.None
             ? "no da Cobertura"
             : $"Cobertura {piece.Material.GradeName.ToLowerInvariant()} de tamaño {piece.Type.Size}";
+
+    /// <summary>
+    /// Contorno de una pieza en L: los dos brazos salen de la esquina <see cref="PlacedTerrain.Corner"/> a lo largo
+    /// de los dos lados de la huella.
+    /// </summary>
+    private static string LPoints(PlacedTerrain piece)
+    {
+        var arm = Math.Min(piece.Type.Arm, Math.Min(piece.Width, piece.Depth) - 1);
+        (double X, double Y)[] corner = [(0, 0), (piece.Width, 0), (piece.Width, arm), (arm, arm), (arm, piece.Depth), (0, piece.Depth)];
+        var flipX = piece.Corner is 1 or 2;
+        var flipY = piece.Corner is 2 or 3;
+        return string.Join(' ', corner.Select(p =>
+            $"{Num(piece.Left + (flipX ? piece.Width - p.X : p.X))},{Num(piece.Top + (flipY ? piece.Depth - p.Y : p.Y))}"));
+    }
 
     private static double LabelSize(PlacedTerrain piece) => Math.Clamp(Math.Min(piece.Width, piece.Depth) * 0.42, 2.4, 4.6);
 

@@ -13,6 +13,9 @@ public interface ITerrainCatalog
 
     BoardPreset DefaultBoard { get; }
 
+    /// <summary>Presets de la app, que no se editan ni se borran. El primero es el de siempre.</summary>
+    IReadOnlyList<TerrainPreset> Presets { get; }
+
     /// <summary>Cantidad de cada tipo con la que arranca el selector para esa mesa.</summary>
     IReadOnlyDictionary<string, int> DefaultCounts(BoardPreset board);
 

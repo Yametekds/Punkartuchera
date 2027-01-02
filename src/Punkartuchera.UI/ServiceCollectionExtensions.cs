@@ -65,6 +65,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<LocalUserProfileStore>();
         services.AddScoped<IUserProfileStore>(sp => sp.GetRequiredService<LocalUserProfileStore>());
         services.AddScoped<Punkartuchera.Core.Campaigns.ICampaignStore, IndexedDbCampaignStore>();
+        services.AddScoped<ITerrainLibraryStore, IndexedDbTerrainLibraryStore>();
         services.AddScoped<Punkartuchera.Core.Campaigns.CampaignService>();
         services.AddScoped<Punkartuchera.Core.Campaigns.CampaignExchangeService>();
         services.AddSingleton<Punkartuchera.Core.Campaigns.NpcGenerator>();
@@ -74,7 +75,8 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<ISavedMatchStore>(),
             sp.GetRequiredService<IUserProfileStore>(),
             sp.GetRequiredService<IRulesCatalog>(),
-            sp.GetRequiredService<Punkartuchera.Core.Campaigns.ICampaignStore>()));
+            sp.GetRequiredService<Punkartuchera.Core.Campaigns.ICampaignStore>(),
+            sp.GetRequiredService<ITerrainLibraryStore>()));
         services.AddScoped<Punkartuchera.Core.Tournaments.ITournamentStore, IndexedDbTournamentStore>();
         services.AddScoped<Punkartuchera.Core.Tournaments.TournamentService>();
         services.AddScoped<ITournamentRelay>(sp => RelayUrl(sp.GetService<IConfiguration>()) is { } url

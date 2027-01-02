@@ -132,7 +132,7 @@ public static class MapGenerator
         for (var i = 0; i < TriesPerPiece && candidates < CandidatesPerPiece; i++)
         {
             var type = item.Type;
-            var rotated = type.Shape == TerrainShape.Rectangle && type.Width != type.Depth && random.NextBool();
+            var rotated = type.Shape != TerrainShape.Circle && type.Width != type.Depth && random.NextBool();
             var width = rotated ? type.Depth : type.Width;
             var depth = rotated ? type.Width : type.Depth;
 
@@ -170,7 +170,9 @@ public static class MapGenerator
                 y = middle;
             }
 
-            var box = new Box(item.Type, item.Material, x, y, width, depth);
+            // Solo las piezas en L tiran el dado de la esquina: los mapas sin ellas salen como siempre.
+            var corner = type.Shape == TerrainShape.L ? random.Next(0, 3) : 0;
+            var box = new Box(item.Type, item.Material, x, y, width, depth, corner);
             var nearest = NearestGap(box, placed);
             if (item.Paired)
             {
@@ -222,9 +224,10 @@ public static class MapGenerator
                     var side = b.Y < middle ? MapSide.North : b.Y > middle ? MapSide.South : MapSide.Center;
 
                     // Poner el reparto de lado: lo que estaba arriba pasa a la izquierda.
+                    // Al ponerlo de lado, la esquina de arriba a la derecha pasa a abajo a la izquierda y al revés.
                     return vertical
-                        ? new PlacedTerrain(b.Type, b.Material, b.Y, b.X, b.Depth, b.Width, side)
-                        : new PlacedTerrain(b.Type, b.Material, b.X, b.Y, b.Width, b.Depth, side);
+                        ? new PlacedTerrain(b.Type, b.Material, b.Y, b.X, b.Depth, b.Width, side, b.Corner switch { 1 => 3, 3 => 1, var c => c })
+                        : new PlacedTerrain(b.Type, b.Material, b.X, b.Y, b.Width, b.Depth, side, b.Corner);
                 })
                 .ToList();
 
@@ -232,14 +235,14 @@ public static class MapGenerator
         }
     }
 
-    private sealed record Box(TerrainType Type, TerrainMaterial Material, double X, double Y, int Width, int Depth)
+    private sealed record Box(TerrainType Type, TerrainMaterial Material, double X, double Y, int Width, int Depth, int Corner)
     {
         public double Left => X - Width / 2.0;
 
         public double Right => X + Width / 2.0;
 
-        /// <summary>La gemela girada 180° alrededor del centro de la mesa.</summary>
-        public Box Mirror(BoardPreset board) => this with { X = board.Width - X, Y = board.Height - Y };
+        /// <summary>La gemela girada 180° alrededor del centro de la mesa (una L gira su esquina también).</summary>
+        public Box Mirror(BoardPreset board) => this with { X = board.Width - X, Y = board.Height - Y, Corner = (Corner + 2) % 4 };
 
         /// <summary>Distancia más corta entre los bordes de las dos piezas (0 si se tocan o se pisan).</summary>
         public double GapTo(Box other)

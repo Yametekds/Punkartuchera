@@ -1,6 +1,7 @@
 using System.Text;
 using Punkartuchera.Core.Backup;
 using Punkartuchera.Core.Campaigns;
+using Punkartuchera.Core.Maps;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Rules;
@@ -26,8 +27,29 @@ public class BackupTests
         public InMemorySavedMatchStore Matches { get; } = new();
         public InMemoryUserProfileStore Profile { get; } = new();
         public InMemoryCampaignStore Campaigns { get; } = new();
+        public InMemoryTerrainLibraryStore Terrain { get; } = new();
 
-        public BackupService Backup => new(Bands, Photos, Matches, Profile, Rules, Campaigns);
+        public BackupService Backup => new(Bands, Photos, Matches, Profile, Rules, Campaigns, Terrain);
+    }
+
+    [Fact]
+    public async Task Backup_carries_own_terrain_pieces_presets_and_their_photos()
+    {
+        var photo = await _old.Photos.SaveAsync(Jpeg, "image/jpeg");
+        var library = new TerrainLibrary();
+        library.SavePiece(new CustomTerrain { Id = "pabcdef", Name = "Torre", Height = 12, MaterialId = "hormigon", PhotoKey = photo, Note = "La buena" });
+        library.SavePreset(new TerrainPreset { Id = "casa", Name = "Mi caja", Entries = [new("pabcdef", 2), new("ruina", 1)] });
+        await _old.Terrain.SaveAsync(library);
+
+        var backup = await _old.Backup.CreateAsync();
+        await _new.Backup.RestoreAsync(await _new.Backup.ReadAsync(new MemoryStream(backup.Content)));
+
+        var restored = await _new.Terrain.GetAsync();
+        var piece = Assert.Single(restored.Pieces);
+        Assert.Equal("La buena", piece.Note);
+        Assert.NotNull(piece.PhotoKey);
+        Assert.NotNull(await _new.Photos.GetAsync(piece.PhotoKey!));
+        Assert.Equal([new PresetEntry("pabcdef", 2), new PresetEntry("ruina", 1)], Assert.Single(restored.Presets).Entries);
     }
 
     [Fact]

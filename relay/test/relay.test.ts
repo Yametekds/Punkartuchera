@@ -93,6 +93,7 @@ describe("mensajes", () => {
     expect(isAllowedMessage('{"type":"hello","band":"x"}')).toBe(true);
     expect(isAllowedMessage('{"type":"photo","need":[0,2]}')).toBe(true);
     expect(isAllowedMessage('{"type":"mission","mission":"punkalabazas","ms":1}')).toBe(true);
+    expect(isAllowedMessage('{"type":"map","map":"codigo=K7Q2XM","mps":1}')).toBe(true);
     expect(isAllowedMessage('{"type":"ready","ready":2,"stamp":3}')).toBe(true);
     expect(isAllowedMessage('{"type":"bye"}')).toBe(false);
     expect(isAllowedMessage('{"type":"hello"} basura')).toBe(false);

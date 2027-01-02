@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Punkartuchera.Core.Campaigns;
+using Punkartuchera.Core.Maps;
 using Punkartuchera.Core.Matches;
 using Punkartuchera.Core.Models;
 using Punkartuchera.Core.Sharing;
@@ -9,7 +10,8 @@ namespace Punkartuchera.Core.Backup;
 
 /// <summary>
 /// Copia de seguridad de todo lo que hay en el dispositivo: bandas propias (con sus balas),
-/// bandas rivales, partidas guardadas con sus fotos y notas, y el perfil del jugador.
+/// bandas rivales, partidas guardadas con sus fotos y notas, la chatarra propia del generador de mapas
+/// y el perfil del jugador.
 /// Es de la misma familia que el archivo <c>.punkband</c>, pero sin quitar nada.
 /// </summary>
 public sealed class BackupFile
@@ -36,6 +38,9 @@ public sealed class BackupFile
 
     /// <summary>Campañas con sus partidas terminadas.</summary>
     public List<Campaign> Campaigns { get; set; } = [];
+
+    /// <summary>Piezas de escenografía y presets propios del generador de mapas.</summary>
+    public TerrainLibrary? Terrain { get; set; }
 
     /// <summary>Fotos de miniaturas y de la mesa, indexadas por la clave con la que las nombran bandas y partidas.</summary>
     public List<PackagedPhoto> Photos { get; set; } = [];
