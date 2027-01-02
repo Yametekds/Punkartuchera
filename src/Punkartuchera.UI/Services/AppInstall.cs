@@ -6,7 +6,8 @@ namespace Punkartuchera.UI.Services;
 /// <param name="Standalone">Se ha abierto ya instalada.</param>
 /// <param name="CanPrompt">El navegador permite lanzar su ventana de instalación.</param>
 /// <param name="Ios">iPhone o iPad: se instala a mano desde Compartir.</param>
-public sealed record InstallState(bool Standalone, bool CanPrompt, bool Ios)
+/// <param name="InApp">Navegador metido dentro de otra app (Instagram, Facebook…): no deja instalar.</param>
+public sealed record InstallState(bool Standalone, bool CanPrompt, bool Ios, bool InApp = false)
 {
     public static readonly InstallState Unknown = new(false, false, false);
 }
@@ -21,6 +22,9 @@ public enum InstallOffer
 
     /// <summary>Pasos para instalarla a mano en iPhone o iPad.</summary>
     IosSteps,
+
+    /// <summary>iPhone o iPad dentro de otra app: hay que abrirla en Safari.</summary>
+    OpenInSafari,
 }
 
 /// <summary>Ofrecer la instalación de la app (aviso y apartado de Usuario).</summary>
@@ -40,7 +44,7 @@ public sealed class AppInstall(IJSRuntime js) : JsModule(js, "punkInstall.js")
     public static InstallOffer OfferFor(InstallState state) =>
         state.Standalone ? InstallOffer.None
         : state.CanPrompt ? InstallOffer.Prompt
-        : state.Ios ? InstallOffer.IosSteps
+        : state.Ios ? (state.InApp ? InstallOffer.OpenInSafari : InstallOffer.IosSteps)
         : InstallOffer.None;
 
     /// <summary>

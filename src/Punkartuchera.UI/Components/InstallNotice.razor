@@ -11,7 +11,12 @@
             <strong id="install-title">Métete la app en el bolsillo</strong>
             @if (_offer == InstallOffer.IosSteps)
             {
-                <p>Instálala y ábrela como una app más, sin barra del navegador y también sin cobertura: pulsa <strong>Compartir</strong> (el cuadrado con la flecha) y luego <strong>«Añadir a pantalla de inicio»</strong>.</p>
+                <p>Instálala y ábrela como una app más, sin barra del navegador y también sin cobertura. Pulsa <strong>···</strong> o <strong>Compartir</strong>, luego <strong>«Ver más»</strong> y <strong>«Añadir a pantalla de inicio»</strong>.</p>
+                <p>¿No sale? Ábrela en Safari, no dentro de WhatsApp o Instagram.</p>
+            }
+            else if (_offer == InstallOffer.OpenInSafari)
+            {
+                <p>Ábrela en Safari para instalarla. Desde aquí dentro no se puede.</p>
             }
             else
             {

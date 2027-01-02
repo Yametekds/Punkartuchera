@@ -11,6 +11,7 @@ public class InstallNoticeTests : UiTestContext
 
     private static readonly InstallState Installable = new(Standalone: false, CanPrompt: true, Ios: false);
     private static readonly InstallState Iphone = new(Standalone: false, CanPrompt: false, Ios: true);
+    private static readonly InstallState IphoneInApp = new(Standalone: false, CanPrompt: false, Ios: true, InApp: true);
     private static readonly InstallState Installed = new(Standalone: true, CanPrompt: false, Ios: true);
 
     private BunitJSModuleInterop Setup(InstallState state, bool betaSeen = true, string? snoozedUntil = null)
@@ -31,6 +32,13 @@ public class InstallNoticeTests : UiTestContext
     [InlineData(true, true, true, InstallOffer.None)]
     public void Offers_the_browser_prompt_or_the_iphone_steps_unless_installed(bool standalone, bool canPrompt, bool ios, InstallOffer expected) =>
         Assert.Equal(expected, AppInstall.OfferFor(new InstallState(standalone, canPrompt, ios)));
+
+    [Theory]
+    [InlineData(false, true, InstallOffer.OpenInSafari)]
+    [InlineData(true, true, InstallOffer.None)]
+    [InlineData(false, false, InstallOffer.None)]
+    public void Sends_to_safari_from_a_browser_inside_another_app(bool standalone, bool ios, InstallOffer expected) =>
+        Assert.Equal(expected, AppInstall.OfferFor(new InstallState(standalone, CanPrompt: false, ios, InApp: true)));
 
     [Fact]
     public void Shows_a_button_that_opens_the_browser_install_prompt()
@@ -69,6 +77,21 @@ public class InstallNoticeTests : UiTestContext
         var notice = Render<InstallNotice>();
 
         notice.WaitForAssertion(() => Assert.Contains("Añadir a pantalla de inicio", notice.Markup, StringComparison.Ordinal));
+        Assert.Contains("Ver más", notice.Markup, StringComparison.Ordinal);
+        Assert.Contains("···", notice.Markup, StringComparison.Ordinal);
+        Assert.Contains("Safari", notice.Markup, StringComparison.Ordinal);
+        Assert.Empty(notice.FindAll("button.btn--primary"));
+    }
+
+    [Fact]
+    public void Inside_another_app_on_iphone_only_asks_to_open_it_in_safari()
+    {
+        Setup(IphoneInApp);
+
+        var notice = Render<InstallNotice>();
+
+        notice.WaitForAssertion(() => Assert.Contains("Ábrela en Safari para instalarla", notice.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Añadir a pantalla de inicio", notice.Markup, StringComparison.Ordinal);
         Assert.Empty(notice.FindAll("button.btn--primary"));
     }
 
@@ -160,6 +183,19 @@ public class InstallNoticeTests : UiTestContext
         var section = Render<InstallSection>();
 
         section.WaitForAssertion(() => Assert.Contains("Añadir a pantalla de inicio", section.Markup, StringComparison.Ordinal));
+        Assert.Contains("Ver más", section.Markup, StringComparison.Ordinal);
+        Assert.Contains("Safari", section.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void User_page_section_asks_to_open_it_in_safari_inside_another_app()
+    {
+        Setup(IphoneInApp);
+
+        var section = Render<InstallSection>();
+
+        section.WaitForAssertion(() => Assert.Contains("Ábrela en Safari para instalarla", section.Markup, StringComparison.Ordinal));
+        Assert.DoesNotContain("Añadir a pantalla de inicio", section.Markup, StringComparison.Ordinal);
     }
 
     private void AssertSnoozedFor30Days()
